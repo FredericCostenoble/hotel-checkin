@@ -67,11 +67,13 @@ def _reservation(hotel_id: str, number: str, today: date) -> Reservation | None:
 
 
 def _staff(hotel_id: str, number: str) -> bool:
+    """Is dit de gsm van het hotel zelf ([twilio] doorsturen_whatsapp of contact_whatsapp)? Alleen die krijgt geen
+    automatisch antwoord en wordt niet naar zichzelf doorgestuurd (geen lus). Andere nummers van het personeel (bv.
+    van de ontbijt- of schoonmaaklijst) worden behandeld zoals iedereen (Frederic, 02/12/2026)."""
     from hotel_checkin.checkin.service import normalize_phone
 
     hotel = load_hotel(hotel_id)
-    numbers = [*(hotel.get("ontbijtlijst", {}).get("whatsapp") or []), *(hotel.get("kuislijst", {}).get("whatsapp") or []),
-               *[n for n in (_forward_to(hotel), hotel.get("twilio", {}).get("contact_whatsapp")) if n]]
+    numbers = [n for n in (_forward_to(hotel), hotel.get("twilio", {}).get("contact_whatsapp")) if n]
     return any(normalize_phone(str(n)) == number for n in numbers)
 
 

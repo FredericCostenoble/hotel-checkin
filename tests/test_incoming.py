@@ -56,15 +56,16 @@ def test_unknown_number_by_sms(setup):
     assert "Diese Nummer sendet nur" in setup["sms"][0][1] and not setup["wa"]
 
 
-def test_staff_gets_no_reply(setup, monkeypatch):
+def test_staff_list_number_is_treated_like_anyone(setup, monkeypatch):
+    """Een nummer van de schoonmaaklijst krijgt gewoon het automatische antwoord; alleen de hotel-gsm niet."""
     from hotel_checkin.core import hotels
 
     orig = hotels.load_hotel
     monkeypatch.setattr(incoming, "load_hotel",
                         lambda h: orig(h) | {"kuislijst": {"whatsapp": ["0470 12 34 56"]}})
     out = incoming.handle("lucca", "whatsapp", "+32470123456", "ok", now=NOW)
-    assert out["forwarded"] and not out["replied"]
-    assert 'href="https://wa.me/32470123456"' in setup["mail"][0][2]  # personeel: zonder begroeting
+    assert out["forwarded"] and out["replied"]
+    assert 'href="https://wa.me/32470123456?text=' in setup["mail"][0][2]
 
 
 def test_unknown_number_greeting_without_name(setup):
