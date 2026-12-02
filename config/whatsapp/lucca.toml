@@ -125,31 +125,31 @@ button = "Su reserva"
 # WhatsApp van het hotel (chat.html). Tot Meta het goedkeurt: dezelfde boodschap als tekst met een link.
 [incoming_reply.nl]
 header = "Bedankt voor uw bericht"
-body = "Dit nummer verstuurt alleen automatische berichten. We hebben uw bericht doorgestuurd naar onze receptie, die u persoonlijk antwoordt via WhatsApp op +32 478 08 30 49. Tik op de knop om meteen met hen verder te chatten."
+body = "Dit nummer verstuurt alleen automatische berichten. We hebben uw bericht doorgestuurd naar onze receptie, die u persoonlijk antwoordt via WhatsApp. Tik op de knop om meteen met hen verder te chatten."
 button = "Chat met personeel"
 footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [incoming_reply.fr]
 header = "Merci pour votre message"
-body = "Ce numéro envoie uniquement des messages automatiques. Nous avons transmis votre message à notre réception, qui vous répond personnellement sur WhatsApp au +32 478 08 30 49. Touchez le bouton pour poursuivre la conversation avec elle."
+body = "Ce numéro envoie uniquement des messages automatiques. Nous avons transmis votre message à notre réception, qui vous répond personnellement sur WhatsApp. Touchez le bouton pour poursuivre la conversation avec elle."
 button = "Écrire au personnel"
 footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [incoming_reply.en]
 header = "Thank you for your message"
-body = "This number only sends automated messages. We have forwarded your message to our reception, who will answer you personally on WhatsApp at +32 478 08 30 49. Tap the button to continue chatting with them right away."
+body = "This number only sends automated messages. We have forwarded your message to our reception, who will answer you personally on WhatsApp. Tap the button to continue chatting with them right away."
 button = "Chat with staff"
 footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [incoming_reply.de]
 header = "Danke für Ihre Nachricht"
-body = "Diese Nummer sendet nur automatische Nachrichten. Wir haben Ihre Nachricht an unsere Rezeption weitergeleitet, die Ihnen persönlich per WhatsApp unter +32 478 08 30 49 antwortet. Tippen Sie auf die Schaltfläche, um direkt mit ihr weiterzuchatten."
+body = "Diese Nummer sendet nur automatische Nachrichten. Wir haben Ihre Nachricht an unsere Rezeption weitergeleitet, die Ihnen persönlich per WhatsApp antwortet. Tippen Sie auf die Schaltfläche, um direkt mit ihr weiterzuchatten."
 button = "Chat mit Personal"
 footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [incoming_reply.es]
 header = "Gracias por su mensaje"
-body = "Este número solo envía mensajes automáticos. Hemos reenviado su mensaje a nuestra recepción, que le contestará personalmente por WhatsApp al +32 478 08 30 49. Toque el botón para seguir chateando con ella enseguida."
+body = "Este número solo envía mensajes automáticos. Hemos reenviado su mensaje a nuestra recepción, que le contestará personalmente por WhatsApp. Toque el botón para seguir chateando con ella enseguida."
 button = "Chat con el personal"
 footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
