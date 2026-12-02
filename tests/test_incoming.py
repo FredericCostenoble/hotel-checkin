@@ -39,7 +39,11 @@ def test_forward_and_reply_once(setup):
     to, subject, body = setup["mail"][0]
     assert to == "info@hotellucca.be" and "Marie Dupont" in subject and "kamer 14" in subject
     assert "garer la voiture" in body
-    assert "ce numéro envoie uniquement" in setup["wa"][0][1] and "+32 478 08 30 49" in setup["wa"][0][1]
+    # knop in de mail: WhatsApp naar de gast, met een begroeting in zijn taal
+    assert 'href="https://wa.me/33612345678?text=Bonjour%20Marie%2C%20ici%20Hotel%20Lucca.' in body
+    assert "Antwoorden via WhatsApp" in body and "antwoord in het Frans" in body
+    reply = setup["wa"][0][1]
+    assert "Ce numéro envoie uniquement" in reply and "+32 478 08 30 49" in reply and "https://wa.me/32478083049" in reply
     assert [m["message_type"] for m in repo.messages_for("lucca", "R1")] == ["incoming"]
     # tweede bericht kort daarna: wel doorgestuurd, geen tweede antwoord
     out = incoming.handle("lucca", "whatsapp", "+33612345678", "Merci", now=NOW + timedelta(hours=1))
@@ -60,6 +64,17 @@ def test_staff_gets_no_reply(setup, monkeypatch):
                         lambda h: orig(h) | {"kuislijst": {"whatsapp": ["0470 12 34 56"]}})
     out = incoming.handle("lucca", "whatsapp", "+32470123456", "ok", now=NOW)
     assert out["forwarded"] and not out["replied"]
+    assert 'href="https://wa.me/32470123456"' in setup["mail"][0][2]  # personeel: zonder begroeting
+
+
+def test_unknown_number_greeting_without_name(setup):
+    incoming.handle("lucca", "whatsapp", "+447700900123", "Hi", now=NOW)
+    assert "?text=Hello%2C%20this%20is%20Hotel%20Lucca." in setup["mail"][0][2]
+
+
+def test_wa_link():
+    assert incoming.wa_link("+32 478 08 30 49") == "https://wa.me/32478083049"
+    assert incoming.wa_link("0032478083049") == "https://wa.me/32478083049"
 
 
 def test_route_needs_twilio_signature(monkeypatch):

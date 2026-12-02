@@ -90,8 +90,27 @@ dat is een echte lege lijst (`sample_pdf_path`, zonder gastgegevens). In TST het
 
 In Twilio bij het nummer (sms) en de WhatsApp-afzender: "A message comes in" =
 `https://<function app>/api/twilio/incoming?h=lucca` (POST). Het bericht gaat per mail naar `[twilio] doorsturen`,
-de afzender krijgt één keer per 12 uur een automatisch antwoord met `[twilio] contact_whatsapp`
-(`processes/incoming.py`). Het personeel krijgt geen automatisch antwoord.
+de afzender krijgt één keer per 12 uur een automatisch antwoord: zijn bericht is doorgestuurd, een collega antwoordt
+persoonlijk vanaf `[twilio] contact_whatsapp` (met wa.me-link), waar hij het gesprek verder zet
+(`processes/incoming.py`, texts `[incoming] antwoord`). Het personeel krijgt geen automatisch antwoord.
+
+De mail heeft een groene knop "Antwoorden via WhatsApp": op de gsm van het hotel opent die WhatsApp (de Business-app)
+naar het nummer van de gast, met een begroeting in zijn taal (`[incoming] personeel_begin`) die het personeel nog
+aanpast. Zo loopt het gesprek verder op het hotelnummer.
+
+## Apart bericht: antwoorden via het hotel (reply_info)
+
+Eén keer per reservatie en gsm-nummer, meteen na het eerste automatische bericht op dat nummer, een apart bericht:
+dit nummer verstuurt alleen automatische berichten, antwoorden gaan naar het team, dat persoonlijk antwoordt vanaf
+`[twilio] contact_whatsapp` (`send_messages.send_reply_info`). De andere sjablonen blijven ongewijzigd.
+
+- Via hetzelfde kanaal als dat eerste bericht: WhatsApp-sjabloon `reply_info` (zonder plaatsen, tekst in
+  `config/whatsapp/<hotel_id>.toml`), of een aparte sms (texts `[incoming] info_sms`, met wa.me-link).
+- In het berichtenlog van de reservatie als type `reply_info`, kanaal whatsapp of sms (monitor: "Info: antwoorden via
+  WhatsApp van het hotel"). Eens gelukt op een nummer: nooit meer. Hoogstens 2 pogingen per nummer (bv. WhatsApp
+  mislukt later, dan nog eens per sms met de terugval-sms).
+- Zonder goedgekeurd sjabloon `reply_info` gaat er per WhatsApp nog niets: dan bij het volgende bericht.
+- Kost per gast: een extra utility-sjabloon (Meta ongeveer $0.017 + Twilio $0.005) of een extra sms.
 
 ## Oproepen op het nummer
 

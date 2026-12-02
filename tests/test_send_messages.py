@@ -163,16 +163,23 @@ def test_phone_whatsapp_then_sms_fallback(setup, monkeypatch):
     r.guest.phone_consent = ["+32470000001"]
     repo.save_reservation(r)
     send_messages.run("lucca")
-    assert [c[0] for c in calls] == ["wa"] and calls[0][1]["1"] == "Jan" and calls[0][1]["2"].endswith("&lang=nl&env=tst") and "http" not in calls[0][1]["2"]
+    # de bevestiging, en meteen daarna één keer het aparte sjabloon reply_info (zonder plaatsen)
+    assert [c[0] for c in calls] == ["wa", "wa"] and calls[1][1] == {}
+    assert calls[0][1]["1"] == "Jan" and calls[0][1]["2"].endswith("&lang=nl&env=tst") and "http" not in calls[0][1]["2"]
     send_messages.run("lucca")
-    assert len(calls) == 1  # WhatsApp gelukt: niets meer
-    # Twilio meldt later: geen WhatsApp op dit nummer -> volgende run per sms
-    wa = next(m for m in repo.messages_for("lucca", "p1") if m["channel"] == "whatsapp")
-    send_messages.twilio_status("lucca", "p1", wa["RowKey"], "undelivered", "63003")
+    assert len(calls) == 2  # WhatsApp gelukt: niets meer
+    # Twilio meldt later: geen WhatsApp op dit nummer -> volgende run per sms, met de aparte info-sms
+    for wa in [m for m in repo.messages_for("lucca", "p1") if m["channel"] == "whatsapp"]:
+        send_messages.twilio_status("lucca", "p1", wa["RowKey"], "undelivered", "63003")
     send_messages.run("lucca")
-    assert [c[0] for c in calls] == ["wa", "sms"]
+    assert [c[0] for c in calls] == ["wa", "wa", "sms", "sms"]
+    assert "+32 478 08 30 49" in calls[3][1] and "https://wa.me/32478083049" in calls[3][1]
     rows = repo.messages_for("lucca", "p1")
     assert {(m["channel"], m["ok"]) for m in rows} == {("email", True), ("whatsapp", False), ("sms", True)}
+    info = [(m["channel"], m["ok"]) for m in rows if m["message_type"] == "reply_info"]
+    assert sorted(info) == [("sms", True), ("whatsapp", False)]
+    send_messages.run("lucca")
+    assert len(calls) == 4  # info maar één keer
     assert any(m.get("note") == "terugval: geen WhatsApp" for m in rows)
 
 
@@ -271,7 +278,8 @@ def test_backup_contacts_get_messages_and_resend(setup, monkeypatch):
     repo.save_reservation(r)
     send_messages.run("lucca")
     assert sorted(to for to, _ in setup) == ["jan@example.com", "partner@example.com"]
-    assert texts == ["+32470000001", "+32470000002"]
+    # per nummer de bevestiging en daarna één keer de aparte sms "antwoorden via WhatsApp van het hotel"
+    assert texts == ["+32470000001", "+32470000002", "+32470000001", "+32470000002"]
     rows = repo.messages_for("lucca", "b1")
     assert {m["recipient"] for m in rows} == {"jan@example.com", "partner@example.com", "+32470000001", "+32470000002"}
     send_messages.run("lucca")

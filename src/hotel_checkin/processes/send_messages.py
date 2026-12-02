@@ -308,7 +308,10 @@ WHATSAPP_VARIABLES = {
     "reminder": ("voornaam", "checkin_suffix"),
     "access_code": ("kamer_kort", "checkin_suffix"),  # per kamer, knop naar het formulier (code, betalen)
     "room_change": ("kamer_kort", "checkin_suffix"),  # knop naar de app (pincode staat daar)
+    "reply_info": (),  # apart bericht na het eerste bericht per gsm-nummer (send_reply_info), zonder plaatsen
 }
+REPLY_INFO = "reply_info"
+REPLY_INFO_ATTEMPTS = 2
 
 
 def phone_enabled(hotel_id: str) -> bool:
@@ -531,6 +534,7 @@ def deliver(hotel_id: str, step: workflow.Step, r: Reservation, cfg: dict,
     lang = normalize_language(r.guest.language)
     values = {**data, "checkin_link": templates.checkin_link(hotel_id, r.token or "", lang),
               "checkin_suffix": templates.checkin_suffix(hotel_id, r.token or "", lang)}
+    phone_ok: list[tuple[str, str]] = []  # (kanaal, nummer) waar nu een bericht vertrok: daarna reply_info
     for room, text, vals in phone_messages(hotel_id, step, r, msg.sms, values):
         variables = {str(i): str(vals.get(k, "")) for i, k in enumerate(names, 1)}
         for to in phones:
@@ -545,6 +549,8 @@ def deliver(hotel_id: str, step: workflow.Step, r: Reservation, cfg: dict,
                 guests.log_message(hotel_id, r.reservation_id, step.step, result, message_id=mid, note=note, room=room)
                 out.append(("whatsapp", result))
                 wa_ok = result.ok
+                if wa_ok:
+                    phone_ok.append(("whatsapp", to))
             if wa_ok or not text or not wanted("sms", to, room):
                 continue  # sms alleen als WhatsApp mislukt (meteen of later gemeld door Twilio)
             mid = guests.new_message_id()
@@ -553,7 +559,45 @@ def deliver(hotel_id: str, step: workflow.Step, r: Reservation, cfg: dict,
             guests.log_message(hotel_id, r.reservation_id, step.step, result, message_id=mid,
                                note=", ".join(x for x in (note, fallback) if x), room=room)
             out.append(("sms", result))
+            if result.ok:
+                phone_ok.append(("sms", to))
+    for channel, to in ([] if only else dict.fromkeys(phone_ok)):
+        if (sent := send_reply_info(hotel_id, r, to, channel)) is not None:
+            out.append(sent)
     return out
+
+
+def send_reply_info(hotel_id: str, r: Reservation, to: str, channel: str) -> tuple[str, SendResult] | None:
+    """Eén keer per reservatie en gsm-nummer, als apart bericht meteen na het eerste automatische bericht: dit is een
+    automatisch bericht, antwoorden gaan naar het team, dat persoonlijk antwoordt vanaf het WhatsApp-nummer van het
+    hotel ([twilio] contact_whatsapp). Via hetzelfde kanaal als dat eerste bericht: WhatsApp-sjabloon reply_info
+    (door Meta goed te keuren; zonder goedgekeurd sjabloon nog niets, dan bij het volgende bericht), of sms
+    (texts/<taal>.toml, [incoming] info_sms). Zonder WhatsApp-nummer van het hotel: niets."""
+    from hotel_checkin.core.hotels import load_hotel
+    from hotel_checkin.processes import incoming
+
+    if not load_hotel(hotel_id).get("twilio", {}).get("contact_whatsapp"):
+        return None
+    rows = [m for m in guests.messages_for(hotel_id, r.reservation_id)
+            if m["message_type"] == REPLY_INFO and _same(m.get("recipient", ""), to)]
+    if any(m["ok"] for m in rows) or len(rows) >= REPLY_INFO_ATTEMPTS:
+        return None
+    lang = normalize_language(r.guest.language)
+    mid = guests.new_message_id()
+    if channel == "whatsapp":
+        template, _names = whatsapp_choice(hotel_id, REPLY_INFO, lang)
+        if not template:
+            return None
+        result = whatsapp.send_whatsapp_template(hotel_id, to, template, {},
+                                                 status_callback=status_url(hotel_id, r.reservation_id, mid))
+    else:
+        text = incoming.info_sms(hotel_id, lang)
+        if not text:
+            return None
+        result = sms.send_sms(hotel_id, to, text, status_callback=status_url(hotel_id, r.reservation_id, mid))
+    guests.log_message(hotel_id, r.reservation_id, REPLY_INFO, result, message_id=mid,
+                       note="automatisch bericht: antwoorden via het WhatsApp-nummer van het hotel")
+    return channel, result
 
 
 def phone_messages(hotel_id: str, step: workflow.Step, r: Reservation, sms_text: str,

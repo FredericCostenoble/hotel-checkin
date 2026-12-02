@@ -3,9 +3,12 @@
 Dat nummer staat niet op de WhatsApp Business-app van het hotel: niemand leest het. Daarom:
 1. het bericht gaat per mail naar het hotel ([twilio] doorsturen, anders [hotel] email), met de reservatie als het
    nummer bij een reservatie hoort;
-2. de afzender krijgt een automatisch antwoord met het gewone WhatsApp-nummer en het telefoonnummer van het hotel
-   (texts/<taal>.toml, [incoming] antwoord), hoogstens één keer per REPLY_EVERY per nummer, en niet aan het
-   personeel (de nummers van de ontbijt- en schoonmaaklijst);
+   De mail heeft een knop die op de gsm van het hotel WhatsApp opent naar het nummer van de gast, met een begroeting in
+   zijn taal ([incoming] personeel_begin): het personeel antwoordt zo vanaf het WhatsApp-nummer van het hotel;
+2. de afzender krijgt een automatisch antwoord: zijn bericht is doorgestuurd, een collega antwoordt persoonlijk vanaf
+   het WhatsApp-nummer van het hotel ([twilio] contact_whatsapp), waar hij het gesprek verder zet (texts/<taal>.toml,
+   [incoming] antwoord), hoogstens één keer per REPLY_EVERY per nummer, en niet aan het personeel (de nummers van
+   de ontbijt- en schoonmaaklijst);
 3. in het berichtenlog van de reservatie (type incoming), zonder de tekst zelf.
 
 Duidelijke spam wordt stil genegeerd (geen mail, geen antwoord), alleen in het log van de Function App (is_spam).
@@ -49,6 +52,9 @@ def is_spam(body: str, r: Reservation | None, staff: bool) -> bool:
     return bool(_CJK.search(text) and _CODE.search(text))
 
 
+LANGUAGE_NAMES = {"nl": "Nederlands", "fr": "Frans", "en": "Engels", "de": "Duits", "es": "Spaans"}
+
+
 def _reservation(hotel_id: str, number: str, today: date) -> Reservation | None:
     """De reservatie van dit nummer die nu loopt of het eerst komt (anders de laatste)."""
     found = [r for r in guests.find_by_phone(hotel_id, number) if r.status != ReservationStatus.CANCELLED]
@@ -74,15 +80,54 @@ def _language(r: Reservation | None, number: str) -> str:
     return next((lang for prefix, lang in COUNTRY_LANGUAGE.items() if number.startswith(prefix)), "en")
 
 
+def wa_link(number: str, text: str = "") -> str:
+    """Link die WhatsApp opent naar dit nummer (wa.me), eventueel met een vooraf ingevulde tekst."""
+    from urllib.parse import quote
+
+    digits = "".join(c for c in str(number) if c.isdigit())
+    if str(number).strip().startswith("00"):
+        digits = digits[2:]
+    return f"https://wa.me/{digits}" + (f"?text={quote(text)}" if text else "")
+
+
+def _fields(hotel_id: str) -> dict[str, str]:
+    """Velden uit het hotelbestand, plus whatsapp_link: de wa.me-link naar het WhatsApp-nummer van het hotel."""
+    from hotel_checkin.messaging import templates
+
+    fields = templates._config_fields(templates.load_hotel_config(hotel_id))
+    fields["whatsapp_link"] = wa_link(fields.get("twilio_contact_whatsapp", ""))
+    return fields
+
+
 def reply_text(hotel_id: str, language: str) -> str:
     from hotel_checkin.messaging import templates
 
-    config = templates.load_hotel_config(hotel_id)
-    fields = templates._config_fields(config)
-    return templates._fill(templates.load_texts(hotel_id, language)["incoming"]["antwoord"], fields)
+    return templates._fill(templates.load_texts(hotel_id, language)["incoming"]["antwoord"], _fields(hotel_id))
 
 
-def _mail(hotel_id: str, channel: str, number: str, body: str, media: int, r: Reservation | None) -> list[SendResult]:
+def info_sms(hotel_id: str, language: str) -> str:
+    """Aparte sms na de eerste automatische sms (send_messages.send_reply_info): automatisch bericht, persoonlijk
+    contact via WhatsApp van het hotel. Leeg als de tekst ([incoming] info_sms) of het WhatsApp-nummer ontbreekt."""
+    from hotel_checkin.messaging import templates
+
+    fields = _fields(hotel_id)
+    text = templates.load_texts(hotel_id, language).get("incoming", {}).get("info_sms", "")
+    if not text or not fields.get("twilio_contact_whatsapp"):
+        return ""
+    return templates._fill(text, fields)
+
+
+def staff_greeting(hotel_id: str, language: str, first_name: str = "") -> str:
+    """Begin van het antwoord van het personeel, in de taal van de gast (vooraf ingevuld in WhatsApp)."""
+    from hotel_checkin.messaging import templates
+
+    text = templates.load_texts(hotel_id, language).get("incoming", {}).get("personeel_begin", "")
+    out = templates._fill(text, _fields(hotel_id) | {"voornaam": first_name.strip()})
+    return " ".join(out.replace(" ,", ",").split())
+
+
+def _mail(hotel_id: str, channel: str, number: str, body: str, media: int, r: Reservation | None,
+          language: str = "en", staff: bool = False) -> list[SendResult]:
     from hotel_checkin.messaging import email
 
     hotel = load_hotel(hotel_id)
@@ -100,8 +145,18 @@ def _mail(hotel_id: str, channel: str, number: str, body: str, media: int, r: Re
              f'<blockquote style="{box}">{quote}</blockquote>']
     if media:
         parts.append(f"{p}Met {media} bijlage(n) (foto, document, ...): die staan alleen in Twilio.</p>")
-    parts.append(f"{p}Antwoorden kan niet op dit nummer: neem contact op via de WhatsApp-app van het hotel of bel "
-                 f"{html.escape(number)}.</p>")
+    # Antwoorden kan niet op het nummer van de automatische berichten: de knop opent WhatsApp (op de gsm van het
+    # hotel: de WhatsApp Business-app) naar de gast, met een begroeting in zijn taal die het personeel nog aanpast.
+    greeting = "" if staff else staff_greeting(hotel_id, language, r.guest.first_name if r else "")
+    button = ("display:inline-block;background:#25D366;color:#ffffff;font-family:Arial,sans-serif;font-size:15px;"
+              "font-weight:bold;text-decoration:none;padding:10px 18px;border-radius:6px;")
+    parts.append(f'<p><a href="{html.escape(wa_link(number, greeting))}" style="{button}">'
+                 f"Antwoorden via WhatsApp</a></p>")
+    lang_note = f" De gast krijgt automatisch een antwoord in het {LANGUAGE_NAMES.get(language, language)}." \
+        if not staff else ""
+    parts.append(f"{p}Open deze mail op de gsm van het hotel en tik op de knop: WhatsApp opent een gesprek met "
+                 f"{html.escape(number)} vanaf het WhatsApp-nummer van het hotel. Op dit nummer zelf antwoorden kan "
+                 f"niet. Heeft de gast geen WhatsApp? Bel of sms {html.escape(number)}.{lang_note}</p>")
     sender = hotel.get("verzending", {}).get("mail_afzender")
     return [email.send_email(to=t, subject=f"{name} van {who}", html_body="\n".join(parts), sender=sender,
                              hotel_id=hotel_id) for t in to]
@@ -123,11 +178,12 @@ def handle(hotel_id: str, channel: str, number: str, body: str, media: int = 0, 
         return {"forwarded": False, "replied": res["replied"], "reservation": ",".join(res.get("reservations", [])),
                 "stay_link": res["status"]}
     r = _reservation(hotel_id, number, clock.today(hotel_id))
-    if is_spam(body, r, _staff(hotel_id, number)):
+    staff = _staff(hotel_id, number)
+    if is_spam(body, r, staff):
         logging.warning("%s: %s van %s als spam genegeerd (niet doorgestuurd, geen antwoord): %r",
                         hotel_id, channel, number, (body or "")[:200])
         return {"forwarded": False, "replied": False, "reservation": "", "spam": True}
-    mails = _mail(hotel_id, channel, number, body, media, r)
+    mails = _mail(hotel_id, channel, number, body, media, r, _language(r, number), staff)
     out = {"forwarded": all(m.ok for m in mails), "replied": False, "reservation": r.reservation_id if r else ""}
     if r is not None:
         guests.log_message(hotel_id, r.reservation_id, "incoming",
@@ -137,7 +193,7 @@ def handle(hotel_id: str, channel: str, number: str, body: str, media: int = 0, 
     if not out["forwarded"]:
         logging.error("%s: %s van %s niet doorgestuurd: %s", hotel_id, channel, number,
                       "; ".join(m.error or "" for m in mails))
-    if _staff(hotel_id, number) or not phone_enabled(hotel_id):
+    if staff or not phone_enabled(hotel_id):
         return out
     key = REPLY_STATE.format(number=number)
     last = guests.get_state(hotel_id, key)

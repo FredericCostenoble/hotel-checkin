@@ -328,7 +328,12 @@ link = "{betaal_link}"
 [incoming]
 # Automatisch antwoord als een gast een WhatsApp of sms terugstuurt naar het nummer van de automatische berichten
 # (processes/incoming.py). Het bericht zelf gaat per mail naar het hotel ([twilio] doorsturen).
-antwoord = "{hotel_naam}: dit nummer verstuurt alleen automatische berichten. Uw bericht is doorgestuurd naar de receptie. Sneller antwoord krijgt u via WhatsApp op {twilio_contact_whatsapp} of telefonisch op {hotel_telefoon}."
+antwoord = "{hotel_naam}: bedankt voor uw bericht! Dit nummer verstuurt alleen automatische berichten, daarom hebben we uw bericht doorgestuurd naar ons team. Een collega antwoordt u zo snel mogelijk persoonlijk vanaf ons WhatsApp-nummer {twilio_contact_whatsapp}, waar u het gesprek verder kunt zetten: {whatsapp_link} Dringend? Bel {hotel_telefoon}."
+# Aparte sms na de eerste automatische sms (send_messages.send_reply_info); {whatsapp_link} = wa.me-link naar
+# [twilio] contact_whatsapp. Leeg = geen aparte sms.
+info_sms = "{hotel_naam}: dit nummer verstuurt alleen automatische berichten. Antwoorden sturen we door naar ons team. Een collega antwoordt u persoonlijk via WhatsApp op {twilio_contact_whatsapp}: {whatsapp_link}"
+# Begin van het antwoord van het personeel, vooraf ingevuld in WhatsApp (knop in de doorgestuurde mail)
+personeel_begin = "Hallo {voornaam}, hier is {hotel_naam}. Bedankt voor uw bericht."
 
 [find_stay]
 # Link naar de verblijfspagina op vraag van de gast ter plaatse (QR-code, processes/find_stay.py). {link} = de link.

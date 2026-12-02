@@ -46,6 +46,9 @@ TEMPLATES: dict[str, dict] = {
     "reminder": {"vars": ("voornaam",), "button": "checkin_suffix", "langs": ("nl", "fr", "en", "de", "es")},
     "access_code": {"vars": ("kamer_kort", "pincode"), "button": "checkin_suffix", "langs": ("nl", "fr", "en", "de", "es")},
     "room_change": {"vars": ("kamer_kort",), "button": "checkin_suffix", "langs": ("nl", "fr", "en", "de", "es")},
+    # Apart bericht na het eerste WhatsApp-bericht per gsm-nummer: antwoorden gaan naar het team, dat persoonlijk
+    # antwoordt vanaf het WhatsApp-nummer van het hotel (send_messages.send_reply_info). Zonder plaatsen.
+    "reply_info": {"vars": (), "langs": ("nl", "fr", "en", "de", "es")},
     # Lijsten voor het personeel: in het Engels, zoals de lijsten zelf (dag en samenvatting komen Engels uit
     # daily_lists: lists.day_text en describe). De voorbeeld-pdf moet echt bestaan: Meta haalt ze op.
     "breakfast_list": {"vars": ("dag", "samenvatting"), "media": "pdf_pad", "langs": ("en",),
