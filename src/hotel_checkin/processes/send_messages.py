@@ -309,7 +309,7 @@ WHATSAPP_VARIABLES = {
     "access_code": ("kamer_kort", "checkin_suffix"),  # per kamer, knop naar het formulier (code, betalen)
     "room_change": ("kamer_kort", "checkin_suffix"),  # knop naar de app (pincode staat daar)
     "incoming_forward": ("kanaal", "afzender", "bericht", "wa_guest"),  # processes/incoming.py, naar het hotel
-    "reply_info": ("wa_text",),  # apart bericht na het eerste bericht per nummer (send_reply_info), knop naar wa.me
+    "reply_info": ("voornaam", "reservatie", "wa_text"),  # apart bericht na het eerste bericht per nummer (send_reply_info), knop naar wa.me
 }
 REPLY_INFO = "reply_info"
 REPLY_INFO_ATTEMPTS = 2
@@ -590,7 +590,8 @@ def send_reply_info(hotel_id: str, r: Reservation, to: str, channel: str) -> tup
         if not template:
             return None
         # De knop: https://wa.me/<hotel>?text= + begintekst met naam en reservatie (url-gecodeerd)
-        values = {"wa_text": quote(incoming.guest_start(hotel_id, lang, r))}
+        values = {"voornaam": r.guest.first_name or "", "reservatie": r.booking_number or r.reservation_id,
+                  "wa_text": quote(incoming.guest_start(hotel_id, lang, r))}
         variables = {str(i): values.get(k, "") for i, k in enumerate(names, 1)}
         result = whatsapp.send_whatsapp_template(hotel_id, to, template, variables,
                                                  status_callback=status_url(hotel_id, r.reservation_id, mid))

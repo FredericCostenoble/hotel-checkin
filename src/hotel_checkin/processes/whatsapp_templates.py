@@ -49,7 +49,8 @@ TEMPLATES: dict[str, dict] = {
     # Apart bericht na het eerste WhatsApp-bericht per gsm-nummer: antwoorden gaan naar het team, dat persoonlijk
     # antwoordt vanaf het WhatsApp-nummer van het hotel (send_messages.send_reply_info). Zonder plaatsen in de tekst;
     # de knop opent meteen een WhatsApp-gesprek met het hotel (wa.me), met een begintekst met de reservatie.
-    "reply_info": {"vars": (), "button": "wa_text", "langs": ("nl", "fr", "en", "de", "es")},
+    # Voornaam en reservatienummer erin: zonder werd het sjabloon door Meta als Marketing ingedeeld (02/12/2026).
+    "reply_info": {"vars": ("voornaam", "reservatie"), "button": "wa_text", "langs": ("nl", "fr", "en", "de", "es")},
     # Bericht van een gast op het nummer van de automatische berichten, naar de gsm van het hotel (processes/incoming.py).
     # Voor het personeel, in het Engels. De knop opent meteen een WhatsApp-gesprek met de gast (wa.me/<nummer>?text=).
     "incoming_forward": {"vars": ("kanaal", "afzender", "bericht"), "button": "wa_guest", "langs": ("en",),
@@ -67,7 +68,7 @@ SAMPLES = {"voornaam": "Jan", "checkin_suffix": "a1b2c3d4&lang=nl", "kamer_kort"
            "afzender": "Marie Dupont, room 14, 20/11 to 22/11 (+33612345678)",
            "bericht": "Can we park the car near the hotel?",
            "wa_guest": "33612345678&t=Bonjour%20Marie%2C%20ici%20Hotel%20Lucca.%20Merci%20pour%20votre%20message.",
-           "wa_text": "Hallo%2C%20ik%20ben%20Jan%20Peeters%20%28reservatie%20CPB-4276-002731%29."}
+           "reservatie": "CPB-4276-002731", "wa_text": "Hallo%2C%20ik%20ben%20Jan%20Peeters%20%28reservatie%20CPB-4276-002731%29."}
 REV = 2  # rev 2: pincode uit de sjablonen; afgekeurde versies van daarvoor worden eenmalig weggegooid (_migrate)
 
 BODY_MAX, BODY_MAX_BUTTON, BUTTON_MAX, FOOTER_MAX, HEADER_MAX = 1024, 640, 20, 60, 60

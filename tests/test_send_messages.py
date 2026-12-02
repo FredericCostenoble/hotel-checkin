@@ -165,7 +165,8 @@ def test_phone_whatsapp_then_sms_fallback(setup, monkeypatch):
     send_messages.run("lucca")
     # de bevestiging, en meteen daarna één keer het aparte sjabloon reply_info (zonder plaatsen)
     assert [c[0] for c in calls] == ["wa", "wa"]
-    assert calls[1][1] == {"1": "Hallo%2C%20ik%20ben%20Jan%20Voorbeeld%20%28reservatie%20CPB-1-p1%29."}
+    assert calls[1][1] == {"1": "Jan", "2": "CPB-1-p1",
+                           "3": "Hallo%2C%20ik%20ben%20Jan%20Voorbeeld%20%28reservatie%20CPB-1-p1%29."}
     assert calls[0][1]["1"] == "Jan" and calls[0][1]["2"].endswith("&lang=nl&env=tst") and "http" not in calls[0][1]["2"]
     send_messages.run("lucca")
     assert len(calls) == 2  # WhatsApp gelukt: niets meer
