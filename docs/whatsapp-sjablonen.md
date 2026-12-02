@@ -92,7 +92,7 @@ In Twilio bij het nummer (sms) en de WhatsApp-afzender: "A message comes in" =
 `https://<function app>/api/twilio/incoming?h=lucca` (POST). Het bericht gaat per mail naar `[twilio] doorsturen`,
 de afzender krijgt één keer per 12 uur een automatisch antwoord: zijn bericht is doorgestuurd, een collega antwoordt
 persoonlijk vanaf `[twilio] contact_whatsapp` (met wa.me-link), waar hij het gesprek verder zet
-(`processes/incoming.py`, texts `[incoming] antwoord`). Het personeel krijgt geen automatisch antwoord.
+(`processes/incoming.py`, texts `[incoming] antwoord`). Alleen de gsm van het hotel zelf krijgt geen automatisch antwoord; andere nummers van het personeel wel.
 
 Het bericht gaat eerst per WhatsApp naar de gsm van het hotel (`[twilio] doorsturen_whatsapp`), met het sjabloon
 `incoming_forward` (Engels, voor het personeel): "New SMS/WhatsApp from <naam, kamer, data (nummer)> on the automatic
