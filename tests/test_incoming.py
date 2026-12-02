@@ -84,3 +84,21 @@ def test_route_needs_twilio_signature(monkeypatch):
     ok = func.HttpRequest("POST", url, params={"h": "lucca"}, body=body, headers={"X-Twilio-Signature": sig})
     res = fn(ok)
     assert res.status_code == 200 and calls == [("lucca", "whatsapp", "+32470000000", "Hallo", 0)]
+
+
+def test_spam_is_dropped(setup):
+    out = incoming.handle("lucca", "sms", "+8618668762813", "原样发送此消息。(ALhmAau18liU)", now=NOW)
+    assert out["spam"] and not out["forwarded"] and not out["replied"]
+    assert not setup["mail"] and not setup["sms"] and not setup["wa"]
+
+
+def test_spam_rule_only_when_clear():
+    # Chinese tekst zonder code, of een code zonder Chinese tekst: twijfel, dus doorsturen
+    assert not incoming.is_spam("你好，我们明天到达", None, False)
+    assert not incoming.is_spam("Booking ref (ABC12345)", None, False)
+    assert incoming.is_spam("请回复 (Xy7Kq2Lm9P)", None, False)
+    # nummer van een reservatie of van het personeel: altijd doorsturen
+    r = Reservation("lucca", "R9", Guest("Li", "Wei", "l@example.com", "+8613800000000", "en"),
+                    date(2026, 11, 20), date(2026, 11, 22))
+    assert not incoming.is_spam("原样发送此消息。(ALhmAau18liU)", r, False)
+    assert not incoming.is_spam("原样发送此消息。(ALhmAau18liU)", None, True)
