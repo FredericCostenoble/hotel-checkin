@@ -73,7 +73,7 @@ def test_admin_whatsapp_templates(monkeypatch):
     h = {"x-ms-client-principal-name": "frederic@hotellucca.be", "x-monitor": "1"}
     p = {"hotel": "lucca", "what": "whatsapp"}
     r = _fn(fa.admin_api)(_req("/api/monitor/lucca/whatsapp", h, p))
-    assert r.status_code == 200 and len(json.loads(r.get_body())["templates"]) == 7
+    assert r.status_code == 200 and len(json.loads(r.get_body())["templates"]) == 8
     save = func.HttpRequest("POST", "/api/monitor/lucca/whatsapp", headers=h, route_params=p,
                             params={"action": "save", "step": "room_change", "lang": "nl"},
                             body=json.dumps({"body": "Kamer {{1}}, code {{2}} blijft."}).encode())

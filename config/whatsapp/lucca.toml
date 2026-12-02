@@ -144,6 +144,13 @@ button = "Chat mit Personal"
 body = "Bueno saberlo: este número solo envía mensajes automáticos. Si responde aquí, reenviamos su mensaje a nuestro equipo. Un miembro del equipo le contestará personalmente desde el número de WhatsApp del Hotel Lucca, +32 478 08 30 49. Allí podrá continuar la conversación con nosotros."
 button = "Chat con el personal"
 
+# Bericht van een gast op het nummer van de automatische berichten, naar de gsm van het hotel (processes/incoming.py).
+# {{1}} WhatsApp of SMS, {{2}} naam, kamer en data (of alleen het nummer), {{3}} de tekst van de gast.
+[incoming_forward.en]
+header = "Message from a guest"
+body = "New {{1}} from {{2}} on the automatic number:\n\n{{3}}\n\nTap the button to answer the guest from the hotel WhatsApp."
+button = "Reply to guest"
+
 [breakfast_list.en]
 body = "Breakfast list for {{1}}: {{2}}. Open the PDF for the full list to print."
 

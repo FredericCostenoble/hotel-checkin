@@ -406,10 +406,11 @@ Object.assign(T.nl, {
   wa_t_reminder: ["Herinnering", "Een week voor aankomst, als het formulier nog niet ingevuld is."],
   wa_t_access_code: ["Pincode", "Per kamer, met een knop naar de reservatie (pincode, deuren openen, betalen). Het getal zelf nooit in WhatsApp: Meta keurt dat af. Het woord pincode mag wel."],
   wa_t_room_change: ["Kamerwissel", "Als de kamer wijzigt nadat de pincode verstuurd is (de pincode blijft dezelfde), met een knop naar de reservatie."],
+  wa_t_incoming_forward: ["Bericht van een gast (personeel)", "Een gast stuurt een bericht naar het nummer van de automatische berichten: het gaat naar de gsm van het hotel, met een knop die meteen een WhatsApp-gesprek met de gast opent. Lukt dat niet, dan per mail."],
   wa_t_reply_info: ["Antwoorden via het hotel", "Apart bericht, één keer per gast meteen na zijn eerste WhatsApp: antwoorden gaan naar het team, dat persoonlijk antwoordt vanaf het WhatsApp-nummer van het hotel. De knop opent meteen een gesprek met het hotel, met de naam en de reservatie al ingevuld."],
   wa_t_breakfast_list: ["Ontbijtlijst (personeel)", "Met de lijst als pdf bovenaan."],
   wa_t_cleaning_list: ["Schoonmaaklijst (personeel)", "Met de lijst als pdf bovenaan."],
-  wa_v: { voornaam: "voornaam", kamer_kort: "kamer", pincode: "pincode", dag: "dag", samenvatting: "samenvatting" },
+  wa_v: { voornaam: "voornaam", kamer_kort: "kamer", pincode: "pincode", dag: "dag", samenvatting: "samenvatting", kanaal: "kanaal", afzender: "afzender", bericht: "bericht" },
 });
 Object.assign(T.en, {
   tab_wa: "WhatsApp", wa_sub: "Texts of the WhatsApp messages. Every new text must first be approved by Meta.",
@@ -432,10 +433,11 @@ Object.assign(T.en, {
   wa_t_reminder: ["Reminder", "One week before arrival, if the form is not filled in yet."],
   wa_t_access_code: ["PIN code", "Per room, with a button to the reservation (PIN code, opening doors, paying). Never the number itself in WhatsApp: Meta rejects that. The word PIN code is fine."],
   wa_t_room_change: ["Room change", "When the room changes after the PIN code was sent (the PIN code stays the same), with a button to the reservation."],
+  wa_t_incoming_forward: ["Message from a guest (staff)", "A guest messages the automatic number: it goes to the hotel phone, with a button that opens a WhatsApp chat with the guest right away. If that fails, by email."],
   wa_t_reply_info: ["Replies via the hotel", "Separate message, once per guest right after their first WhatsApp: replies go to the team, who answer personally from the hotel's WhatsApp number. The button opens a chat with the hotel right away, with the name and reservation filled in."],
   wa_t_breakfast_list: ["Breakfast list (staff)", "With the list as a PDF on top."],
   wa_t_cleaning_list: ["Cleaning list (staff)", "With the list as a PDF on top."],
-  wa_v: { voornaam: "first name", kamer_kort: "room", pincode: "PIN code", dag: "day", samenvatting: "summary" },
+  wa_v: { voornaam: "first name", kamer_kort: "room", pincode: "PIN code", dag: "day", samenvatting: "summary", kanaal: "channel", afzender: "sender", bericht: "message" },
 });
 let lang = "nl";
 const t = (k, ...a) => { const v = T[lang][k]; return typeof v === "function" ? v(...a) : v; };

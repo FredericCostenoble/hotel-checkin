@@ -308,6 +308,7 @@ WHATSAPP_VARIABLES = {
     "reminder": ("voornaam", "checkin_suffix"),
     "access_code": ("kamer_kort", "checkin_suffix"),  # per kamer, knop naar het formulier (code, betalen)
     "room_change": ("kamer_kort", "checkin_suffix"),  # knop naar de app (pincode staat daar)
+    "incoming_forward": ("kanaal", "afzender", "bericht", "wa_guest"),  # processes/incoming.py, naar het hotel
     "reply_info": ("wa_text",),  # apart bericht na het eerste bericht per nummer (send_reply_info), knop naar wa.me
 }
 REPLY_INFO = "reply_info"

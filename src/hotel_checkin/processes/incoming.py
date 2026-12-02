@@ -1,8 +1,10 @@
 """Proces: een gast (of iemand van het personeel) antwoordt op het nummer van de automatische berichten.
 
 Dat nummer staat niet op de WhatsApp Business-app van het hotel: niemand leest het. Daarom:
-1. het bericht gaat per mail naar het hotel ([twilio] doorsturen, anders [hotel] email), met de reservatie als het
-   nummer bij een reservatie hoort;
+1. het bericht gaat per WhatsApp naar de gsm van het hotel ([twilio] doorsturen_whatsapp, anders contact_whatsapp),
+   met het WhatsApp-sjabloon incoming_forward (naam, kamer en data als het nummer bij een reservatie hoort, de tekst,
+   en een knop die meteen een WhatsApp-gesprek met de gast opent). Zonder goedgekeurd sjabloon of als dat mislukt:
+   per mail ([twilio] doorsturen, anders [hotel] email), zoals vroeger;
    De mail heeft een knop die op de gsm van het hotel WhatsApp opent naar het nummer van de gast, met een begroeting in
    zijn taal ([incoming] personeel_begin): het personeel antwoordt zo vanaf het WhatsApp-nummer van het hotel;
 2. de afzender krijgt een automatisch antwoord: zijn bericht is doorgestuurd, een collega antwoordt persoonlijk vanaf
@@ -68,8 +70,15 @@ def _staff(hotel_id: str, number: str) -> bool:
     from hotel_checkin.checkin.service import normalize_phone
 
     hotel = load_hotel(hotel_id)
-    numbers = [*(hotel.get("ontbijtlijst", {}).get("whatsapp") or []), *(hotel.get("kuislijst", {}).get("whatsapp") or [])]
+    numbers = [*(hotel.get("ontbijtlijst", {}).get("whatsapp") or []), *(hotel.get("kuislijst", {}).get("whatsapp") or []),
+               *[n for n in (_forward_to(hotel), hotel.get("twilio", {}).get("contact_whatsapp")) if n]]
     return any(normalize_phone(str(n)) == number for n in numbers)
+
+
+def _forward_to(hotel: dict) -> str:
+    """WhatsApp-nummer van het hotel waar berichten van gasten naartoe gaan (de gsm met de WhatsApp Business-app)."""
+    tw = hotel.get("twilio", {})
+    return str(tw.get("doorsturen_whatsapp") or tw.get("contact_whatsapp") or "")
 
 
 def _language(r: Reservation | None, number: str) -> str:
@@ -177,6 +186,41 @@ def _mail(hotel_id: str, channel: str, number: str, body: str, media: int, r: Re
                              hotel_id=hotel_id) for t in to]
 
 
+FORWARD = "incoming_forward"  # WhatsApp-sjabloon voor het personeel (processes/whatsapp_templates.py)
+FORWARD_TEXT_MAX = 700  # Meta: hoogstens 1024 tekens in de hele tekst, plaatsen inbegrepen
+
+
+def _one_line(text: str, limit: int) -> str:
+    """Meta weigert een plaats met een nieuwe regel, tab of meer dan 4 spaties na elkaar."""
+    out = " ".join((text or "").split())
+    return out if len(out) <= limit else out[: limit - 1].rstrip() + "…"
+
+
+def _forward_whatsapp(hotel_id: str, channel: str, number: str, body: str, media: int, r: Reservation | None,
+                      language: str, staff: bool) -> SendResult | None:
+    """Het bericht per WhatsApp-sjabloon naar de gsm van het hotel. None als er geen sjabloon of nummer is (dan mail)."""
+    from hotel_checkin.messaging import whatsapp
+    from hotel_checkin.processes.send_messages import whatsapp_choice
+
+    to = _forward_to(load_hotel(hotel_id))
+    if not to:
+        return None
+    template, names = whatsapp_choice(hotel_id, FORWARD, "en")
+    if not template:
+        return None
+    who = f"{r.guest.first_name} {r.guest.last_name}, room {', '.join(r.rooms) or '?'}, " \
+          f"{r.arrival:%d/%m} to {r.departure:%d/%m} ({number})" if r is not None else number
+    text = (body or "").strip() or "(no text)"
+    if media:
+        text += f" [+{media} attachment(s), only in Twilio]"
+    greeting = "" if staff else staff_greeting(hotel_id, language, r.guest.first_name if r else "")
+    values = {"kanaal": "WhatsApp" if channel == "whatsapp" else "SMS", "afzender": _one_line(who, 200),
+              "bericht": _one_line(text, FORWARD_TEXT_MAX),
+              "wa_guest": wa_link(number, greeting).removeprefix("https://wa.me/")}
+    variables = {str(i): values.get(k, "") for i, k in enumerate(names, 1)}
+    return whatsapp.send_whatsapp_template(hotel_id, to, template, variables)
+
+
 def handle(hotel_id: str, channel: str, number: str, body: str, media: int = 0, now: datetime | None = None) -> dict:
     """Een binnenkomend bericht verwerken. channel: "whatsapp" of "sms"; number: +32..."""
     from hotel_checkin.core import clock
@@ -198,14 +242,23 @@ def handle(hotel_id: str, channel: str, number: str, body: str, media: int = 0, 
         logging.warning("%s: %s van %s als spam genegeerd (niet doorgestuurd, geen antwoord): %r",
                         hotel_id, channel, number, (body or "")[:200])
         return {"forwarded": False, "replied": False, "reservation": "", "spam": True}
-    mails = _mail(hotel_id, channel, number, body, media, r, _language(r, number), staff)
-    out = {"forwarded": all(m.ok for m in mails), "replied": False, "reservation": r.reservation_id if r else ""}
+    language = _language(r, number)
+    wa = None if staff else _forward_whatsapp(hotel_id, channel, number, body, media, r, language, staff)
+    if wa is not None and wa.ok:
+        mails, how = [], "per WhatsApp naar het hotel"
+    else:
+        if wa is not None:
+            logging.warning("%s: doorsturen per WhatsApp mislukt (%s), dan per mail", hotel_id, wa.error)
+        mails, how = _mail(hotel_id, channel, number, body, media, r, language, staff), "per mail naar het hotel"
+    forwarded = (wa is not None and wa.ok) or (bool(mails) and all(m.ok for m in mails))
+    out = {"forwarded": forwarded, "replied": False, "reservation": r.reservation_id if r else "",
+           "via": "whatsapp" if wa is not None and wa.ok else "email"}
     if r is not None:
         guests.log_message(hotel_id, r.reservation_id, "incoming",
                            SendResult(Channel(channel), number, True),
-                           note="bericht van de gast, per mail doorgestuurd naar het hotel"
-                                if out["forwarded"] else "bericht van de gast, doorsturen per mail mislukt")
-    if not out["forwarded"]:
+                           note=f"bericht van de gast, {how} doorgestuurd"
+                                if forwarded else "bericht van de gast, doorsturen mislukt")
+    if not forwarded:
         logging.error("%s: %s van %s niet doorgestuurd: %s", hotel_id, channel, number,
                       "; ".join(m.error or "" for m in mails))
     if staff or not phone_enabled(hotel_id):

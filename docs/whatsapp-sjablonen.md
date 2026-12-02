@@ -94,6 +94,14 @@ de afzender krijgt één keer per 12 uur een automatisch antwoord: zijn bericht 
 persoonlijk vanaf `[twilio] contact_whatsapp` (met wa.me-link), waar hij het gesprek verder zet
 (`processes/incoming.py`, texts `[incoming] antwoord`). Het personeel krijgt geen automatisch antwoord.
 
+Het bericht gaat eerst per WhatsApp naar de gsm van het hotel (`[twilio] doorsturen_whatsapp`), met het sjabloon
+`incoming_forward` (Engels, voor het personeel): "New SMS/WhatsApp from <naam, kamer, data (nummer)> on the automatic
+number: <tekst>", met de knop "Reply to guest" naar `https://wa.me/{{4}}` (nummer van de gast en een begroeting in zijn
+taal). Een sjabloon is nodig: het hotel schreef de robot niet zelf aan, dus er is geen open 24-uursvenster. Kost per
+doorgestuurd bericht ongeveer $0.022 (Meta utility + Twilio). Spam (PR 3) wordt niet doorgestuurd. Het nummer van het
+hotel geldt als personeel: antwoordt het op de robot, dan geen automatisch antwoord en geen lus.
+Zonder goedgekeurd sjabloon, of als Twilio het meteen weigert: per mail zoals hieronder.
+
 De mail heeft een groene knop "Antwoorden via WhatsApp": op de gsm van het hotel opent die WhatsApp (de Business-app)
 naar het nummer van de gast, met een begroeting in zijn taal (`[incoming] personeel_begin`) die het personeel nog
 aanpast. Zo loopt het gesprek verder op het hotelnummer.

@@ -50,6 +50,10 @@ TEMPLATES: dict[str, dict] = {
     # antwoordt vanaf het WhatsApp-nummer van het hotel (send_messages.send_reply_info). Zonder plaatsen in de tekst;
     # de knop opent meteen een WhatsApp-gesprek met het hotel (wa.me), met een begintekst met de reservatie.
     "reply_info": {"vars": (), "button": "wa_text", "langs": ("nl", "fr", "en", "de", "es")},
+    # Bericht van een gast op het nummer van de automatische berichten, naar de gsm van het hotel (processes/incoming.py).
+    # Voor het personeel, in het Engels. De knop opent meteen een WhatsApp-gesprek met de gast (wa.me/<nummer>?text=).
+    "incoming_forward": {"vars": ("kanaal", "afzender", "bericht"), "button": "wa_guest", "langs": ("en",),
+                         "samples": {"kanaal": "WhatsApp"}},
     # Lijsten voor het personeel: in het Engels, zoals de lijsten zelf (dag en samenvatting komen Engels uit
     # daily_lists: lists.day_text en describe). De voorbeeld-pdf moet echt bestaan: Meta haalt ze op.
     "breakfast_list": {"vars": ("dag", "samenvatting"), "media": "pdf_pad", "langs": ("en",),
@@ -60,6 +64,9 @@ TEMPLATES: dict[str, dict] = {
 # Voorbeeldwaarden: Meta vraagt ze bij het goedkeuren (en de monitor toont er een voorbeeld mee)
 SAMPLES = {"voornaam": "Jan", "checkin_suffix": "a1b2c3d4&lang=nl", "kamer_kort": "16 verdiep 1", "pincode": "3453",
            "dag": "Friday 13/11/2026", "samenvatting": "12 persons in 6 rooms",
+           "afzender": "Marie Dupont, room 14, 20/11 to 22/11 (+33612345678)",
+           "bericht": "Can we park the car near the hotel?",
+           "wa_guest": "33612345678?text=Bonjour%20Marie%2C%20ici%20Hotel%20Lucca.%20Merci%20pour%20votre%20message.",
            "wa_text": "Hallo%2C%20ik%20ben%20Jan%20Peeters%20%28reservatie%20CPB-4276-002731%29."}
 REV = 2  # rev 2: pincode uit de sjablonen; afgekeurde versies van daarvoor worden eenmalig weggegooid (_migrate)
 
@@ -229,6 +236,8 @@ def button_prefix(hotel_id: str, step: str | None = None) -> str:
         from hotel_checkin.processes import incoming
 
         return incoming.wa_link(hotels.load_hotel(hotel_id).get("twilio", {}).get("contact_whatsapp", "")) + "?text="
+    if step and TEMPLATES.get(step, {}).get("button") == "wa_guest":
+        return "https://wa.me/"  # + nummer van de gast en de begroeting
     return templates._form_url(hotel_id).split("{token}", 1)[0]
 
 
