@@ -185,6 +185,51 @@ def repair_steps(hotel_id: str) -> list[str]:
              "niets te doen."), manual]
 
 
+WEBHOOK_EVERY = timedelta(hours=6)
+WEBHOOK_PATH = "/api/twilio/incoming"
+
+
+def webhook_problems(hotel_id: str, client=None) -> list[str]:
+    """Komen binnenkomende sms en WhatsApp bij ons binnen? Twilio moet bij het nummer en bij de WhatsApp-afzender
+    het adres .../api/twilio/incoming?h=<hotel> hebben (messaging/twilio_webhooks.py). Lege lijst = in orde."""
+    from hotel_checkin.messaging import twilio_webhooks
+
+    tw = load_hotel(hotel_id).get("twilio", {})
+    number = str(tw.get("whatsapp_from") or "")
+    if not number:
+        return []
+    urls = twilio_webhooks.incoming_urls(hotel_id, number, client=client)
+    want = str(tw.get("webhook") or f"https://<monitor>{WEBHOOK_PATH}?h={hotel_id}")
+    out = []
+    for kind, label, where in (("sms", "Sms", "Phone Numbers, het nummer, Messaging, A message comes in"),
+                               ("whatsapp", "WhatsApp", ("WhatsApp senders, het nummer, Configuration details, "
+                                                         "Webhook URL for incoming messages"))):
+        url = urls.get(kind)
+        if url is None:
+            continue  # nummer of afzender niet (meer) bij Twilio: niets te controleren
+        if WEBHOOK_PATH not in url or f"h={hotel_id}" not in url:
+            out.append(f"{label} op {number} komt niet bij ons binnen: in Twilio ({where}) staat "
+                       f"{url or 'geen adres'}. Moet zijn: {want} (HTTP POST).")
+    return out
+
+
+def _check_webhooks(hotel_id: str, st: dict) -> list[str] | None:
+    """Hoogstens om de WEBHOOK_EVERY nakijken (alleen in PRD, daar komen de berichten binnen). Bewaard in st."""
+    from hotel_checkin.core.safety import is_production
+
+    w = st.get("twilio_webhooks") or {}
+    if not is_production() or (w.get("checked_at") and
+                               datetime.fromisoformat(w["checked_at"]) > datetime.now(UTC) - WEBHOOK_EVERY):
+        return None
+    try:
+        problems = webhook_problems(hotel_id)
+    except Exception:  # Twilio niet bereikbaar: volgende keer opnieuw
+        logging.exception("%s: webhooks bij Twilio niet nagekeken", hotel_id)
+        return None
+    st["twilio_webhooks"] = {"checked_at": datetime.now(UTC).isoformat(), "problems": problems}
+    return problems
+
+
 def monitor_banner(hotel_id: str, s: dict) -> dict | None:
     """Balk bovenaan de monitor: wat er aan de hand is en wat te doen (s = repair.status).
     {"level": "red"|"blue", "lines": [...], "promote": bool} of None."""
@@ -211,6 +256,9 @@ def monitor_banner(hotel_id: str, s: dict) -> dict | None:
              "doen en Frederic verwittigen.")]}
     if warn:
         return {"level": "red", "promote": False, "lines": [warn, *repair_steps(hotel_id)]}
+    hooks = (_state(hotel_id).get("twilio_webhooks") or {}).get("problems") or []
+    if hooks:
+        return {"level": "red", "promote": False, "lines": ["BERICHTEN VAN GASTEN KOMEN NIET BINNEN.", *hooks]}
     return None
 
 
@@ -453,6 +501,14 @@ def run(hotel_id: str, now: datetime | None = None) -> list[str]:
                 [], _monitor_url())):
         st.pop("health_alerted", None)
         done.append(f"mail verstuurd naar {', '.join(cfg['email'])}: Lighthouse weer in orde")
+    before = (st.get("twilio_webhooks") or {}).get("problems") or []
+    hooks = _check_webhooks(hotel_id, st) if cfg["monitoring"] else None
+    if hooks and hooks != before and _send(
+            hotel_id, f"WAARSCHUWING {name}: berichten van gasten komen niet binnen",
+            report.overview_html("Berichten van gasten komen niet binnen", [
+                *hooks, "Tot dit ingesteld is, krijgt de gast geen antwoord en ziet het hotel zijn bericht niet."],
+                [], _monitor_url())):
+        done.append(f"mail verstuurd naar {', '.join(cfg['email'])}: waarschuwing, webhook Twilio")
     _save_state(hotel_id, st)
     if done:
         guests.log_robot_run(hotel_id, TASK, datetime.now(UTC), True, 0, 0, "; ".join(done))
