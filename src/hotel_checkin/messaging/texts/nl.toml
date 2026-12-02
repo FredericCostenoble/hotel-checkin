@@ -329,6 +329,9 @@ link = "{betaal_link}"
 # Automatisch antwoord als een gast een WhatsApp of sms terugstuurt naar het nummer van de automatische berichten
 # (processes/incoming.py). Het bericht zelf gaat per mail naar het hotel ([twilio] doorsturen).
 antwoord = "{hotel_naam}: bedankt voor uw bericht! Dit nummer verstuurt alleen automatische berichten, daarom hebben we uw bericht doorgestuurd naar ons team. Een collega antwoordt u zo snel mogelijk persoonlijk vanaf ons WhatsApp-nummer {twilio_contact_whatsapp}, waar u het gesprek verder kunt zetten: {whatsapp_link}"
+# Zelfde antwoord per WhatsApp (tekstversie tot het sjabloon incoming_reply goedgekeurd is): titel in het vet
+# in plaats van de hotelnaam vooraan. Leeg = de sms-tekst hierboven.
+antwoord_whatsapp = "*Bedankt voor uw bericht*\n\nDit nummer verstuurt alleen automatische berichten. We hebben uw bericht doorgestuurd naar onze receptie, die u persoonlijk antwoordt via WhatsApp.\n\n👉 Chat met personeel: {whatsapp_link}"
 # Aparte sms na de eerste automatische sms (send_messages.send_reply_info); {whatsapp_link} = wa.me-link naar
 # [twilio] contact_whatsapp. Leeg = geen aparte sms.
 info_sms = "{hotel_naam}: dit nummer verstuurt alleen automatische berichten. Antwoorden sturen we door naar ons team. Een collega antwoordt u persoonlijk via WhatsApp op {twilio_contact_whatsapp}: {whatsapp_link}"

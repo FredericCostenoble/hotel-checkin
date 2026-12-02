@@ -43,7 +43,8 @@ def test_forward_and_reply_once(setup):
     assert 'href="https://wa.me/33612345678?text=Bonjour%20Marie%2C%20ici%20Hotel%20Lucca.' in body
     assert "Antwoorden via WhatsApp" in body and "antwoord in het Frans" in body
     reply = setup["wa"][0][1]
-    assert "Ce numéro envoie uniquement" in reply and "+32 478 08 30 49" in reply and "https://wa.me/32478083049" in reply
+    assert reply.startswith("*Merci pour votre message*") and "Ce numéro envoie uniquement" in reply and "https://wa.me/32478083049" in reply
+    assert "+32 478 08 30 49" not in reply and "Hotel Lucca :" not in reply
     assert [m["message_type"] for m in repo.messages_for("lucca", "R1")] == ["incoming"]
     # tweede bericht kort daarna: wel doorgestuurd, geen tweede antwoord
     out = incoming.handle("lucca", "whatsapp", "+33612345678", "Merci", now=NOW + timedelta(hours=1))

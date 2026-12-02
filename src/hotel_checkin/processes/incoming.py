@@ -124,11 +124,14 @@ def guest_start(hotel_id: str, language: str, r: Reservation | None) -> str:
     return " ".join(out.split())
 
 
-def reply_text(hotel_id: str, language: str, r: Reservation | None = None) -> str:
+def reply_text(hotel_id: str, language: str, r: Reservation | None = None, whatsapp: bool = False) -> str:
+    """Automatisch antwoord als tekst. Per WhatsApp met een titel in het vet ([incoming] antwoord_whatsapp), per sms
+    met de hotelnaam vooraan ([incoming] antwoord), want een sms toont geen afzendernaam."""
     from hotel_checkin.messaging import templates
 
-    return templates._fill(templates.load_texts(hotel_id, language)["incoming"]["antwoord"],
-                           _fields(hotel_id, guest_start(hotel_id, language, r)))
+    texts = templates.load_texts(hotel_id, language)["incoming"]
+    text = (texts.get("antwoord_whatsapp") if whatsapp else "") or texts["antwoord"]
+    return templates._fill(text, _fields(hotel_id, guest_start(hotel_id, language, r)))
 
 
 def info_sms(hotel_id: str, language: str, r: Reservation | None = None) -> str:
@@ -248,7 +251,7 @@ def _reply(hotel_id: str, channel: str, number: str, language: str, r: Reservati
         if res.ok:
             return res
         logging.warning("%s: antwoord met knop mislukt (%s), dan als tekst", hotel_id, res.error)
-    return whatsapp.send_whatsapp_text(hotel_id, number, reply_text(hotel_id, language, r))
+    return whatsapp.send_whatsapp_text(hotel_id, number, reply_text(hotel_id, language, r, whatsapp=True))
 
 
 def handle(hotel_id: str, channel: str, number: str, body: str, media: int = 0, now: datetime | None = None) -> dict:
