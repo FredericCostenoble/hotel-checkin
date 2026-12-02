@@ -50,6 +50,8 @@ TEMPLATES: dict[str, dict] = {
     # antwoordt vanaf het WhatsApp-nummer van het hotel (send_messages.send_reply_info). Zonder plaatsen in de tekst;
     # de knop opent meteen een WhatsApp-gesprek met het hotel (wa.me), met een begintekst met de reservatie.
     # Voornaam en reservatienummer erin: zonder werd het sjabloon door Meta als Marketing ingedeeld (02/12/2026).
+    # Automatisch antwoord als een gast het robotnummer een WhatsApp stuurt (processes/incoming.py), met dezelfde knop.
+    "incoming_reply": {"vars": (), "button": "wa_text", "langs": ("nl", "fr", "en", "de", "es")},
     "reply_info": {"vars": ("voornaam", "reservatie"), "button": "wa_text", "langs": ("nl", "fr", "en", "de", "es")},
     # Bericht van een gast op het nummer van de automatische berichten, naar de gsm van het hotel (processes/incoming.py).
     # Voor het personeel, in het Engels. De knop opent meteen een WhatsApp-gesprek met de gast (wa.me/<nummer>?text=).

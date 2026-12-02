@@ -101,7 +101,7 @@ adres). De bewaking (`processes/oversight.py`, `webhook_problems`) kijkt in PRD 
 een rode balk in de monitor en stuurt een waarschuwingsmail. Het bericht gaat per mail naar `[twilio] doorsturen`,
 de afzender krijgt één keer per 12 uur een automatisch antwoord: zijn bericht is doorgestuurd, een collega antwoordt
 persoonlijk vanaf `[twilio] contact_whatsapp` (met wa.me-link), waar hij het gesprek verder zet
-(`processes/incoming.py`, texts `[incoming] antwoord`). Alleen de gsm van het hotel zelf krijgt geen automatisch antwoord; andere nummers van het personeel wel.
+(`processes/incoming.py`, per WhatsApp het sjabloon `incoming_reply` met de knop "Chat met personeel", anders texts `[incoming] antwoord`). Alleen de gsm van het hotel zelf krijgt geen automatisch antwoord; andere nummers van het personeel wel.
 
 Het bericht gaat eerst per WhatsApp naar de gsm van het hotel (`[twilio] doorsturen_whatsapp`), met het sjabloon
 `incoming_forward` (Engels, voor het personeel): "New SMS/WhatsApp from <naam, kamer, data (nummer)> on the automatic
