@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>WhatsApp</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>body{font-family:Arial,sans-serif;text-align:center;padding:48px 16px;background:#fff;color:#222}
+a{display:inline-block;background:#25D366;color:#fff;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:6px}</style>
+</head>
+<!-- Knop in de WhatsApp-sjablonen reply_info en incoming_forward: Meta laat geen wa.me-link in een knop toe
+     ("Direct links to WhatsApp aren't allowed for buttons", 02/12/2026). Daarom wijst de knop naar deze pagina, die
+     meteen een WhatsApp-gesprek opent: chat.html?n=<nummer, alleen cijfers>&t=<begintekst>. -->
+<body>
+<p><a id="go" href="https://wa.me/">WhatsApp</a></p>
+<script>
+  const q = new URLSearchParams(location.search);
+  const n = (q.get("n") || "").replace(/\D/g, "");
+  const t = (q.get("t") || "").slice(0, 500);
+  if (/^\d{6,15}$/.test(n)) {
+    const url = "https://wa.me/" + n + (t ? "?text=" + encodeURIComponent(t) : "");
+    document.getElementById("go").href = url;
+    location.replace(url);
+  }
+</script>
+</body>
+</html>

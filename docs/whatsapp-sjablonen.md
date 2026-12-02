@@ -96,7 +96,7 @@ persoonlijk vanaf `[twilio] contact_whatsapp` (met wa.me-link), waar hij het ges
 
 Het bericht gaat eerst per WhatsApp naar de gsm van het hotel (`[twilio] doorsturen_whatsapp`), met het sjabloon
 `incoming_forward` (Engels, voor het personeel): "New SMS/WhatsApp from <naam, kamer, data (nummer)> on the automatic
-number: <tekst>", met de knop "Reply to guest" naar `https://wa.me/{{4}}` (nummer van de gast en een begroeting in zijn
+number: <tekst>", met de knop "Reply to guest" naar `.../chat.html?n={{4}}` (nummer van de gast en een begroeting in zijn
 taal). Een sjabloon is nodig: het hotel schreef de robot niet zelf aan, dus er is geen open 24-uursvenster. Kost per
 doorgestuurd bericht ongeveer $0.022 (Meta utility + Twilio). Spam (PR 3) wordt niet doorgestuurd. Het nummer van het
 hotel geldt als personeel: antwoordt het op de robot, dan geen automatisch antwoord en geen lus.
@@ -114,7 +114,10 @@ dit nummer verstuurt alleen automatische berichten, antwoorden gaan naar het tea
 
 - Via hetzelfde kanaal als dat eerste bericht: WhatsApp-sjabloon `reply_info` (tekst in
   `config/whatsapp/<hotel_id>.toml`) met de knop "Chat with staff", of een aparte sms (texts `[incoming] info_sms`).
-- Knop en link openen meteen een WhatsApp-gesprek met het hotel: `https://wa.me/<contact_whatsapp>?text={{1}}`, met
+- Meta weigert wa.me in een knop ("Direct links to WhatsApp aren't allowed for buttons", 02/12/2026). De knop wijst
+  daarom naar `https://<formulierdomein>/chat.html?n=<nummer>&t=...` (web/checkin/chat.html), die meteen WhatsApp opent.
+  In sms en vrije tekst blijft de gewone wa.me-link.
+- Knop en link openen meteen een WhatsApp-gesprek met het hotel: `.../chat.html?n=<contact_whatsapp>&t={{1}}`, met
   {{1}} de begintekst met naam en reservatienummer (texts `[incoming] gast_begin`, url-gecodeerd), zodat het
   personeel weet wie schrijft. Ook het automatische antwoord heeft die link.
 - In het berichtenlog van de reservatie als type `reply_info`, kanaal whatsapp of sms (monitor: "Info: antwoorden via
