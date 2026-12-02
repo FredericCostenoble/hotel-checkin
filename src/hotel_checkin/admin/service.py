@@ -6,6 +6,7 @@ Bevat gastgegevens: in de cloud alleen achter een Microsoft-login.
 from __future__ import annotations
 
 import json
+import re
 import threading
 from datetime import UTC, date, datetime, timedelta
 
@@ -97,6 +98,33 @@ def _page(rows: list[dict], sort: str, desc: bool, offset: int, limit: int, valu
     return ordered[offset:offset + limit], len(ordered)
 
 
+_PHONE_QUERY = re.compile(r"^[+\d\s\-./()]+$")
+_PHONE_GLUE = re.compile(r"(?<=\d)[\s\-./()]+(?=\d)")
+
+
+def _phone_digits(q: str) -> str:
+    """Zoekterm die op een telefoonnummer lijkt (in eender welke vorm: +32 470 12 34 56, 0032470123456,
+    0470/12.34.56): de cijfers zonder 00 of 0 vooraan. Anders leeg."""
+    if not _PHONE_QUERY.match(q or ""):
+        return ""
+    d = re.sub(r"\D", "", q)
+    d = d[2:] if d.startswith("00") else d.lstrip("0")
+    return d if len(d) >= 6 else ""
+
+
+def search_matches(q: str, search: str) -> bool:
+    """Zoekterm in de zoektekst van de index. Een telefoonnummer vindt ook een anders geschreven nummer: het
+    nationale nummer (0470...) vindt +32470..., en omgekeerd het einde."""
+    ql = (q or "").lower().strip()
+    if not ql or ql in search:
+        return True
+    d = _phone_digits(ql)
+    if not d:
+        return False
+    runs = re.findall(r"\d{6,}", _PHONE_GLUE.sub("", search))
+    return any(r.endswith(d) or d.endswith(r.lstrip("0")) and len(r.lstrip("0")) >= 8 for r in runs)
+
+
 def reservations_page(hotel_id: str, q: str = "", date_from: str = "", date_to: str = "", status: str = "",
                       sort: str = "arrival", desc: bool = False, offset: int = 0, limit: int = PAGE,
                       ids: list[str] | None = None, window: tuple[str, str] | None = None) -> dict:
@@ -120,7 +148,7 @@ def reservations_page(hotel_id: str, q: str = "", date_from: str = "", date_to: 
         ql = q.lower().strip()
         rows = [r for r in rows if (not date_from or r["departure"] >= date_from) and (not date_to or r["arrival"] <= date_to)
                 and (not status or (status == "cancelled") == (r["status"] == "cancelled"))
-                and (not ql or ql in r["search"])]
+                and search_matches(ql, r["search"])]
     sort = sort if sort in RES_SORT else "arrival"
 
     def value(r, k):
@@ -381,7 +409,7 @@ def guests_page(hotel_id: str, q: str = "", sort: str = "last_stay", desc: bool 
         rows = [r for r in rows if r["id"] in want]
     else:
         ql = q.lower().strip()
-        rows = [r for r in rows if not ql or ql in r["search"]]
+        rows = [r for r in rows if search_matches(ql, r["search"])]
     sort = sort if sort in GUEST_SORT else "last_stay"
     page, total = _page(rows, sort, desc, max(0, offset), max(1, min(limit if ids is None else len(rows) or 1, 500)),
                         lambda r, k: r.get(k, ""))
