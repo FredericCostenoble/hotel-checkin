@@ -88,8 +88,17 @@ dat is een echte lege lijst (`sample_pdf_path`, zonder gastgegevens). In TST het
 
 ## Antwoorden op het nummer
 
-In Twilio bij het nummer (sms) en de WhatsApp-afzender: "A message comes in" =
-`https://<function app>/api/twilio/incoming?h=lucca` (POST). Het bericht gaat per mail naar `[twilio] doorsturen`,
+**Verplicht, op TWEE plaatsen in de Twilio Console** (HTTP POST, adres = `[twilio] webhook` in het hotelbestand,
+voor Lucca `https://monitor.hotellucca.be/api/twilio/incoming?h=lucca`):
+
+1. Phone Numbers, het nummer, Messaging, "A message comes in" (sms).
+2. WhatsApp senders, het nummer, Configuration details, "Webhook URL for incoming messages" (WhatsApp).
+   Dit is een aparte instelling: de WhatsApp-afzender neemt die van het nummer niet over. Ontbrak bij Lucca tot
+   02/12/2026: WhatsApp-berichten van gasten kwamen wel bij Twilio binnen, maar nooit bij ons.
+
+Het nummer mag niet in een Messaging Service zitten (anders gaat het bericht naar de service in plaats van naar het
+adres). De bewaking (`processes/oversight.py`, `webhook_problems`) kijkt in PRD om de 6 uur beide na en toont anders
+een rode balk in de monitor en stuurt een waarschuwingsmail. Het bericht gaat per mail naar `[twilio] doorsturen`,
 de afzender krijgt één keer per 12 uur een automatisch antwoord: zijn bericht is doorgestuurd, een collega antwoordt
 persoonlijk vanaf `[twilio] contact_whatsapp` (met wa.me-link), waar hij het gesprek verder zet
 (`processes/incoming.py`, texts `[incoming] antwoord`). Alleen de gsm van het hotel zelf krijgt geen automatisch antwoord; andere nummers van het personeel wel.
