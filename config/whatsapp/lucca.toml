@@ -122,27 +122,38 @@ button = "Su reserva"
 
 
 # Apart bericht, één keer per gsm-nummer meteen na het eerste WhatsApp-bericht (send_messages.send_reply_info).
+# {{1}} voornaam, {{2}} reservatienummer: zo blijft het Utility (versie zonder werd door Meta Marketing, 02/12/2026).
 # Het nummer is [twilio] contact_whatsapp van het hotel. De knop opent meteen een WhatsApp-gesprek met dat nummer
 # (wa.me), met een begintekst met naam en reservatie (texts/<taal>.toml, [incoming] gast_begin).
 [reply_info.nl]
-body = "Goed om te weten: dit nummer verstuurt alleen automatische berichten. Antwoordt u hierop, dan sturen we uw bericht door naar ons team. Een collega antwoordt u persoonlijk vanaf het WhatsApp-nummer van Hotel Lucca, +32 478 08 30 49. Daar kunt u het gesprek met ons verder zetten."
+header = "Uw reservatie in Hotel Lucca"
+body = "Beste {{1}}, dit gaat over uw reservatie {{2}} in Hotel Lucca. Dit nummer verstuurt alleen automatische berichten over uw verblijf. Voor vragen over uw reservatie antwoordt onze receptie u persoonlijk via WhatsApp op +32 478 08 30 49. Antwoordt u op dit nummer, dan sturen we uw bericht naar de receptie door."
 button = "Chat met personeel"
+footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [reply_info.fr]
-body = "Bon à savoir : ce numéro envoie uniquement des messages automatiques. Si vous y répondez, votre message est transmis à notre équipe. Un membre de l'équipe vous répondra personnellement depuis le numéro WhatsApp de l'Hotel Lucca, +32 478 08 30 49. Vous pourrez y poursuivre la conversation avec nous."
+header = "Votre réservation à l'Hotel Lucca"
+body = "Bonjour {{1}}, ce message concerne votre réservation {{2}} à l'Hotel Lucca. Ce numéro envoie uniquement des messages automatiques sur votre séjour. Pour toute question sur votre réservation, notre réception vous répond personnellement sur WhatsApp au +32 478 08 30 49. Si vous répondez à ce numéro, votre message est transmis à la réception."
 button = "Écrire au personnel"
+footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [reply_info.en]
-body = "Good to know: this number only sends automated messages. If you reply here, your message is forwarded to our team. A team member will answer you personally from the Hotel Lucca WhatsApp number, +32 478 08 30 49. There you can continue the conversation with us."
+header = "Your reservation at Hotel Lucca"
+body = "Dear {{1}}, this is about your reservation {{2}} at Hotel Lucca. This number only sends automated messages about your stay. For questions about your reservation, our reception answers you personally on WhatsApp at +32 478 08 30 49. If you reply to this number, your message is forwarded to reception."
 button = "Chat with staff"
+footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [reply_info.de]
-body = "Gut zu wissen: Diese Nummer sendet nur automatische Nachrichten. Wenn Sie hier antworten, leiten wir Ihre Nachricht an unser Team weiter. Ein Mitarbeiter antwortet Ihnen persönlich über die WhatsApp-Nummer des Hotel Lucca, +32 478 08 30 49. Dort können Sie das Gespräch mit uns fortsetzen."
+header = "Ihre Reservierung im Hotel Lucca"
+body = "Guten Tag {{1}}, es geht um Ihre Reservierung {{2}} im Hotel Lucca. Diese Nummer sendet nur automatische Nachrichten zu Ihrem Aufenthalt. Bei Fragen zu Ihrer Reservierung antwortet Ihnen unsere Rezeption persönlich per WhatsApp unter +32 478 08 30 49. Wenn Sie auf diese Nummer antworten, leiten wir Ihre Nachricht an die Rezeption weiter."
 button = "Chat mit Personal"
+footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [reply_info.es]
-body = "Bueno saberlo: este número solo envía mensajes automáticos. Si responde aquí, reenviamos su mensaje a nuestro equipo. Un miembro del equipo le contestará personalmente desde el número de WhatsApp del Hotel Lucca, +32 478 08 30 49. Allí podrá continuar la conversación con nosotros."
+header = "Su reserva en el Hotel Lucca"
+body = "Estimado/a {{1}}, este mensaje se refiere a su reserva {{2}} en el Hotel Lucca. Este número solo envía mensajes automáticos sobre su estancia. Para preguntas sobre su reserva, nuestra recepción le contesta personalmente por WhatsApp al +32 478 08 30 49. Si responde a este número, reenviamos su mensaje a recepción."
 button = "Chat con el personal"
+footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 # Bericht van een gast op het nummer van de automatische berichten, naar de gsm van het hotel (processes/incoming.py).
 # {{1}} WhatsApp of SMS, {{2}} naam, kamer en data (of alleen het nummer), {{3}} de tekst van de gast.
