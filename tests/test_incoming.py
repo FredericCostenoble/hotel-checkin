@@ -155,3 +155,20 @@ def test_hotel_phone_is_staff(setup):
     """Antwoordt de gsm van het hotel op het doorgestuurde bericht: geen automatisch antwoord, geen lus."""
     out = incoming.handle("lucca", "whatsapp", "+32478083049", "ok", now=NOW)
     assert not out["replied"] and not setup["wa"]
+
+
+def test_reply_with_button_when_template_approved(setup, monkeypatch):
+    """Met een goedgekeurd sjabloon incoming_reply: het antwoord is een WhatsApp met een knop, niet de tekst."""
+    def choice(h, step, lang):
+        return ("HXR", ("wa_text",)) if step == "incoming_reply" else (None, ())
+    monkeypatch.setattr("hotel_checkin.processes.send_messages.whatsapp_choice", choice)
+    tpl = []
+    monkeypatch.setattr("hotel_checkin.messaging.whatsapp.send_whatsapp_template",
+                        lambda h, to, sid, variables, **k: tpl.append((to, sid, variables))
+                        or SendResult(Channel.WHATSAPP, to, True))
+    r = Reservation("lucca", "R3", Guest("Jan", "Peeters", "j@example.com", "+32470555666", "nl"),
+                    date(2026, 11, 20), date(2026, 11, 22), rooms=["14"], booking_number="CPB-1-9")
+    repo.save_reservation(r)
+    out = incoming.handle("lucca", "whatsapp", "+32470555666", "Hallo", now=NOW)
+    assert out["replied"] and not setup["wa"]
+    assert tpl == [("+32470555666", "HXR", {"1": "Hallo%2C%20ik%20ben%20Jan%20Peeters%20%28reservatie%20CPB-1-9%29."})]

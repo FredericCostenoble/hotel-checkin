@@ -226,10 +226,34 @@ def _forward_whatsapp(hotel_id: str, channel: str, number: str, body: str, media
     return whatsapp.send_whatsapp_template(hotel_id, to, template, variables)
 
 
+REPLY = "incoming_reply"  # WhatsApp-sjabloon met de knop "Chat met personeel" (processes/whatsapp_templates.py)
+
+
+def _reply(hotel_id: str, channel: str, number: str, language: str, r: Reservation | None) -> SendResult:
+    """Automatisch antwoord aan de gast. Per WhatsApp: het goedgekeurde sjabloon incoming_reply, met een echte knop
+    naar de WhatsApp van het hotel (chat.html, met naam en reservatie ingevuld). Zonder goedgekeurd sjabloon: vrije
+    tekst met de link (mag binnen 24 uur na het bericht van de gast). Per sms: altijd de tekst."""
+    from urllib.parse import quote
+
+    from hotel_checkin.messaging import sms, whatsapp
+    from hotel_checkin.processes.send_messages import whatsapp_choice
+
+    if channel != "whatsapp":
+        return sms.send_sms(hotel_id, number, reply_text(hotel_id, language, r))
+    template, names = whatsapp_choice(hotel_id, REPLY, language)
+    if template:
+        values = {"wa_text": quote(guest_start(hotel_id, language, r))}
+        res = whatsapp.send_whatsapp_template(hotel_id, number, template,
+                                              {str(i): values.get(k, "") for i, k in enumerate(names, 1)})
+        if res.ok:
+            return res
+        logging.warning("%s: antwoord met knop mislukt (%s), dan als tekst", hotel_id, res.error)
+    return whatsapp.send_whatsapp_text(hotel_id, number, reply_text(hotel_id, language, r))
+
+
 def handle(hotel_id: str, channel: str, number: str, body: str, media: int = 0, now: datetime | None = None) -> dict:
     """Een binnenkomend bericht verwerken. channel: "whatsapp" of "sms"; number: +32..."""
     from hotel_checkin.core import clock
-    from hotel_checkin.messaging import sms, whatsapp
     from hotel_checkin.processes.send_messages import phone_enabled
 
     now = now or datetime.now(UTC)
@@ -272,9 +296,7 @@ def handle(hotel_id: str, channel: str, number: str, body: str, media: int = 0, 
     last = guests.get_state(hotel_id, key)
     if last and now - datetime.fromisoformat(last) < REPLY_EVERY:
         return out
-    text = reply_text(hotel_id, _language(r, number), r)
-    # Antwoord binnen 24 uur na het bericht van de gast: vrije tekst mag (ook op WhatsApp)
-    res = whatsapp.send_whatsapp_text(hotel_id, number, text) if channel == "whatsapp" else sms.send_sms(hotel_id, number, text)
+    res = _reply(hotel_id, channel, number, _language(r, number), r)
     if res.ok:
         guests.set_state(hotel_id, key, now.isoformat())
     out["replied"] = res.ok
