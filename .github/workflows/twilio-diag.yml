@@ -61,3 +61,29 @@ jobs:
           az monitor app-insights query -g "$rg" --app "$app" -o tsv --offset 1h --analytics-query \
             "exceptions | where timestamp > ago(60m) | project timestamp, innermostType, innermostMessage, tostring(details[-1].parsedStack[-1]) | order by timestamp desc | take 10" \
             --query "tables[0].rows[]" || true
+      - name: Binnenkomende WhatsApp en webhooks bij Twilio (alleen lezen, nummers gemaskeerd)
+        run: |
+          rg="rg-checkin-${{ inputs.environment }}"
+          kv=$(az keyvault list -g "$rg" --query "[?!contains(name,'sess')].name | [0]" -o tsv)
+          sid=$(az keyvault secret show --vault-name "$kv" -n lucca-twilio-account-sid --query value -o tsv 2>/dev/null || az keyvault secret show --vault-name "$kv" -n twilio-account-sid --query value -o tsv)
+          tok=$(az keyvault secret show --vault-name "$kv" -n lucca-twilio-auth-token --query value -o tsv 2>/dev/null || az keyvault secret show --vault-name "$kv" -n twilio-auth-token --query value -o tsv)
+          echo "::add-mask::$tok"
+          mask='s/\+?[0-9]{6,}([0-9]{3})/***\1/g'
+          echo "== Berichten naar het robotnummer (laatste 20)"
+          curl -s -u "$sid:$tok" "https://api.twilio.com/2010-04-01/Accounts/$sid/Messages.json?PageSize=20&To=whatsapp:%2B32460252233" \
+            | jq -r '.messages[] | [.date_sent, .direction, .from, .to, .status, (.error_code|tostring), (.body|length|tostring)] | join(" | ")' | sed -E "$mask"
+          curl -s -u "$sid:$tok" "https://api.twilio.com/2010-04-01/Accounts/$sid/Messages.json?PageSize=10&To=%2B32460252233" \
+            | jq -r '.messages[] | [.date_sent, .direction, .from, .to, .status, (.error_code|tostring)] | join(" | ")' | sed -E "$mask"
+          echo "== Nummer: webhooks (sms_url, messaging service)"
+          curl -s -u "$sid:$tok" "https://api.twilio.com/2010-04-01/Accounts/$sid/IncomingPhoneNumbers.json?PhoneNumber=%2B32460252233" \
+            | jq -r '.incoming_phone_numbers[] | "sms_url=\(.sms_url) sms_method=\(.sms_method) voice_url=\(.voice_url) messaging_service=\(.sms_application_sid // "") \(.messaging_service_sid // "")"'
+          echo "== WhatsApp-afzenders (webhook)"
+          curl -s -u "$sid:$tok" "https://messaging.twilio.com/v2/Channels/Senders?Channel=whatsapp" \
+            | jq -r '.senders[]? | "\(.sender_id) status=\(.status) webhook=\(.webhook.callback_url // "") method=\(.webhook.callback_method // "") fallback=\(.webhook.fallback_url // "")"' | sed -E "$mask"
+          echo "== Messaging Services (inbound url)"
+          curl -s -u "$sid:$tok" "https://messaging.twilio.com/v1/Services" \
+            | jq -r '.services[]? | "\(.sid) \(.friendly_name) inbound=\(.inbound_request_url) use_inbound_webhook_on_number=\(.use_inbound_webhook_on_number)"'
+          echo "== Fouten in de Twilio-debugger (laatste 20)"
+          curl -s -u "$sid:$tok" "https://monitor.twilio.com/v1/Alerts?PageSize=20" \
+            | jq -r '.alerts[] | [.date_created, .error_code, .log_level, (.alert_text|.[0:200])] | join(" | ")' | sed -E "$mask"
+
