@@ -393,7 +393,7 @@ def test_reply_info_button_opens_whatsapp_of_the_hotel():
     assert wa.submit("lucca", "reply_info", "en", "fred", client=fake.client())["ok"]
     created = fake.created[-1]
     types = json.dumps(created)
-    assert "chat.html?n=32478083049&t={{3}}" in types and "wa.me" not in types and "Chat with staff" in types
+    assert "chat.html?n=32478083049&t={{3}}" in types and "wa.me" not in types and "Chat with reception" in types
 
 
 def test_incoming_forward_button_has_no_wa_me():

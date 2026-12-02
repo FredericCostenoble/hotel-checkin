@@ -101,7 +101,7 @@ adres). De bewaking (`processes/oversight.py`, `webhook_problems`) kijkt in PRD 
 een rode balk in de monitor en stuurt een waarschuwingsmail. Het bericht gaat per mail naar `[twilio] doorsturen`,
 de afzender krijgt één keer per 12 uur een automatisch antwoord: zijn bericht is doorgestuurd, een collega antwoordt
 persoonlijk vanaf `[twilio] contact_whatsapp` (met wa.me-link), waar hij het gesprek verder zet
-(`processes/incoming.py`, per WhatsApp het sjabloon `incoming_reply` met de knop "Chat met personeel", anders texts `[incoming] antwoord`). Alleen de gsm van het hotel zelf krijgt geen automatisch antwoord; andere nummers van het personeel wel.
+(`processes/incoming.py`, per WhatsApp het sjabloon `incoming_reply` met de knop "Chat met de receptie", anders texts `[incoming] antwoord`). Alleen de gsm van het hotel zelf krijgt geen automatisch antwoord; andere nummers van het personeel wel.
 
 Het bericht gaat eerst per WhatsApp naar de gsm van het hotel (`[twilio] doorsturen_whatsapp`), met het sjabloon
 `incoming_forward` (Engels, voor het personeel): "New SMS/WhatsApp from <naam, kamer, data (nummer)> on the automatic
@@ -122,7 +122,7 @@ dit nummer verstuurt alleen automatische berichten, antwoorden gaan naar het tea
 `[twilio] contact_whatsapp` (`send_messages.send_reply_info`). De andere sjablonen blijven ongewijzigd.
 
 - Via hetzelfde kanaal als dat eerste bericht: WhatsApp-sjabloon `reply_info` (tekst in
-  `config/whatsapp/<hotel_id>.toml`) met de knop "Chat with staff", of een aparte sms (texts `[incoming] info_sms`).
+  `config/whatsapp/<hotel_id>.toml`) met de knop "Chat with reception", of een aparte sms (texts `[incoming] info_sms`).
 - Meta weigert wa.me in een knop ("Direct links to WhatsApp aren't allowed for buttons", 02/12/2026). De knop wijst
   daarom naar `https://<formulierdomein>/chat.html?n=<nummer>&t=...` (web/checkin/chat.html), die meteen WhatsApp opent.
   In sms en vrije tekst blijft de gewone wa.me-link.
