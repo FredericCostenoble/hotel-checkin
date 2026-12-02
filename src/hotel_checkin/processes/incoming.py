@@ -90,27 +90,42 @@ def wa_link(number: str, text: str = "") -> str:
     return f"https://wa.me/{digits}" + (f"?text={quote(text)}" if text else "")
 
 
-def _fields(hotel_id: str) -> dict[str, str]:
-    """Velden uit het hotelbestand, plus whatsapp_link: de wa.me-link naar het WhatsApp-nummer van het hotel."""
+def _fields(hotel_id: str, start: str = "") -> dict[str, str]:
+    """Velden uit het hotelbestand, plus whatsapp_link: de wa.me-link naar het WhatsApp-nummer van het hotel (met
+    start als begintekst van het gesprek)."""
     from hotel_checkin.messaging import templates
 
     fields = templates._config_fields(templates.load_hotel_config(hotel_id))
-    fields["whatsapp_link"] = wa_link(fields.get("twilio_contact_whatsapp", ""))
+    fields["whatsapp_link"] = wa_link(fields.get("twilio_contact_whatsapp", ""), start)
     return fields
 
 
-def reply_text(hotel_id: str, language: str) -> str:
+def guest_start(hotel_id: str, language: str, r: Reservation | None) -> str:
+    """Begintekst als de gast op de link of knop naar de WhatsApp van het hotel tikt: naam en reservatie, zodat het
+    personeel weet wie schrijft ([incoming] gast_begin). Leeg zonder reservatie."""
     from hotel_checkin.messaging import templates
 
-    return templates._fill(templates.load_texts(hotel_id, language)["incoming"]["antwoord"], _fields(hotel_id))
+    if r is None:
+        return ""
+    text = templates.load_texts(hotel_id, language).get("incoming", {}).get("gast_begin", "")
+    out = text.format(voornaam=r.guest.first_name or "", achternaam=r.guest.last_name or "",
+                      reservatie=r.booking_number or r.reservation_id)
+    return " ".join(out.split())
 
 
-def info_sms(hotel_id: str, language: str) -> str:
+def reply_text(hotel_id: str, language: str, r: Reservation | None = None) -> str:
+    from hotel_checkin.messaging import templates
+
+    return templates._fill(templates.load_texts(hotel_id, language)["incoming"]["antwoord"],
+                           _fields(hotel_id, guest_start(hotel_id, language, r)))
+
+
+def info_sms(hotel_id: str, language: str, r: Reservation | None = None) -> str:
     """Aparte sms na de eerste automatische sms (send_messages.send_reply_info): automatisch bericht, persoonlijk
     contact via WhatsApp van het hotel. Leeg als de tekst ([incoming] info_sms) of het WhatsApp-nummer ontbreekt."""
     from hotel_checkin.messaging import templates
 
-    fields = _fields(hotel_id)
+    fields = _fields(hotel_id, guest_start(hotel_id, language, r))
     text = templates.load_texts(hotel_id, language).get("incoming", {}).get("info_sms", "")
     if not text or not fields.get("twilio_contact_whatsapp"):
         return ""
@@ -199,7 +214,7 @@ def handle(hotel_id: str, channel: str, number: str, body: str, media: int = 0, 
     last = guests.get_state(hotel_id, key)
     if last and now - datetime.fromisoformat(last) < REPLY_EVERY:
         return out
-    text = reply_text(hotel_id, _language(r, number))
+    text = reply_text(hotel_id, _language(r, number), r)
     # Antwoord binnen 24 uur na het bericht van de gast: vrije tekst mag (ook op WhatsApp)
     res = whatsapp.send_whatsapp_text(hotel_id, number, text) if channel == "whatsapp" else sms.send_sms(hotel_id, number, text)
     if res.ok:

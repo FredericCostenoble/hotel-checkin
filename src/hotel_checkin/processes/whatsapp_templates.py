@@ -47,8 +47,9 @@ TEMPLATES: dict[str, dict] = {
     "access_code": {"vars": ("kamer_kort", "pincode"), "button": "checkin_suffix", "langs": ("nl", "fr", "en", "de", "es")},
     "room_change": {"vars": ("kamer_kort",), "button": "checkin_suffix", "langs": ("nl", "fr", "en", "de", "es")},
     # Apart bericht na het eerste WhatsApp-bericht per gsm-nummer: antwoorden gaan naar het team, dat persoonlijk
-    # antwoordt vanaf het WhatsApp-nummer van het hotel (send_messages.send_reply_info). Zonder plaatsen.
-    "reply_info": {"vars": (), "langs": ("nl", "fr", "en", "de", "es")},
+    # antwoordt vanaf het WhatsApp-nummer van het hotel (send_messages.send_reply_info). Zonder plaatsen in de tekst;
+    # de knop opent meteen een WhatsApp-gesprek met het hotel (wa.me), met een begintekst met de reservatie.
+    "reply_info": {"vars": (), "button": "wa_text", "langs": ("nl", "fr", "en", "de", "es")},
     # Lijsten voor het personeel: in het Engels, zoals de lijsten zelf (dag en samenvatting komen Engels uit
     # daily_lists: lists.day_text en describe). De voorbeeld-pdf moet echt bestaan: Meta haalt ze op.
     "breakfast_list": {"vars": ("dag", "samenvatting"), "media": "pdf_pad", "langs": ("en",),
@@ -58,7 +59,8 @@ TEMPLATES: dict[str, dict] = {
 }
 # Voorbeeldwaarden: Meta vraagt ze bij het goedkeuren (en de monitor toont er een voorbeeld mee)
 SAMPLES = {"voornaam": "Jan", "checkin_suffix": "a1b2c3d4&lang=nl", "kamer_kort": "16 verdiep 1", "pincode": "3453",
-           "dag": "Friday 13/11/2026", "samenvatting": "12 persons in 6 rooms"}
+           "dag": "Friday 13/11/2026", "samenvatting": "12 persons in 6 rooms",
+           "wa_text": "Hallo%2C%20ik%20ben%20Jan%20Peeters%20%28reservatie%20CPB-4276-002731%29."}
 REV = 2  # rev 2: pincode uit de sjablonen; afgekeurde versies van daarvoor worden eenmalig weggegooid (_migrate)
 
 BODY_MAX, BODY_MAX_BUTTON, BUTTON_MAX, FOOTER_MAX, HEADER_MAX = 1024, 640, 20, 60, 60
@@ -218,10 +220,15 @@ def validate(step: str, text: dict) -> list[str]:
 # ---------------------------------------------------------------- adressen (knop en pdf)
 
 
-def button_prefix(hotel_id: str) -> str:
-    """Vast begin van de knop naar het check-in-formulier in deze omgeving (bv. https://checkin.hotellucca.be/?r=)."""
+def button_prefix(hotel_id: str, step: str | None = None) -> str:
+    """Vast begin van de knop: naar het check-in-formulier in deze omgeving (bv. https://checkin.hotellucca.be/?r=),
+    of voor reply_info een WhatsApp-gesprek met het hotel (https://wa.me/32478083049?text=)."""
     from hotel_checkin.messaging import templates
 
+    if step and TEMPLATES.get(step, {}).get("button") == "wa_text":
+        from hotel_checkin.processes import incoming
+
+        return incoming.wa_link(hotels.load_hotel(hotel_id).get("twilio", {}).get("contact_whatsapp", "")) + "?text="
     return templates._form_url(hotel_id).split("{token}", 1)[0]
 
 
@@ -237,7 +244,7 @@ def spec_of(hotel_id: str, step: str, text: dict) -> dict:
     spec = TEMPLATES[step]
     out = dict(text)
     if spec.get("button"):
-        out["url"] = button_prefix(hotel_id)
+        out["url"] = button_prefix(hotel_id, step)
     if spec.get("media"):
         out["media"] = media_prefix() or ""
     return out
@@ -387,6 +394,7 @@ def view(hotel_id: str, refresh: bool = True) -> dict:
                 "manual_sid": manual if manual and not e.get("active") else "",
             })
         out.append({"step": step, "vars": list(spec["vars"]), "button": bool(spec.get("button")),
+                    "button_prefix": button_prefix(hotel_id, step) if spec.get("button") else "",
                     "media": bool(spec.get("media")), "samples": [samples_of(step, hotel_id)[v] for v in spec["vars"]],
                     "media_sample": samples_of(step, hotel_id)[spec["media"]].rsplit("/", 1)[-1] if spec.get("media") else "",
                     "langs": langs})
@@ -415,6 +423,7 @@ def _view_shared(hotel_id: str, refresh: bool) -> dict:
                           "state": "approved" if a else "new", "errors": [], "pending": None, "manual_sid": "",
                           "active": a and {"sid": a["sid"], "name": a["name"], "version": a["version"], "text": text}})
         out.append({"step": step, "vars": list(spec["vars"]), "button": bool(spec.get("button")),
+                    "button_prefix": button_prefix(hotel_id, step) if spec.get("button") else "",
                     "media": bool(spec.get("media")), "samples": [samples_of(step, hotel_id)[v] for v in spec["vars"]],
                     "media_sample": samples_of(step, hotel_id)[spec["media"]].rsplit("/", 1)[-1] if spec.get("media") else "",
                     "langs": langs})

@@ -386,3 +386,11 @@ def test_refresh_button_also_rechecks_rejected_right_away():
     fake.status[sid] = "approved"
     assert wa.check("lucca", client=fake.client(), min_age=timedelta(0))  # knop: niet een uur wachten
     assert send_messages.whatsapp_template("lucca", "room_change", "fr") == sid
+
+
+def test_reply_info_button_opens_whatsapp_of_the_hotel():
+    fake = FakeTwilio()
+    assert wa.submit("lucca", "reply_info", "en", "fred", client=fake.client())["ok"]
+    created = fake.created[-1]
+    types = json.dumps(created)
+    assert "https://wa.me/32478083049?text={{1}}" in types and "Chat with staff" in types

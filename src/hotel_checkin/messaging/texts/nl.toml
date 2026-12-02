@@ -334,6 +334,8 @@ antwoord = "{hotel_naam}: bedankt voor uw bericht! Dit nummer verstuurt alleen a
 info_sms = "{hotel_naam}: dit nummer verstuurt alleen automatische berichten. Antwoorden sturen we door naar ons team. Een collega antwoordt u persoonlijk via WhatsApp op {twilio_contact_whatsapp}: {whatsapp_link}"
 # Begin van het antwoord van het personeel, vooraf ingevuld in WhatsApp (knop in de doorgestuurde mail)
 personeel_begin = "Hallo {voornaam}, hier is {hotel_naam}. Bedankt voor uw bericht."
+# Begintekst als de gast op de knop of link naar de WhatsApp van het hotel tikt (reply_info, info_sms, antwoord)
+gast_begin = "Hallo, ik ben {voornaam} {achternaam} (reservatie {reservatie})."
 
 [find_stay]
 # Link naar de verblijfspagina op vraag van de gast ter plaatse (QR-code, processes/find_stay.py). {link} = de link.

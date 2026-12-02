@@ -164,7 +164,8 @@ def test_phone_whatsapp_then_sms_fallback(setup, monkeypatch):
     repo.save_reservation(r)
     send_messages.run("lucca")
     # de bevestiging, en meteen daarna één keer het aparte sjabloon reply_info (zonder plaatsen)
-    assert [c[0] for c in calls] == ["wa", "wa"] and calls[1][1] == {}
+    assert [c[0] for c in calls] == ["wa", "wa"]
+    assert calls[1][1] == {"1": "Hallo%2C%20ik%20ben%20Jan%20Voorbeeld%20%28reservatie%20CPB-1-p1%29."}
     assert calls[0][1]["1"] == "Jan" and calls[0][1]["2"].endswith("&lang=nl&env=tst") and "http" not in calls[0][1]["2"]
     send_messages.run("lucca")
     assert len(calls) == 2  # WhatsApp gelukt: niets meer
@@ -173,7 +174,7 @@ def test_phone_whatsapp_then_sms_fallback(setup, monkeypatch):
         send_messages.twilio_status("lucca", "p1", wa["RowKey"], "undelivered", "63003")
     send_messages.run("lucca")
     assert [c[0] for c in calls] == ["wa", "wa", "sms", "sms"]
-    assert "+32 478 08 30 49" in calls[3][1] and "https://wa.me/32478083049" in calls[3][1]
+    assert "+32 478 08 30 49" in calls[3][1] and "https://wa.me/32478083049?text=Hallo%2C%20ik%20ben%20Jan" in calls[3][1]
     rows = repo.messages_for("lucca", "p1")
     assert {(m["channel"], m["ok"]) for m in rows} == {("email", True), ("whatsapp", False), ("sms", True)}
     info = [(m["channel"], m["ok"]) for m in rows if m["message_type"] == "reply_info"]

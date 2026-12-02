@@ -329,6 +329,7 @@ link = "{betaal_link}"
 antwoord = "{hotel_naam}: Danke für Ihre Nachricht! Diese Nummer sendet nur automatische Nachrichten, deshalb haben wir Ihre Nachricht an unser Team weitergeleitet. Ein Mitarbeiter antwortet Ihnen so schnell wie möglich persönlich über unsere WhatsApp-Nummer {twilio_contact_whatsapp}, wo Sie das Gespräch fortsetzen können: {whatsapp_link} Dringend? Rufen Sie {hotel_telefoon} an."
 info_sms = "{hotel_naam}: Diese Nummer sendet nur automatische Nachrichten. Antworten leiten wir an unser Team weiter, das Ihnen persönlich per WhatsApp unter {twilio_contact_whatsapp} antwortet: {whatsapp_link}"
 personeel_begin = "Hallo {voornaam}, hier ist das {hotel_naam}. Danke für Ihre Nachricht."
+gast_begin = "Hallo, hier ist {voornaam} {achternaam} (Reservierung {reservatie})."
 
 [find_stay]
 onderwerp = "Ihre Aufenthaltsseite im {hotel_naam}"

@@ -392,7 +392,7 @@ Object.assign(T.nl, {
   wa_all_q: n => `${n} nieuwe of gewijzigde teksten bij Meta indienen?`, wa_submit: "Indienen bij Meta", wa_submit_q: "Deze tekst bij Meta indienen? De goedgekeurde versie blijft in gebruik tot Meta de nieuwe goedkeurt.",
   wa_save: "Bewaren", wa_reset: "Herstellen", wa_reset_q: "Terug naar de actieve tekst (of de standaardtekst als er nog geen goedgekeurde versie is)? Daarna kan je indienen.",
   wa_header: "Titel (vet bovenaan, niet verplicht)", wa_body: "Tekst", wa_button: "Knoptekst", wa_footer: "Voettekst (niet verplicht)", wa_preview: "Voorbeeld",
-  wa_button_help: p => `De knop opent ${p}... (de link van de gast komt er automatisch achter).`, wa_media_help: p => `De pdf komt bovenaan het bericht (${p || "adres van de Function App"}...).`,
+  wa_button_help: p => `De knop opent ${p}... (het einde, bv. de link van de gast, komt er automatisch achter).`, wa_media_help: p => `De pdf komt bovenaan het bericht (${p || "adres van de Function App"}...).`,
   wa_vars: "Plaatsen", wa_unsaved: "Niet bewaard.", wa_saved: "Bewaard.", wa_dlg_submit: "Indienen", wa_dlg_reset: "Herstellen",
   wa_st_approved: "Goedgekeurd", wa_st_waiting: "Wacht op Meta", wa_st_changed: "Gewijzigd, niet ingediend", wa_st_new: "Nog niet ingediend", wa_st_rejected: "Afgekeurd", wa_st_error: "Fout",
   wa_active: (v, d) => `In gebruik: versie ${v}, goedgekeurd ${d}.`, wa_none_active: "Nog geen goedgekeurde versie: dit bericht gaat per sms.",
@@ -406,7 +406,7 @@ Object.assign(T.nl, {
   wa_t_reminder: ["Herinnering", "Een week voor aankomst, als het formulier nog niet ingevuld is."],
   wa_t_access_code: ["Pincode", "Per kamer, met een knop naar de reservatie (pincode, deuren openen, betalen). Het getal zelf nooit in WhatsApp: Meta keurt dat af. Het woord pincode mag wel."],
   wa_t_room_change: ["Kamerwissel", "Als de kamer wijzigt nadat de pincode verstuurd is (de pincode blijft dezelfde), met een knop naar de reservatie."],
-  wa_t_reply_info: ["Antwoorden via het hotel", "Apart bericht, één keer per gast meteen na zijn eerste WhatsApp: antwoorden gaan naar het team, dat persoonlijk antwoordt vanaf het WhatsApp-nummer van het hotel."],
+  wa_t_reply_info: ["Antwoorden via het hotel", "Apart bericht, één keer per gast meteen na zijn eerste WhatsApp: antwoorden gaan naar het team, dat persoonlijk antwoordt vanaf het WhatsApp-nummer van het hotel. De knop opent meteen een gesprek met het hotel, met de naam en de reservatie al ingevuld."],
   wa_t_breakfast_list: ["Ontbijtlijst (personeel)", "Met de lijst als pdf bovenaan."],
   wa_t_cleaning_list: ["Schoonmaaklijst (personeel)", "Met de lijst als pdf bovenaan."],
   wa_v: { voornaam: "voornaam", kamer_kort: "kamer", pincode: "pincode", dag: "dag", samenvatting: "samenvatting" },
@@ -418,7 +418,7 @@ Object.assign(T.en, {
   wa_all_q: n => `Submit ${n} new or changed texts to Meta?`, wa_submit: "Submit to Meta", wa_submit_q: "Submit this text to Meta? The approved version stays in use until Meta approves the new one.",
   wa_save: "Save", wa_reset: "Restore", wa_reset_q: "Back to the active text (or the default text if there is no approved version yet)? Then you can submit.",
   wa_header: "Title (bold on top, optional)", wa_body: "Text", wa_button: "Button text", wa_footer: "Footer (optional)", wa_preview: "Preview",
-  wa_button_help: p => `The button opens ${p}... (the guest's link is added automatically).`, wa_media_help: p => `The PDF goes on top of the message (${p || "address of the Function App"}...).`,
+  wa_button_help: p => `The button opens ${p}... (the end, e.g. the guest's link, is added automatically).`, wa_media_help: p => `The PDF goes on top of the message (${p || "address of the Function App"}...).`,
   wa_vars: "Placeholders", wa_unsaved: "Not saved.", wa_saved: "Saved.", wa_dlg_submit: "Submit", wa_dlg_reset: "Restore",
   wa_st_approved: "Approved", wa_st_waiting: "Waiting for Meta", wa_st_changed: "Changed, not submitted", wa_st_new: "Not submitted yet", wa_st_rejected: "Rejected", wa_st_error: "Error",
   wa_active: (v, d) => `In use: version ${v}, approved ${d}.`, wa_none_active: "No approved version yet: this message goes by SMS.",
@@ -432,7 +432,7 @@ Object.assign(T.en, {
   wa_t_reminder: ["Reminder", "One week before arrival, if the form is not filled in yet."],
   wa_t_access_code: ["PIN code", "Per room, with a button to the reservation (PIN code, opening doors, paying). Never the number itself in WhatsApp: Meta rejects that. The word PIN code is fine."],
   wa_t_room_change: ["Room change", "When the room changes after the PIN code was sent (the PIN code stays the same), with a button to the reservation."],
-  wa_t_reply_info: ["Replies via the hotel", "Separate message, once per guest right after their first WhatsApp: replies go to the team, who answer personally from the hotel's WhatsApp number."],
+  wa_t_reply_info: ["Replies via the hotel", "Separate message, once per guest right after their first WhatsApp: replies go to the team, who answer personally from the hotel's WhatsApp number. The button opens a chat with the hotel right away, with the name and reservation filled in."],
   wa_t_breakfast_list: ["Breakfast list (staff)", "With the list as a PDF on top."],
   wa_t_cleaning_list: ["Cleaning list (staff)", "With the list as a PDF on top."],
   wa_v: { voornaam: "first name", kamer_kort: "room", pincode: "PIN code", dag: "day", samenvatting: "summary" },
@@ -3519,7 +3519,7 @@ function waCard(tp) {
       <div class="help">${waMeta(lg)}</div>${reason}${err}<div class="note" id="${id}-replace" ${dirty && lg.state === "waiting" ? "" : "hidden"}><span>${esc(t("wa_replace"))}</span></div>
       ${tp.media ? "" : `<div class="field"><label for="${id}-header">${esc(t("wa_header"))} <span class="muted small" id="${id}-n-header">${(x.header || "").length}/${L.header}</span></label><input class="input" id="${id}-header" data-wa-f="header" ${wa.shared_from ? "disabled" : ""} maxlength="${L.header}" value="${esc(x.header || "")}"></div>`}
       <div class="field"><label for="${id}-body">${esc(t("wa_body"))} <span class="muted small" id="${id}-n-body">${(x.body || "").length}/${bodyMax}</span></label><textarea class="input" id="${id}-body" data-wa-f="body" ${ro ? "disabled" : ""} rows="5" style="padding:8px 10px;min-height:110px;font:inherit;line-height:1.45;resize:vertical">${esc(x.body || "")}</textarea></div>
-      ${tp.button ? `<div class="field"><label for="${id}-button">${esc(t("wa_button"))} <span class="muted small" id="${id}-n-button">${(x.button || "").length}/${L.button}</span></label><input class="input" id="${id}-button" data-wa-f="button" ${ro ? "disabled" : ""} maxlength="${L.button}" value="${esc(x.button || "")}"><span class="help">${esc(t("wa_button_help", wa.button_prefix))}</span></div>` : ""}
+      ${tp.button ? `<div class="field"><label for="${id}-button">${esc(t("wa_button"))} <span class="muted small" id="${id}-n-button">${(x.button || "").length}/${L.button}</span></label><input class="input" id="${id}-button" data-wa-f="button" ${ro ? "disabled" : ""} maxlength="${L.button}" value="${esc(x.button || "")}"><span class="help">${esc(t("wa_button_help", tp.button_prefix || wa.button_prefix))}</span></div>` : ""}
       ${tp.media ? `<div class="help">${esc(t("wa_media_help", wa.media_prefix))}</div>` : `<div class="field"><label for="${id}-footer">${esc(t("wa_footer"))} <span class="muted small" id="${id}-n-footer">${(x.footer || "").length}/${L.footer}</span></label><input class="input" id="${id}-footer" data-wa-f="footer" ${ro ? "disabled" : ""} maxlength="${L.footer}" value="${esc(x.footer || "")}"></div>`}
       <div class="field"><span class="lbl">${esc(t("wa_preview"))}</span><div id="${id}-pv">${waPreview(tp, x)}</div></div>${errors}
       <div class="row" style="justify-content:space-between;border-top:1px solid #EEF0F3;padding-top:12px" ${ro ? "hidden" : ""}><span class="who" id="${id}-state">${dirty ? esc(t("wa_unsaved")) : ""}${note}</span>

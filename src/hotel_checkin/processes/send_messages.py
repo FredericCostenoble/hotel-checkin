@@ -21,7 +21,7 @@ from __future__ import annotations
 import logging
 import os
 from datetime import UTC, date, datetime
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from hotel_checkin.core import clock, workflow
 from hotel_checkin.core.addresses import is_own_email
@@ -308,7 +308,7 @@ WHATSAPP_VARIABLES = {
     "reminder": ("voornaam", "checkin_suffix"),
     "access_code": ("kamer_kort", "checkin_suffix"),  # per kamer, knop naar het formulier (code, betalen)
     "room_change": ("kamer_kort", "checkin_suffix"),  # knop naar de app (pincode staat daar)
-    "reply_info": (),  # apart bericht na het eerste bericht per gsm-nummer (send_reply_info), zonder plaatsen
+    "reply_info": ("wa_text",),  # apart bericht na het eerste bericht per nummer (send_reply_info), knop naar wa.me
 }
 REPLY_INFO = "reply_info"
 REPLY_INFO_ATTEMPTS = 2
@@ -585,13 +585,16 @@ def send_reply_info(hotel_id: str, r: Reservation, to: str, channel: str) -> tup
     lang = normalize_language(r.guest.language)
     mid = guests.new_message_id()
     if channel == "whatsapp":
-        template, _names = whatsapp_choice(hotel_id, REPLY_INFO, lang)
+        template, names = whatsapp_choice(hotel_id, REPLY_INFO, lang)
         if not template:
             return None
-        result = whatsapp.send_whatsapp_template(hotel_id, to, template, {},
+        # De knop: https://wa.me/<hotel>?text= + begintekst met naam en reservatie (url-gecodeerd)
+        values = {"wa_text": quote(incoming.guest_start(hotel_id, lang, r))}
+        variables = {str(i): values.get(k, "") for i, k in enumerate(names, 1)}
+        result = whatsapp.send_whatsapp_template(hotel_id, to, template, variables,
                                                  status_callback=status_url(hotel_id, r.reservation_id, mid))
     else:
-        text = incoming.info_sms(hotel_id, lang)
+        text = incoming.info_sms(hotel_id, lang, r)
         if not text:
             return None
         result = sms.send_sms(hotel_id, to, text, status_callback=status_url(hotel_id, r.reservation_id, mid))

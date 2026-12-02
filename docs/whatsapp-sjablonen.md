@@ -104,8 +104,11 @@ Eén keer per reservatie en gsm-nummer, meteen na het eerste automatische berich
 dit nummer verstuurt alleen automatische berichten, antwoorden gaan naar het team, dat persoonlijk antwoordt vanaf
 `[twilio] contact_whatsapp` (`send_messages.send_reply_info`). De andere sjablonen blijven ongewijzigd.
 
-- Via hetzelfde kanaal als dat eerste bericht: WhatsApp-sjabloon `reply_info` (zonder plaatsen, tekst in
-  `config/whatsapp/<hotel_id>.toml`), of een aparte sms (texts `[incoming] info_sms`, met wa.me-link).
+- Via hetzelfde kanaal als dat eerste bericht: WhatsApp-sjabloon `reply_info` (tekst in
+  `config/whatsapp/<hotel_id>.toml`) met de knop "Chat with staff", of een aparte sms (texts `[incoming] info_sms`).
+- Knop en link openen meteen een WhatsApp-gesprek met het hotel: `https://wa.me/<contact_whatsapp>?text={{1}}`, met
+  {{1}} de begintekst met naam en reservatienummer (texts `[incoming] gast_begin`, url-gecodeerd), zodat het
+  personeel weet wie schrijft. Ook het automatische antwoord heeft die link.
 - In het berichtenlog van de reservatie als type `reply_info`, kanaal whatsapp of sms (monitor: "Info: antwoorden via
   WhatsApp van het hotel"). Eens gelukt op een nummer: nooit meer. Hoogstens 2 pogingen per nummer (bv. WhatsApp
   mislukt later, dan nog eens per sms met de terugval-sms).
