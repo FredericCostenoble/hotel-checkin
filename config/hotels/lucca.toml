@@ -155,7 +155,8 @@ whatsapp_from = "+32460252233"     # WhatsApp-afzender op hetzelfde nummer (nog 
 # van het hotel (de WhatsApp Business-app). In Twilio bij het nummer en de WhatsApp-afzender instellen:
 # "A message comes in" = https://<function app>/api/twilio/incoming?h=lucca (POST).
 contact_whatsapp = "+32 478 08 30 49"
-doorsturen = ["info@hotellucca.be"]
+doorsturen = ["info@hotellucca.be"]  # per mail: alleen als WhatsApp naar het hotel niet lukt
+doorsturen_whatsapp = "+32 478 08 30 49"  # per WhatsApp-sjabloon incoming_forward (leeg = contact_whatsapp)
 
 [robot]
 # De robot zoekt bij elke run nieuwe reservaties. Om de zoveel uur leest hij ook de contactgegevens

@@ -169,7 +169,7 @@ def test_rejected_shows_reason_and_resubmit_replaces_it():
     assert lg["state"] == "rejected" and lg["pending"]["reason"] == "te vaag"
     res = wa.submit_all("lucca", "fred", client=fake.client())  # de andere nieuwe sjablonen wel
     assert ("confirmation", "fr") not in [(r["step"], r["lang"]) for r in res["results"]]  # afgekeurd, ongewijzigd
-    assert len(res["results"]) == 21 and res["ok"]  # 4 x 5 voor gasten + 2 voor het personeel, min 1
+    assert len(res["results"]) == 27 and res["ok"]  # 5 x 5 voor gasten + 3 voor het personeel, min 1
     wa.save_text("lucca", "confirmation", "fr", {"body": "Bonjour {{1}}, merci pour votre réservation.",
                                                   "button": "Mon check-in"}, "fred")
     wa.submit("lucca", "confirmation", "fr", "fred", client=fake.client())
@@ -386,3 +386,11 @@ def test_refresh_button_also_rechecks_rejected_right_away():
     fake.status[sid] = "approved"
     assert wa.check("lucca", client=fake.client(), min_age=timedelta(0))  # knop: niet een uur wachten
     assert send_messages.whatsapp_template("lucca", "room_change", "fr") == sid
+
+
+def test_reply_info_button_opens_whatsapp_of_the_hotel():
+    fake = FakeTwilio()
+    assert wa.submit("lucca", "reply_info", "en", "fred", client=fake.client())["ok"]
+    created = fake.created[-1]
+    types = json.dumps(created)
+    assert "https://wa.me/32478083049?text={{1}}" in types and "Chat with staff" in types

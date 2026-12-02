@@ -35,11 +35,15 @@ def test_forward_and_reply_once(setup):
                     date(2026, 11, 20), date(2026, 11, 22), rooms=["14"])
     repo.save_reservation(r)
     out = incoming.handle("lucca", "whatsapp", "+33612345678", "Peut-on garer la voiture ?", now=NOW)
-    assert out == {"forwarded": True, "replied": True, "reservation": "R1"}
+    assert out == {"forwarded": True, "replied": True, "reservation": "R1", "via": "email"}
     to, subject, body = setup["mail"][0]
     assert to == "info@hotellucca.be" and "Marie Dupont" in subject and "kamer 14" in subject
     assert "garer la voiture" in body
-    assert "ce numéro envoie uniquement" in setup["wa"][0][1] and "+32 478 08 30 49" in setup["wa"][0][1]
+    # knop in de mail: WhatsApp naar de gast, met een begroeting in zijn taal
+    assert 'href="https://wa.me/33612345678?text=Bonjour%20Marie%2C%20ici%20Hotel%20Lucca.' in body
+    assert "Antwoorden via WhatsApp" in body and "antwoord in het Frans" in body
+    reply = setup["wa"][0][1]
+    assert "Ce numéro envoie uniquement" in reply and "+32 478 08 30 49" in reply and "https://wa.me/32478083049" in reply
     assert [m["message_type"] for m in repo.messages_for("lucca", "R1")] == ["incoming"]
     # tweede bericht kort daarna: wel doorgestuurd, geen tweede antwoord
     out = incoming.handle("lucca", "whatsapp", "+33612345678", "Merci", now=NOW + timedelta(hours=1))
@@ -60,6 +64,17 @@ def test_staff_gets_no_reply(setup, monkeypatch):
                         lambda h: orig(h) | {"kuislijst": {"whatsapp": ["0470 12 34 56"]}})
     out = incoming.handle("lucca", "whatsapp", "+32470123456", "ok", now=NOW)
     assert out["forwarded"] and not out["replied"]
+    assert 'href="https://wa.me/32470123456"' in setup["mail"][0][2]  # personeel: zonder begroeting
+
+
+def test_unknown_number_greeting_without_name(setup):
+    incoming.handle("lucca", "whatsapp", "+447700900123", "Hi", now=NOW)
+    assert "?text=Hello%2C%20this%20is%20Hotel%20Lucca." in setup["mail"][0][2]
+
+
+def test_wa_link():
+    assert incoming.wa_link("+32 478 08 30 49") == "https://wa.me/32478083049"
+    assert incoming.wa_link("0032478083049") == "https://wa.me/32478083049"
 
 
 def test_route_needs_twilio_signature(monkeypatch):
@@ -102,3 +117,40 @@ def test_spam_rule_only_when_clear():
                     date(2026, 11, 20), date(2026, 11, 22))
     assert not incoming.is_spam("原样发送此消息。(ALhmAau18liU)", r, False)
     assert not incoming.is_spam("原样发送此消息。(ALhmAau18liU)", None, True)
+
+
+def test_forward_by_whatsapp_to_the_hotel(setup, monkeypatch):
+    """Met een goedgekeurd sjabloon gaat het bericht per WhatsApp naar de gsm van het hotel, niet per mail."""
+    monkeypatch.setattr("hotel_checkin.processes.send_messages.whatsapp_choice",
+                        lambda h, s, lang: ("HXF", ("kanaal", "afzender", "bericht", "wa_guest")))
+    tpl = []
+    monkeypatch.setattr("hotel_checkin.messaging.whatsapp.send_whatsapp_template",
+                        lambda h, to, sid, variables, **k: tpl.append((to, sid, variables))
+                        or SendResult(Channel.WHATSAPP, to, True))
+    r = Reservation("lucca", "R2", Guest("Marie", "Dupont", "m@example.com", "+33612345678", "fr"),
+                    date(2026, 11, 20), date(2026, 11, 22), rooms=["14"])
+    repo.save_reservation(r)
+    out = incoming.handle("lucca", "sms", "+33612345678", "Peut-on\ngarer   la voiture ?", media=1, now=NOW)
+    assert out["forwarded"] and out["via"] == "whatsapp" and not setup["mail"]
+    to, sid, v = tpl[0]
+    assert to == "+32 478 08 30 49" and sid == "HXF"
+    assert v["1"] == "SMS" and v["2"] == "Marie Dupont, room 14, 20/11 to 22/11 (+33612345678)"
+    assert v["3"] == "Peut-on garer la voiture ? [+1 attachment(s), only in Twilio]"
+    assert v["4"].startswith("33612345678?text=Bonjour%20Marie")
+    assert "per WhatsApp naar het hotel" in repo.messages_for("lucca", "R2")[0]["note"]
+    assert setup["sms"]  # de gast krijgt nog altijd het automatische antwoord
+
+
+def test_forward_falls_back_to_mail(setup, monkeypatch):
+    monkeypatch.setattr("hotel_checkin.processes.send_messages.whatsapp_choice",
+                        lambda h, s, lang: ("HXF", ("kanaal", "afzender", "bericht", "wa_guest")))
+    monkeypatch.setattr("hotel_checkin.messaging.whatsapp.send_whatsapp_template",
+                        lambda h, to, sid, variables, **k: SendResult(Channel.WHATSAPP, to, False, error="63016"))
+    out = incoming.handle("lucca", "whatsapp", "+491511234567", "Hallo", now=NOW)
+    assert out["forwarded"] and out["via"] == "email" and setup["mail"]
+
+
+def test_hotel_phone_is_staff(setup):
+    """Antwoordt de gsm van het hotel op het doorgestuurde bericht: geen automatisch antwoord, geen lus."""
+    out = incoming.handle("lucca", "whatsapp", "+32478083049", "ok", now=NOW)
+    assert not out["replied"] and not setup["wa"]
