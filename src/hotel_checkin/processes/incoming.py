@@ -229,7 +229,7 @@ def _forward_whatsapp(hotel_id: str, channel: str, number: str, body: str, media
     return whatsapp.send_whatsapp_template(hotel_id, to, template, variables)
 
 
-REPLY = "incoming_reply"  # WhatsApp-sjabloon met de knop "Chat met personeel" (processes/whatsapp_templates.py)
+REPLY = "incoming_reply"  # WhatsApp-sjabloon met de knop "Chat met de receptie" (processes/whatsapp_templates.py)
 
 
 def _reply(hotel_id: str, channel: str, number: str, language: str, r: Reservation | None) -> SendResult:
