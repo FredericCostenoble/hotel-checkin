@@ -66,7 +66,7 @@ SAMPLES = {"voornaam": "Jan", "checkin_suffix": "a1b2c3d4&lang=nl", "kamer_kort"
            "dag": "Friday 13/11/2026", "samenvatting": "12 persons in 6 rooms",
            "afzender": "Marie Dupont, room 14, 20/11 to 22/11 (+33612345678)",
            "bericht": "Can we park the car near the hotel?",
-           "wa_guest": "33612345678?text=Bonjour%20Marie%2C%20ici%20Hotel%20Lucca.%20Merci%20pour%20votre%20message.",
+           "wa_guest": "33612345678&t=Bonjour%20Marie%2C%20ici%20Hotel%20Lucca.%20Merci%20pour%20votre%20message.",
            "wa_text": "Hallo%2C%20ik%20ben%20Jan%20Peeters%20%28reservatie%20CPB-4276-002731%29."}
 REV = 2  # rev 2: pincode uit de sjablonen; afgekeurde versies van daarvoor worden eenmalig weggegooid (_migrate)
 
@@ -229,15 +229,23 @@ def validate(step: str, text: dict) -> list[str]:
 
 def button_prefix(hotel_id: str, step: str | None = None) -> str:
     """Vast begin van de knop: naar het check-in-formulier in deze omgeving (bv. https://checkin.hotellucca.be/?r=),
-    of voor reply_info een WhatsApp-gesprek met het hotel (https://wa.me/32478083049?text=)."""
+    of naar een WhatsApp-gesprek (via chat.html): met het hotel (reply_info) of met de gast (incoming_forward)."""
     from hotel_checkin.messaging import templates
 
-    if step and TEMPLATES.get(step, {}).get("button") == "wa_text":
-        from hotel_checkin.processes import incoming
+    # Meta weigert wa.me in een knop ("Direct links to WhatsApp aren't allowed for buttons", 02/12/2026): de knop
+    # wijst naar chat.html op het domein van het formulier, die meteen WhatsApp opent (web/checkin/chat.html).
+    kind = TEMPLATES.get(step or "", {}).get("button")
+    if kind in ("wa_text", "wa_guest"):
+        from urllib.parse import urlsplit
 
-        return incoming.wa_link(hotels.load_hotel(hotel_id).get("twilio", {}).get("contact_whatsapp", "")) + "?text="
-    if step and TEMPLATES.get(step, {}).get("button") == "wa_guest":
-        return "https://wa.me/"  # + nummer van de gast en de begroeting
+        u = urlsplit(templates._form_url(hotel_id))
+        chat = f"{u.scheme}://{u.netloc}/chat.html?n="
+        if kind == "wa_text":
+            from hotel_checkin.processes import incoming
+
+            number = incoming.wa_link(hotels.load_hotel(hotel_id).get("twilio", {}).get("contact_whatsapp", ""))
+            return f"{chat}{number.removeprefix('https://wa.me/')}&t="
+        return chat  # + nummer van de gast en &t=begroeting
     return templates._form_url(hotel_id).split("{token}", 1)[0]
 
 

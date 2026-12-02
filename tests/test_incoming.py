@@ -136,7 +136,7 @@ def test_forward_by_whatsapp_to_the_hotel(setup, monkeypatch):
     assert to == "+32 478 08 30 49" and sid == "HXF"
     assert v["1"] == "SMS" and v["2"] == "Marie Dupont, room 14, 20/11 to 22/11 (+33612345678)"
     assert v["3"] == "Peut-on garer la voiture ? [+1 attachment(s), only in Twilio]"
-    assert v["4"].startswith("33612345678?text=Bonjour%20Marie")
+    assert v["4"].startswith("33612345678&t=Bonjour%20Marie")
     assert "per WhatsApp naar het hotel" in repo.messages_for("lucca", "R2")[0]["note"]
     assert setup["sms"]  # de gast krijgt nog altijd het automatische antwoord
 

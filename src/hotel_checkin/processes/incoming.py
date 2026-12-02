@@ -199,6 +199,8 @@ def _one_line(text: str, limit: int) -> str:
 def _forward_whatsapp(hotel_id: str, channel: str, number: str, body: str, media: int, r: Reservation | None,
                       language: str, staff: bool) -> SendResult | None:
     """Het bericht per WhatsApp-sjabloon naar de gsm van het hotel. None als er geen sjabloon of nummer is (dan mail)."""
+    from urllib.parse import quote
+
     from hotel_checkin.messaging import whatsapp
     from hotel_checkin.processes.send_messages import whatsapp_choice
 
@@ -216,7 +218,8 @@ def _forward_whatsapp(hotel_id: str, channel: str, number: str, body: str, media
     greeting = "" if staff else staff_greeting(hotel_id, language, r.guest.first_name if r else "")
     values = {"kanaal": "WhatsApp" if channel == "whatsapp" else "SMS", "afzender": _one_line(who, 200),
               "bericht": _one_line(text, FORWARD_TEXT_MAX),
-              "wa_guest": wa_link(number, greeting).removeprefix("https://wa.me/")}
+              # einde van de knop naar chat.html?n=: nummer van de gast en de begroeting (web/checkin/chat.html)
+              "wa_guest": wa_link(number).removeprefix("https://wa.me/") + (f"&t={quote(greeting)}" if greeting else "")}
     variables = {str(i): values.get(k, "") for i, k in enumerate(names, 1)}
     return whatsapp.send_whatsapp_template(hotel_id, to, template, variables)
 
