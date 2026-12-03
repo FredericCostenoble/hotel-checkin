@@ -627,7 +627,8 @@ async function refreshSwitches() {
   renderSwitches();
 }
 
-// Lighthouse veranderd: balk bovenaan met wat er aan de hand is en wat te doen; op TST de knop naar PRD
+// Lighthouse veranderd of onbereikbaar: balk bovenaan met wat er aan de hand is en wat te doen; op TST de knop
+// naar PRD. De stappen van de herstelling alleen bij een wijziging (kind change/fix), niet als Lighthouse onbereikbaar is.
 async function loadRepair() {
   const box = $("#repair-banner");
   if (!box) return;
@@ -640,7 +641,8 @@ async function loadRepair() {
   box.className = "repair v2";
   const link = t => esc(t).replace(/(https?:\/\/\S+?)([).,]?)(\s|$)/g, '<a href="$1">$1</a>$2$3');
   const testing = b.level === "blue";
-  const stepsHtml = `<div class="steps" aria-label="Status"><span class="${testing ? "done" : "cur"}">${testing ? IC(P.check, 12, 2.6) : ""}${esc(t("rp_search"))}</span><span class="${testing ? "cur" : ""}">${esc(t("rp_test"))}</span><span>${esc(t("rp_solved"))}</span></div>`;
+  const repairing = !b.kind || b.kind === "change" || b.kind === "fix";
+  const stepsHtml = !repairing ? "" : `<div class="steps" aria-label="Status"><span class="${testing ? "done" : "cur"}">${testing ? IC(P.check, 12, 2.6) : ""}${esc(t("rp_search"))}</span><span class="${testing ? "cur" : ""}">${esc(t("rp_test"))}</span><span>${esc(t("rp_solved"))}</span></div>`;
   box.innerHTML = `<span class="ri">${IC(P.warn, 22)}</span><div class="rb"><div class="rt">${link(b.lines[0] || "")}</div>${b.lines.slice(1).map(l => `<div class="small" style="color:#5A2620">${link(l)}</div>`).join("")}${stepsHtml}
     ${b.promote && s.may_promote && !s.can_promote ? `<span class="small" id="promote-msg" style="color:#5A2620">${esc("Kan nu niet: " + (s.why_not || ""))}</span>` : `<span class="small" id="promote-msg"></span>`}</div>
     ${b.promote && s.may_promote ? `<button type="button" class="btn" id="promote" style="background:#7E241D" ${s.can_promote ? "" : "disabled"} title="${esc(s.why_not || "")}">${IC('<path d="M14.5 6.5a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/><path d="M14.5 6.5L17 4l3 3-2.5 2.5"/>', 16)}Deze versie naar PRD zetten</button>` : ""}`;
@@ -2424,7 +2426,7 @@ const HS_TEXT = {
    "bewaking.email": ["Mail naar", "Wie het dagelijkse overzicht en de waarschuwingen krijgt. Meer adressen met een komma."],
    "bewaking.overzicht_uur": ["Dagelijks overzicht om", "Uur van de mail met de aankomsten van vandaag en morgen."],
    "bewaking.controle_uren": ["Extra controles om", "Uren waarop de aankomsten nog eens nagekeken worden (mail alleen bij een probleem). Leeg = geen."],
-   "bewaking.monitoring": ["Monitoring", "Meteen een mail als de robot een gepland uur mist, als Lighthouse veranderd is, als er een oplossing klaarstaat om te testen en als het opgelost is. De herstelrobot zoekt dan zelf een oplossing. Uit: alleen het dagelijkse overzicht."],
+   "bewaking.monitoring": ["Monitoring", "Meteen een mail als de robot een gepland uur mist, als Lighthouse onbereikbaar of veranderd is, als er een oplossing klaarstaat om te testen en als het opgelost is. Bij een wijziging zoekt de herstelrobot zelf een oplossing. Uit: alleen het dagelijkse overzicht."],
    "bewaking.robot_max_uren": ["Robot: alarm na (uren)", "Alleen als er geen vast schema voor de robot is. Anders telt het geplande uur."],
    "kuislijst.personen": ["Aantal personen tonen", "Bij check in het aantal personen bij de opmerkingen."],
    "kuislijst.opmerkingen": ["Vrije opmerkingen tonen", "Opmerkingen uit de reservatie (bv. van Booking.com). Uit = alleen labels zoals BABY BED en DOUBLE OPMAKEN en de memo bij SPECIAAL VERZOEK."],
@@ -2755,7 +2757,7 @@ const HS_TEXT = {
    "bewaking.email": ["Mail to", "Who receives the daily overview and the warnings. More addresses separated by commas."],
    "bewaking.overzicht_uur": ["Daily overview at", "Time of the mail with today's and tomorrow's arrivals."],
    "bewaking.controle_uren": ["Extra checks at", "Times at which arrivals are checked again (mail only if there is a problem). Empty = none."],
-   "bewaking.monitoring": ["Monitoring", "Immediate mail when the robot misses a planned run, when Lighthouse has changed, when a fix is ready to test and when it is solved. The repair robot then looks for a fix itself. Off: only the daily overview."],
+   "bewaking.monitoring": ["Monitoring", "Immediate mail when the robot misses a planned run, when Lighthouse is unreachable or has changed, when a fix is ready to test and when it is solved. When Lighthouse has changed, the repair robot looks for a fix itself. Off: only the daily overview."],
    "bewaking.robot_max_uren": ["Robot: alert after (hours)", "Only when the robot has no fixed schedule. Otherwise the planned time counts."],
    "kuislijst.personen": ["Show number of persons", "On check in, the number of persons in the remarks."],
    "kuislijst.opmerkingen": ["Show free remarks", "Remarks from the reservation (e.g. from Booking.com). Off = only labels such as BABY BED and DOUBLE OPMAKEN and the memo for SPECIAAL VERZOEK."],

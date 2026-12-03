@@ -255,7 +255,8 @@ def _check_webhooks(hotel_id: str, st: dict) -> list[str] | None:
 
 def monitor_banner(hotel_id: str, s: dict) -> dict | None:
     """Balk bovenaan de monitor: wat er aan de hand is en wat te doen (s = repair.status).
-    {"level": "red"|"blue", "lines": [...], "promote": bool} of None."""
+    {"level": "red"|"blue", "kind": "fix"|"outage"|"change"|"webhooks", "lines": [...], "promote": bool} of None.
+    kind: wat er aan de hand is; alleen bij "change" en "fix" toont de monitor de stappen van de herstelling."""
     warn = health_warning(hotel_id)
     own = (s.get("repair") or {}).get("id")
     fix = s.get("fix") or {}
@@ -269,7 +270,7 @@ def monitor_banner(hotel_id: str, s: dict) -> dict | None:
         else:
             test = "Zelftest op TST met deze versie: nog bezig. Vernieuw deze pagina binnen enkele minuten."
         prd = (s.get("prd") or {}).get("version")
-        return {"level": "blue", "promote": True, "lines": [
+        return {"level": "blue", "kind": "fix", "promote": True, "lines": [
             f"TESTVERSIE v{s.get('version')} met een oplossing voor een wijziging in Lighthouse"
             + (f". PRD draait nog v{prd}." if prd else "."),
             f"Wat is er anders: {fix.get('summary', '')}",
@@ -279,12 +280,13 @@ def monitor_banner(hotel_id: str, s: dict) -> dict | None:
              "doen en Frederic verwittigen.")]}
     down = outage_warning(hotel_id)
     if down:  # onbereikbaar gaat voor: dan zegt de zelftest niets over wijzigingen
-        return {"level": "red", "promote": False, "lines": [down, *outage_steps()]}
+        return {"level": "red", "kind": "outage", "promote": False, "lines": [down, *outage_steps()]}
     if warn:
-        return {"level": "red", "promote": False, "lines": [warn, *repair_steps(hotel_id)]}
+        return {"level": "red", "kind": "change", "promote": False, "lines": [warn, *repair_steps(hotel_id)]}
     hooks = (_state(hotel_id).get("twilio_webhooks") or {}).get("problems") or []
     if hooks:
-        return {"level": "red", "promote": False, "lines": ["BERICHTEN VAN GASTEN KOMEN NIET BINNEN.", *hooks]}
+        return {"level": "red", "kind": "webhooks", "promote": False,
+                "lines": ["BERICHTEN VAN GASTEN KOMEN NIET BINNEN.", *hooks]}
     return None
 
 

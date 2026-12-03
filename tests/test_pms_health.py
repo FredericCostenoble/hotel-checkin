@@ -43,6 +43,7 @@ def test_change_blocks_writes_keeps_evidence_and_warns(monkeypatch):
     assert ev[0]["part"] == "detailpagina" and repo.get_evidence("lucca", ev[0]["key"]) == "<html>nieuwe pagina</html>"
     warn = oversight.health_warning("lucca")
     assert warn.startswith("LIGHTHOUSE IS VERANDERD")
+    assert oversight.monitor_banner("lucca", {})["kind"] == "change"
     html = oversight.report.overview_html("t", [], [], "/m", banners=[("red", warn)])
     assert "#B42318" in html and "LIGHTHOUSE IS VERANDERD" in html
     # Opgelost (bv. na een herstelling): de volgende zelftest is in orde, de robot mag weer schrijven
@@ -130,7 +131,8 @@ def test_outage_mail_differs_from_change_mail(monkeypatch):
     since = pms_health.outage_since("lucca")
     assert oversight.outage_warning("lucca").startswith("LIGHTHOUSE IS ONBEREIKBAAR")
     assert oversight.health_warning("lucca") is None
-    assert oversight.monitor_banner("lucca", {})["lines"][0].startswith("LIGHTHOUSE IS ONBEREIKBAAR")
+    banner = oversight.monitor_banner("lucca", {})
+    assert banner["kind"] == "outage" and banner["lines"][0].startswith("LIGHTHOUSE IS ONBEREIKBAAR")
     oversight.run("lucca")
     assert [m for m in mails if "onbereikbaar" in m and "veranderd" in m]  # "Lighthouse is onbereikbaar (niet veranderd)"
     assert not [m for m in mails if "Lighthouse is veranderd" in m]
