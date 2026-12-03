@@ -519,14 +519,29 @@ def append_internal_memo(hotel_id: str, reservation_id: str, line: str, session:
     return "added"
 
 
+_OUTAGE_TITLE = re.compile(r"<title>[^<]*\b5\d\d\b[^<]*</title>", re.IGNORECASE)
+
+
+def is_outage(page_html: str, status: int | None = None) -> bool:
+    """Is dit een foutpagina omdat Lighthouse zelf onbereikbaar is (bv. Cloudflare 522), en geen Lighthouse-pagina?
+    Dan is Lighthouse niet veranderd, maar tijdelijk weg."""
+    if status is not None and status >= 500:
+        return True
+    head = (page_html or "")[:5000]
+    return bool(_OUTAGE_TITLE.search(head)) and "cloudflare" in (page_html or "").lower()
+
+
 def self_test(hotel_id: str, session: LighthouseSession, sample_id: str | None, day) -> list[dict]:
     """Zelftest: staat alles wat de robot nodig heeft nog op de pagina's van Lighthouse? Alleen lezen.
-    Per onderdeel {"part", "ok", "why", "html"} (html: de pagina, als bewijs bij een probleem).
+    Per onderdeel {"part", "ok", "why", "html", "outage"} (html: de pagina, als bewijs bij een probleem;
+    outage: de pagina was een foutpagina omdat Lighthouse onbereikbaar was, geen schermwijziging).
     sample_id: een reservatie met een kamer om de detailpagina na te kijken (None: de nieuwste uit de lijst)."""
     out: list[dict] = []
 
-    def result(part: str, problems: list[str], page_html: str) -> None:
-        out.append({"part": part, "ok": not problems, "why": "; ".join(problems), "html": "" if not problems else page_html})
+    def result(part: str, problems: list[str], page_html: str, status: int | None = None) -> None:
+        down = bool(problems) and is_outage(page_html, status)
+        out.append({"part": part, "ok": not problems, "why": "; ".join(problems), "outage": down,
+                    "html": "" if not problems else page_html})
 
     # 1. Reservatielijst: rijen met nummer, gast en data
     problems: list[str] = []
@@ -564,6 +579,11 @@ def self_test(hotel_id: str, session: LighthouseSession, sample_id: str | None, 
                 parse_detail(hotel_id, sample_id, d)
         except Exception as exc:  # noqa: BLE001
             problems.append(f"{type(exc).__name__}: {str(exc)[:100]}")
+            if not page_html:  # bv. foutpagina in plaats van Lighthouse: als bewijs bewaren
+                try:
+                    page_html = session.page.content()
+                except Exception:  # noqa: BLE001
+                    page_html = ""
     else:
         problems.append("geen reservatie om na te kijken")
     result("detailpagina", problems, page_html)
@@ -571,10 +591,11 @@ def self_test(hotel_id: str, session: LighthouseSession, sample_id: str | None, 
     # 3. Planbord: kamers met nummer, blokken met data, labels met naam
     problems = []
     page_html = ""
+    status = None
     try:
         resp = session.page.request.get(session.base + PLANBOARD_PATH.format(start=day.isoformat(),
                                                                              end=(day + timedelta(days=1)).isoformat()))
-        page_html = resp.text()
+        page_html, status = resp.text(), resp.status
         if not resp.ok or "/Customer/" not in resp.url:
             problems.append(f"planbord niet geopend ({resp.status})")
         else:
@@ -588,7 +609,7 @@ def self_test(hotel_id: str, session: LighthouseSession, sample_id: str | None, 
                 problems.append("blokken zonder aankomst of vertrek")
     except Exception as exc:  # noqa: BLE001
         problems.append(f"{type(exc).__name__}: {str(exc)[:100]}")
-    result("planbord", problems, page_html)
+    result("planbord", problems, page_html, status)
     return out
 
 
