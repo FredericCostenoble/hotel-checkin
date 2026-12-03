@@ -8,6 +8,10 @@ voor er gasten of lijsten getroffen worden.
   Lighthouse (blocked, via core/safety.py may_write_pms) en de bewaking stuurt meteen een waarschuwing
   (processes/oversight.py). Lezen gaat gewoon door.
 - Is de zelftest daarna weer in orde (bv. na een herstelling), dan mag de robot vanzelf weer schrijven.
+  Zolang de robot geblokkeerd is, draait de zelftest om de RETRY_MINUTES opnieuw (niet pas de volgende dag).
+- Was Lighthouse zelf onbereikbaar (foutpagina zoals Cloudflare 522, pms/lighthouse.py is_outage), dan is dat
+  geen schermwijziging: geen blokkering, geen herstelrobot, geen waarschuwing. De zelftest volgt dan opnieuw na
+  RETRY_MINUTES. Lukt schrijven intussen niet, dan probeert de robot het de volgende run opnieuw.
 Alleen lezen in Lighthouse; de technische details staan in het Lighthouse-blok (pms/lighthouse.py, self_test).
 """
 
@@ -15,7 +19,7 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from hotel_checkin.core import clock
 from hotel_checkin.core.models import ReservationStatus
@@ -25,6 +29,7 @@ from hotel_checkin.pms import lighthouse
 TASK = "zelftest"
 STATE = "pms_health"  # RobotState: {"checked_at", "day", "ok", "failures": [{"part", "why", "evidence"}]}
 FORCE_AFTER = 3  # zoveel reservaties niet gelezen in één run: meteen de zelftest
+RETRY_MINUTES = 30  # geblokkeerd of Lighthouse onbereikbaar: zo lang wachten voor de zelftest opnieuw draait
 _cache: dict[str, tuple[float, dict]] = {}
 
 
@@ -45,12 +50,28 @@ def blocked(hotel_id: str) -> bool:
     return hit[1].get("ok") is False
 
 
+def _older_than(stamp: str | None, minutes: int) -> bool:
+    try:
+        return datetime.now(UTC) - datetime.fromisoformat(stamp or "") >= timedelta(minutes=minutes)
+    except ValueError:
+        return True
+
+
 def due(hotel_id: str, today: date | None = None) -> bool:
-    """Eén keer per dag, en meteen als ze gevraagd werd (bv. een nieuwe versie met een herstelling op TST)."""
+    """Eén keer per dag, en meteen als ze gevraagd werd (bv. een nieuwe versie met een herstelling op TST).
+    Geblokkeerd: om de RETRY_MINUTES opnieuw, zodat de robot vanzelf weer schrijft als het probleem weg is.
+    Lighthouse onbereikbaar bij de vorige poging: pas na RETRY_MINUTES opnieuw."""
     from hotel_checkin.processes import repair
 
     today = today or clock.today(hotel_id)
-    return state(hotel_id).get("day") != today.isoformat() or bool(guests.get_state(hotel_id, repair.SELFTEST_REQUEST))
+    st = state(hotel_id)
+    if st.get("outage_at") and not _older_than(st["outage_at"], RETRY_MINUTES):
+        return False
+    if guests.get_state(hotel_id, repair.SELFTEST_REQUEST):
+        return True
+    if st.get("ok") is False:
+        return _older_than(st.get("checked_at"), RETRY_MINUTES)
+    return st.get("day") != today.isoformat()
 
 
 def _sample(hotel_id: str, today: date) -> str | None:
@@ -65,6 +86,19 @@ def run(hotel_id: str, lh, reason: str = "dagelijks") -> dict:
     started = datetime.now(UTC)
     today = clock.today(hotel_id)
     results = lighthouse.self_test(hotel_id, lh, _sample(hotel_id, today), today)
+    before = state(hotel_id)
+    from hotel_checkin.processes import oversight, repair
+
+    down = [x for x in results if not x["ok"] and x.get("outage")]
+    if down:  # Lighthouse onbereikbaar: niets besluiten over schermwijzigingen, later opnieuw
+        st = {**before, "outage_at": started.isoformat(),
+              "outage": "; ".join(f"{x['part']}: {x['why']}" for x in down)[:300]}
+        guests.set_state(hotel_id, STATE, json.dumps(st))
+        _cache.pop(hotel_id, None)
+        guests.log_robot_run(hotel_id, TASK, started, False, len(results), len(results) - len(down),
+                             f"{reason}: Lighthouse was onbereikbaar (foutpagina, geen schermwijziging); "
+                             f"zelftest opnieuw over {RETRY_MINUTES} minuten. {st['outage']}")
+        return st
     failures = []
     for x in results:
         if x["ok"]:
@@ -72,10 +106,8 @@ def run(hotel_id: str, lh, reason: str = "dagelijks") -> dict:
         key = guests.save_evidence(hotel_id, x["part"], {"part": x["part"], "why": x["why"], "reason": reason},
                                    x["html"] or "")
         failures.append({"part": x["part"], "why": x["why"], "evidence": key})
-    before = state(hotel_id)
     st = {"checked_at": started.isoformat(), "day": today.isoformat(), "ok": not failures, "failures": failures,
           "since": (before.get("since") if before.get("ok") is False else started.isoformat()) if failures else ""}
-    from hotel_checkin.processes import oversight, repair
 
     if failures and before.get("ok") is not False:  # nieuw probleem: de herstelrobot vragen (één keer)
         st["repair"] = (repair.request(hotel_id, failures) if oversight.settings(hotel_id)["monitoring"]
