@@ -114,3 +114,35 @@ def test_outage_page_recognised():
     assert lighthouse.is_outage("", 502)
     assert not lighthouse.is_outage("<html><head><title>Reservering 512</title></head><body>/Customer/</body></html>")
     assert not lighthouse.is_outage("<html><head><title>Planbord</title></head></html>", 200)
+
+
+def test_outage_mail_differs_from_change_mail(monkeypatch):
+    """Onbereikbaar en veranderd zijn twee verschillende mails en balken (vraag Frederic, 03/12/2026)."""
+    from hotel_checkin.core.models import Channel, SendResult
+
+    mails = []
+    monkeypatch.setenv("APP_ENV", "tst")
+    monkeypatch.setattr(oversight.email, "send_email",
+                        lambda to, subject, html_body, **k: mails.append(subject) or SendResult(Channel.EMAIL, to, True))
+    monkeypatch.setattr(oversight, "_check_webhooks", lambda h, st: [])
+    _outage(monkeypatch)
+    pms_health.run("lucca", object())
+    since = pms_health.outage_since("lucca")
+    assert oversight.outage_warning("lucca").startswith("LIGHTHOUSE IS ONBEREIKBAAR")
+    assert oversight.health_warning("lucca") is None
+    assert oversight.monitor_banner("lucca", {})["lines"][0].startswith("LIGHTHOUSE IS ONBEREIKBAAR")
+    oversight.run("lucca")
+    assert [m for m in mails if "onbereikbaar" in m and "veranderd" in m]  # "Lighthouse is onbereikbaar (niet veranderd)"
+    assert not [m for m in mails if "Lighthouse is veranderd" in m]
+    n = len(mails)
+    _age(31, "outage_at")
+    pms_health.run("lucca", object())  # nog steeds weg: zelfde onderbreking, geen tweede mail
+    assert pms_health.outage_since("lucca") == since
+    oversight.run("lucca")
+    assert len([m for m in mails[n:] if "onbereikbaar" in m]) == 0
+    # Weer bereikbaar: mail "weer bereikbaar", gewone dagelijkse zelftest
+    _test(monkeypatch, False)
+    pms_health.run("lucca", object())
+    assert pms_health.outage_since("lucca") is None and oversight.outage_warning("lucca") is None
+    oversight.run("lucca")
+    assert [m for m in mails if "weer bereikbaar" in m] and not pms_health.due("lucca")
