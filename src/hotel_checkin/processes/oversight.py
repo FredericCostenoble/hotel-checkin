@@ -160,6 +160,29 @@ def health_warning(hotel_id: str) -> str | None:
             "verstuurd zijn, blijven werken.")
 
 
+def outage_warning(hotel_id: str) -> str | None:
+    """Rode waarschuwing als Lighthouse zelf onbereikbaar is (foutpagina zoals Cloudflare 522), in gewone woorden.
+    Iets anders dan een wijziging in Lighthouse: er valt niets te herstellen, het gaat vanzelf over."""
+    from hotel_checkin.processes import pms_health
+
+    since = pms_health.outage_since(hotel_id)
+    if not since:
+        return None
+    at = datetime.fromisoformat(since).astimezone(clock.tz(hotel_id))
+    return (f"LIGHTHOUSE IS ONBEREIKBAAR (sinds {at:%d/%m %H:%M}). Lighthouse zelf werkt niet (foutpagina), "
+            "Lighthouse is niet veranderd. Zolang het onbereikbaar is, kan de robot niets lezen of zetten in "
+            f"Lighthouse. Hij probeert het om de {pms_health.RETRY_MINUTES} minuten opnieuw en werkt daarna "
+            "vanzelf weer gewoon. Pincodes die al verstuurd zijn, blijven werken.")
+
+
+def outage_steps() -> list[str]:
+    """Wat te doen zolang Lighthouse onbereikbaar is (onder de rode waarschuwing)."""
+    return ["Er is niets te herstellen aan de robot. Je krijgt een mail zodra Lighthouse weer bereikbaar is.",
+            ("Werkt Lighthouse voor jou wel weer, maar komt die mail niet binnen een uur? Verwittig dan Frederic. "
+             "Tot dan: wat de robot anders in Lighthouse zet, doe je zelf (pincode in de opmerking, kamer op KLAAR "
+             "OM IN TE CHECKEN, label ONTBIJT). De pincodes staan in de monitor.")]
+
+
 def repair_steps(hotel_id: str) -> list[str]:
     """Wat er met de herstelling gebeurt en wat te doen, voor iemand zonder IT-kennis (onder de rode waarschuwing)."""
     from hotel_checkin.processes import pms_health, repair
@@ -254,6 +277,9 @@ def monitor_banner(hotel_id: str, s: dict) -> dict | None:
             "Testen: kijk of de reservaties van vandaag en morgen kloppen (kamers, data) en maak een schoonmaaklijst.",
             ("Klopt alles, klik dan op 'Deze versie naar PRD zetten' (alleen Frederic of Seppe). Twijfel je: niets "
              "doen en Frederic verwittigen.")]}
+    down = outage_warning(hotel_id)
+    if down:  # onbereikbaar gaat voor: dan zegt de zelftest niets over wijzigingen
+        return {"level": "red", "promote": False, "lines": [down, *outage_steps()]}
     if warn:
         return {"level": "red", "promote": False, "lines": [warn, *repair_steps(hotel_id)]}
     hooks = (_state(hotel_id).get("twilio_webhooks") or {}).get("problems") or []
@@ -389,7 +415,7 @@ def send_overview(hotel_id: str, today: date) -> bool:
         intro.append(f"Let op: {rp}.")
     intro += activity(hotel_id)
     failures = robot_failures(hotel_id)
-    banners = [("red", text) for text in [health_warning(hotel_id)] if text]
+    banners = [("red", text) for text in [outage_warning(hotel_id) or health_warning(hotel_id)] if text]
     banners += [("orange", line) for line in repair_steps(hotel_id)]
     unread = [x for x in failures if "niet gelezen" in x or "Error" in x or "niet volledig geladen" in x]
     if failures and not any(level == "red" for level, _ in banners):
@@ -501,6 +527,23 @@ def run(hotel_id: str, now: datetime | None = None) -> list[str]:
                 [], _monitor_url())):
         st.pop("health_alerted", None)
         done.append(f"mail verstuurd naar {', '.join(cfg['email'])}: Lighthouse weer in orde")
+    # Lighthouse onbereikbaar: een eigen waarschuwing (één keer per onderbreking) en een mail als het weer gaat
+    down = outage_warning(hotel_id) if cfg["monitoring"] else None
+    since = pms_health.outage_since(hotel_id)
+    if down and st.get("outage_alerted") != since and _send(
+            hotel_id, f"WAARSCHUWING {name}: Lighthouse is onbereikbaar (niet veranderd)",
+            report.overview_html("Lighthouse is onbereikbaar", outage_steps(), [], _monitor_url(),
+                                 banners=[("red", down)])):
+        st["outage_alerted"] = since
+        done.append(f"mail verstuurd naar {', '.join(cfg['email'])}: waarschuwing, Lighthouse onbereikbaar")
+    elif not since and st.get("outage_alerted") and _send(
+            hotel_id, f"Opgelost {name}: Lighthouse is weer bereikbaar",
+            report.overview_html("Lighthouse: weer bereikbaar", [
+                "De robot bereikt Lighthouse weer en werkt weer volgens zijn gewone schema."
+                + (" Hij schrijft nog niets in Lighthouse: zie de andere waarschuwing." if pms_health.blocked(hotel_id)
+                   else "")], [], _monitor_url())):
+        st.pop("outage_alerted", None)
+        done.append(f"mail verstuurd naar {', '.join(cfg['email'])}: Lighthouse weer bereikbaar")
     before = (st.get("twilio_webhooks") or {}).get("problems") or []
     hooks = _check_webhooks(hotel_id, st) if cfg["monitoring"] else None
     if hooks and hooks != before and _send(

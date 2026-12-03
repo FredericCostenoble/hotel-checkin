@@ -27,7 +27,8 @@ from hotel_checkin.guests import repository as guests
 from hotel_checkin.pms import lighthouse
 
 TASK = "zelftest"
-STATE = "pms_health"  # RobotState: {"checked_at", "day", "ok", "failures": [{"part", "why", "evidence"}]}
+STATE = "pms_health"  # RobotState: {"checked_at", "day", "ok", "failures": [{"part", "why", "evidence"}],
+#                                     "outage_at", "outage_since", "outage"} (outage_*: Lighthouse onbereikbaar)
 FORCE_AFTER = 3  # zoveel reservaties niet gelezen in één run: meteen de zelftest
 RETRY_MINUTES = 30  # geblokkeerd of Lighthouse onbereikbaar: zo lang wachten voor de zelftest opnieuw draait
 _cache: dict[str, tuple[float, dict]] = {}
@@ -48,6 +49,12 @@ def blocked(hotel_id: str) -> bool:
         hit = (now, state(hotel_id))
         _cache[hotel_id] = hit
     return hit[1].get("ok") is False
+
+
+def outage_since(hotel_id: str) -> str | None:
+    """Sinds wanneer Lighthouse onbereikbaar is (ISO, UTC), of None als de laatste zelftest Lighthouse wel bereikte.
+    Een zelftest die Lighthouse weer bereikt (in orde of niet), wist dit."""
+    return state(hotel_id).get("outage_since") or None
 
 
 def _older_than(stamp: str | None, minutes: int) -> bool:
@@ -92,6 +99,7 @@ def run(hotel_id: str, lh, reason: str = "dagelijks") -> dict:
     down = [x for x in results if not x["ok"] and x.get("outage")]
     if down:  # Lighthouse onbereikbaar: niets besluiten over schermwijzigingen, later opnieuw
         st = {**before, "outage_at": started.isoformat(),
+              "outage_since": before.get("outage_since") or started.isoformat(),
               "outage": "; ".join(f"{x['part']}: {x['why']}" for x in down)[:300]}
         guests.set_state(hotel_id, STATE, json.dumps(st))
         _cache.pop(hotel_id, None)
