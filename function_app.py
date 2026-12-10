@@ -252,6 +252,8 @@ def _demo_api(req: func.HttpRequest, hotel: str) -> func.HttpResponse:
         if action == "delete":
             demo.delete(hotel, rid)
             return _json(200, {"ok": True})
+        if action == "delete_all":
+            return _json(200, {"ok": True, "deleted": demo.delete_all(hotel)})
         return _json(400, {"error": "action"})
     except demo.DemoError as exc:
         return _json(400, {"error": str(exc)})

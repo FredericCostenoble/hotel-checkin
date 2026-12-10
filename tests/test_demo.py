@@ -138,3 +138,19 @@ def test_routes_closed_in_prd_and_list_badge(mails, monkeypatch):
     assert fn(fa.admin_api)(req("/api/monitor/lucca/demo", {"hotel": "lucca", "what": "demo"})).status_code == 404
     assert fn(fa.admin_page)(req("/monitor/demo.html", {"path": "demo.html"})).status_code == 404
     assert fn(fa.demo_pay)(func.HttpRequest("GET", "/x", route_params={"token": token}, body=b"")).status_code == 404
+
+
+def test_delete_all_leaves_real_reservations(mails):
+    from hotel_checkin.core.models import Guest, Reservation
+
+    today = clock.today("lucca")
+    real = repo.save_reservation(Reservation("lucca", "real-1", Guest("Echte", "Gast", email="e@x.be"),
+                                             today + timedelta(days=5), today + timedelta(days=6)))
+    a, b = _new()["id"], _new()["id"]
+    demo.run_step("lucca", a, "confirmation", "t")
+    assert demo.delete_all("lucca") == 2
+    assert repo.list_mock_reservations("lucca") == [] and repo.messages_for("lucca", a) == []
+    assert demo.load_state("lucca", b) == {}
+    assert repo.get_reservation("lucca", "real-1").token == real.token
+    with pytest.raises(demo.DemoError):
+        demo.delete("lucca", "real-1")

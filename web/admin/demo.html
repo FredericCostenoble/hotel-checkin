@@ -64,7 +64,9 @@
     <label for="hotel" class="small muted">Hotel</label><select id="hotel" class="select" style="width:auto"></select>
   </div>
   <div class="content demo-wrap">
-    <div class="ph"><div><h1>Testpagina</h1><div class="sub">Maak een mock-reservatie en speel de hele flow van de gast na, stap voor stap.</div></div></div>
+    <div class="ph"><div><h1>Testpagina</h1><div class="sub">Maak een mock-reservatie en speel de hele flow van de gast na, stap voor stap.</div></div>
+      <div class="row"><button class="btn2" type="button" id="delall" style="display:none">Alle testreservaties verwijderen</button></div></div>
+    <div id="delall-msg" class="small muted" hidden></div>
     <div class="note">
       Alleen op TST. Mock-reservaties staan <b>niet in Lighthouse</b> en de robot doet er niets mee. Berichten gaan wél echt naar het e-mailadres en gsm-nummer dat je hieronder ingeeft (met [DEMO] in het onderwerp).
       Salto is nog niet gekoppeld: de pincode is een voorbeeldcode. Betalen gaat via een demo-betaalpagina (er wordt niets aangerekend).

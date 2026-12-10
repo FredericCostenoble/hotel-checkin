@@ -77,6 +77,16 @@ function fillForm() {
 }
 
 function render() {
+  $("#delall").style.display = items.length ? "" : "none";
+  $("#delall").onclick = async () => {
+    if (!confirmInline($("#delall"), `Alle ${items.length} testreservaties verwijderen (met berichtenlog en tijdlijn)?`)) return;
+    try {
+      const res = await api("POST", "delete_all");
+      items = []; render();
+      $("#delall-msg").textContent = `${res.deleted} testreservaties verwijderd. Echte reservaties en gasten zijn niet aangeraakt.`;
+      $("#delall-msg").hidden = false;
+    } catch (e) { $("#delall-msg").textContent = e.message; $("#delall-msg").hidden = false; }
+  };
   $("#list").innerHTML = items.length ? items.map(card).join("") :
     `<div class="muted">Nog geen mock-reservaties. Maak er hierboven een.</div>`;
   $("#list").querySelectorAll("[data-run]").forEach(b => b.onclick = () => act(b.dataset.id, "step", { step: b.dataset.run }));
@@ -93,7 +103,7 @@ function render() {
 // Tweede klik bevestigt (geen popup die je per ongeluk wegklikt)
 function confirmInline(b, text) {
   if (b.dataset.sure) return true;
-  b.dataset.sure = "1"; const old = b.textContent; b.textContent = text + " Klik nogmaals";
+  b.dataset.sure = "1"; const old = b.textContent; b.textContent = text + " Klik nogmaals om te bevestigen";
   setTimeout(() => { delete b.dataset.sure; b.textContent = old; }, 4000);
   return false;
 }

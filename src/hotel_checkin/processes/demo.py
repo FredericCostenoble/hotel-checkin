@@ -210,11 +210,23 @@ def restart(hotel_id: str, reservation_id: str, user: str) -> dict:
 
 
 def delete(hotel_id: str, reservation_id: str) -> None:
+    """Mock-reservatie volledig weg: de reservatie, haar berichtenlog, de ingevulde formulieren, de link (token) en de
+    tijdlijn. Er bestaat geen gastprofiel of opt-out voor mock-reservaties (checkin/service.py), dus verder niets.
+    Echte reservaties kunnen hier nooit weg (alleen ids mock-...)."""
     _guard()
     if not repo.is_mock(reservation_id):
         raise DemoError("Alleen mock-reservaties")
     repo.delete_reservation(hotel_id, reservation_id)
     repo.delete_state(_state_pk(hotel_id), reservation_id)
+
+
+def delete_all(hotel_id: str) -> int:
+    """Alle mock-reservaties van dit hotel weg (testpagina proper maken). Geeft het aantal terug."""
+    _guard()
+    mocks = repo.list_mock_reservations(hotel_id)
+    for r in mocks:
+        delete(hotel_id, r.reservation_id)
+    return len(mocks)
 
 
 # ---------------------------------------------------------------- tijdlijn
