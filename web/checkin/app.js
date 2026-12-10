@@ -160,11 +160,20 @@ const API = window.CHECKIN_API || "";
     return `<div class="note warn">${I.alert()}<span>${esc(t("link_warning"))}</span></div>`;
   }
 
+  // Stappen als balk (1 tot 4 naast elkaar): de gast ziet in één oogopslag waar hij staat. Tik = naar die kaart.
+  function stripHtml() {
+    return `<ol class="strip">${stepList().map(([label, cls, status, target], i) => {
+      const link = target === "details-card" || data.completed;
+      const inner = `${stepNum(cls, i)}<span class="sl">${esc(label)}</span><span class="ss">${esc(status)}</span>`;
+      return `<li class="${cls}">${link ? `<a class="jump" href="#${target}" data-jump="${target}">${inner}</a>` : inner}</li>`;
+    }).join("")}</ol>`;
+  }
+
+  // Nieuwe gast: korte welkom en de stappenbalk, het formulier volgt meteen. Daarna: alleen de stappenbalk.
   function introHtml() {
-    return `<h2 class="ct"><span>${esc(t("intro_title"))}</span></h2>
-      <p>${esc(t(data.completed ? "intro_done" : "intro_new"))}</p>
-      ${stepsHtml()}
-      <div class="keep home-in">${keepHtml(true)}</div>`;
+    return data.completed
+      ? `<h2 class="ct"><span>${esc(t("steps_title"))}</span></h2>${stripHtml()}`
+      : `<h2 class="ct"><span>${esc(t("intro_title"))}</span></h2><p>${esc(t("intro_short"))}</p>${stripHtml()}`;
   }
 
   function payItemHtml() {
@@ -397,8 +406,74 @@ const API = window.CHECKIN_API || "";
     if (!a) return;
     e.preventDefault();
     const el = $(a.dataset.jump);
+    if (el && el.classList.contains("folded")) setFold(el.id, false);
     if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" });
   });
+
+  // ------------------------------------------------------------ in- en uitklappen
+  // Per fase is bepaald welke kaarten open staan (wat nu telt) en welke dicht (klaar of voor later). Een dichte kaart
+  // toont alleen haar titel en één regel met de kern; tikken op de titel klapt ze open. Wat de gast zelf open- of
+  // dichtklapt, blijft zo tot de fase wijzigt.
+  let foldUser = {};
+  let foldPhase = "";
+  function setFold(id, folded) {
+    const el = $(id);
+    if (!el) return;
+    el.classList.toggle("folded", folded);
+    const h = el.firstElementChild;
+    if (h) h.setAttribute("aria-expanded", folded ? "false" : "true");
+  }
+  function applyFold(id, folded, summary) {
+    const el = $(id);
+    if (!el || el.hidden) return;
+    el.classList.add("foldable");
+    el.querySelectorAll(":scope > .fold-sum").forEach((x) => x.remove());
+    const h = el.firstElementChild;
+    h.classList.add("fold-h");
+    h.setAttribute("role", "button");
+    h.tabIndex = 0;
+    if (!h.querySelector(".fold-chev")) h.insertAdjacentHTML("beforeend", `<span class="fold-chev">${I.chev(18)}</span>`);
+    if (summary) h.insertAdjacentHTML("afterend", `<p class="fold-sum">${summary}</p>`);
+    setFold(id, id in foldUser ? foldUser[id] : folded);
+  }
+  function unfoldable(id) {
+    const el = $(id);
+    el.classList.remove("foldable", "folded");
+    el.querySelectorAll(":scope > .fold-sum").forEach((x) => x.remove());
+    const h = el.firstElementChild;
+    if (h) { h.classList.remove("fold-h"); h.removeAttribute("role"); h.removeAttribute("aria-expanded"); h.removeAttribute("tabindex"); h.querySelectorAll(".fold-chev").forEach((x) => x.remove()); }
+  }
+  function toggleFold(h) {
+    const el = h.parentElement;
+    const folded = !el.classList.contains("folded");
+    foldUser[el.id] = folded;
+    setFold(el.id, folded);
+  }
+  document.addEventListener("click", (e) => {
+    const h = e.target.closest && e.target.closest(".foldable > .fold-h");
+    if (h && !e.target.closest("a, button:not(.fold-h)")) toggleFold(h);
+  });
+  document.addEventListener("keydown", (e) => {
+    const h = e.target.closest && e.target.closest(".foldable > .fold-h");
+    if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleFold(h); }
+  });
+
+  // Eén regel met de kern van een dichte kaart
+  function foldSummary(id) {
+    const a = data.access || {};
+    const rs = rooms();
+    if (id === "details-card") return esc(data.email || "");
+    if (id === "stay-card") return esc(t("range", fmtDay(data.arrival), fmtDay(data.departure)) + (rs.length ? " · " + rs.map((r) => t("room_n", r.room)).join(", ") : ""));
+    if (id === "practical-card") return esc(t("sum_practical"));
+    if (id === "home-card") return esc(t("sum_keep"));
+    if (id === "todo-card") return esc(invoiceLater() ? t("pay_invoice_text") : t("all_ok"));
+    if (id === "access-card") {
+      if ((a.codes || []).length) return esc(t("code_label"));
+      if (!a.room_paid && data.pay && !data.pay.paid) return esc(t("pay_for_code"));
+      return esc(a.code_date && a.code_date > todayIso() ? t("code_on", fmtDay(a.code_date)) : t("code_soon"));
+    }
+    return "";
+  }
 
   function wireHome() {
     const b = $("home-btn");
@@ -454,7 +529,14 @@ const API = window.CHECKIN_API || "";
     $("guest").hidden = data.phase === "after";
     $("guest").innerHTML = guestHtml();
     const set = (id, html) => { $(id).innerHTML = html; };
+    const phaseKey = data.phase + (data.completed ? "+" : "-");
+    if (phaseKey !== foldPhase) { foldPhase = phaseKey; foldUser = {}; }
+    const a = data.access || {};
+    const hasCode = (a.codes || []).length > 0;
+    const payNow = payOpen() || payPending();
+    // open = wat nu telt; folded = klaar of voor later (dicht, één regel)
     let order;
+    let folded = [];
     if (data.phase === "after") {
       set("after-card", afterHtml());
       if (data.hotel.review_url) set("intro-card", reviewHtml());
@@ -462,44 +544,51 @@ const API = window.CHECKIN_API || "";
       set("practical-card", practicalHtml("contact"));
       order = ["after-card"].concat(data.hotel.review_url ? ["intro-card"] : [], payOpen() ? ["todo-card"] : [], ["practical-card"]);
     } else if (!data.completed) {
+      // A. Nieuwe gast: welkom en stappen kort, het formulier meteen eronder; de rest dicht
       set("intro-card", introHtml());
       set("stay-card", stayHtml());
       set("practical-card", practicalHtml());
       order = ["intro-card", "details-card", "stay-card", "practical-card"];
+      folded = ["stay-card", "practical-card"];
     } else if (data.phase === "stay") {
+      // D. Tijdens het verblijf: deuren bovenaan, dan contact en praktisch (wifi, receptie); de rest dicht
       set("access-card", accessHtml());
       set("contact-row", contactButtons());
       set("todo-card", todoHtml());
       set("stay-card", stayHtml());
       set("practical-card", practicalHtml());
       if (homeWanted()) set("home-card", keepHtml(false));
-      order = ["access-card"].concat(homeWanted() ? ["home-card"] : [], ["contact-row"], payOpen() || payPending() ? ["todo-card"] : [], ["practical-card", "stay-card", "details-card"]);
-    } else {
+      order = ["access-card", "contact-row"].concat(payNow ? ["todo-card"] : [], ["practical-card", "stay-card"], homeWanted() ? ["home-card"] : [], ["details-card"]);
+      folded = ["stay-card", "home-card", "details-card"];
+    } else if (hasCode) {
+      // C. Pincode vrij, nog niet aangekomen: de pincode bovenaan, dan eventueel betalen en de pagina bewaren
       set("intro-card", introHtml());
       set("todo-card", todoHtml());
       set("access-card", accessHtml());
       set("stay-card", stayHtml());
       set("practical-card", practicalHtml());
-      order = ["intro-card", "todo-card", "access-card", "details-card", "stay-card", "practical-card"];
+      if (homeWanted()) set("home-card", keepHtml(true));
+      order = ["intro-card", "access-card"].concat(payNow ? ["todo-card"] : [], homeWanted() ? ["home-card"] : [], ["stay-card", "practical-card", "details-card"], payNow ? [] : ["todo-card"]);
+      folded = ["stay-card", "practical-card", "details-card"].concat(payNow ? [] : ["todo-card"]);
+    } else {
+      // B. Gegevens ingevuld, nog geen pincode: betalen (of "alles in orde") bovenaan, de rest dicht
+      set("intro-card", introHtml());
+      set("todo-card", todoHtml());
+      set("access-card", accessHtml());
+      set("stay-card", stayHtml());
+      set("practical-card", practicalHtml());
+      if (homeWanted()) set("home-card", keepHtml(true));
+      order = ["intro-card", "todo-card", "access-card"].concat(homeWanted() ? ["home-card"] : [], ["stay-card", "practical-card", "details-card"]);
+      folded = ["access-card", "home-card", "stay-card", "practical-card", "details-card"];
     }
     place(order);
     renderDetails();
+    CARD_IDS.forEach((id) => { if (id !== "contact-row" && id !== "message-card") unfoldable(id); });
+    // Inklapbaar: wat nu dicht staat, plus de kaarten met achtergrondinfo. Wat nu telt (formulier, betalen, deuren) niet.
+    const foldable = data.phase === "after" ? [] : folded.concat(["stay-card", "practical-card", "home-card"], data.completed ? ["details-card"] : []);
+    order.forEach((id) => { if (foldable.includes(id)) applyFold(id, folded.includes(id) && !(id === "details-card" && editing), foldSummary(id)); });
     wireDynamic();
     wireHome();
-    autoScroll(order);
-  }
-
-  // Eén keer bij het openen: meteen naar wat de gast nu moet doen of zoekt, verder in de flow (formulier ingevuld):
-  // eerst de betaling als die openstaat, anders de pincode. Niet bij een nieuwe gast (die begint bovenaan) en niet
-  // als de gast zelf al scrolde.
-  let scrolled = false;
-  function autoScroll(order) {
-    if (scrolled || !data || !data.completed || data.phase === "after" || location.hash) return;
-    scrolled = true;
-    const a = data.access || {};
-    const target = payOpen() && !payPending() ? "todo-card" : (a.codes || []).length && data.phase !== "stay" ? "access-card" : "";
-    if (!target || !order.includes(target) || window.scrollY > 40) return;
-    setTimeout(() => { const el = $(target); if (el && !el.hidden && window.scrollY <= 40) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 300);
   }
 
   function renderDetails() {
