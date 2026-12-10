@@ -91,6 +91,9 @@ class Reservation:
     booked_at: datetime | None = None  # "Gemaakt op" in Lighthouse
     contact_checked_at: datetime | None = None  # wanneer de contactgegevens in Lighthouse gelezen werden
     guest_id: str | None = None  # gastprofiel (tabel Guests), zie processes/guest_profiles.py
+    # Betaalt op factuur achteraf (kamer en toeristenbelasting), ingesteld bij het gastprofiel in de monitor: geen online
+    # betaling vragen, de pincode komt zonder betaling, en de gast leest "een factuur wordt achteraf opgestuurd".
+    invoice_later: bool = False
     # Pincodes van Salto, één per kamer (processes/grant_access.py): {"room", "pin", "user_id", "group_id",
     # "schedule_id"}. De ids bij Salto zijn nodig om op te ruimen na vertrek of bij annulering.
     access_codes: list[dict] = field(default_factory=list)
@@ -148,6 +151,7 @@ class GuestProfile:
     # Vinkje Verblijf per adres, zoals het hotel het zette in de monitor: "email:adres", "whatsapp:+32...", "sms:+32..."
     # -> True (wel gebruiken) of False (nooit). Niet gezet: de gewone regels (send_messages.recipients).
     contact_prefs: dict[str, bool] = field(default_factory=dict)
+    invoice_later: bool = False  # betaalt op factuur achteraf (bv. een firma): geldt voor al zijn reservaties
     known_emails: list[str] = field(default_factory=list)  # alle eigen adressen ooit gezien (om te herkennen)
     known_phones: list[str] = field(default_factory=list)  # alle nummers ooit gezien (om te herkennen)
     backup_email: str | None = None  # extra adres uit het check-in-formulier

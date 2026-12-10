@@ -176,6 +176,7 @@ def _to_entity(r: Reservation) -> dict:
         "stairs_help": "" if r.stairs_help is None else ("1" if r.stairs_help else "0"),
         "stairs_memo_at": r.stairs_memo_at.isoformat() if r.stairs_memo_at else "",
         "stairs_label_at": r.stairs_label_at.isoformat() if r.stairs_label_at else "",
+        "invoice_later": "1" if r.invoice_later else "",
         "updated_at": _now().isoformat(),
     }
 
@@ -252,6 +253,7 @@ def _from_entity(e: dict) -> Reservation:
         stairs_help=None if e.get("stairs_help") in (None, "") else e["stairs_help"] == "1",
         stairs_memo_at=datetime.fromisoformat(e["stairs_memo_at"]) if e.get("stairs_memo_at") else None,
         stairs_label_at=datetime.fromisoformat(e["stairs_label_at"]) if e.get("stairs_label_at") else None,
+        invoice_later=e.get("invoice_later") == "1",
         created_at=datetime.fromisoformat(e["created_at"]) if e.get("created_at") else None,
         updated_at=datetime.fromisoformat(e["updated_at"]) if e.get("updated_at") else None,
     )
@@ -282,6 +284,7 @@ STAIRS_MEMO_FIELDS = ("stairs_memo_at", "stairs_label_at", "internal_memo")
 SALTO_FIELDS = ("access_codes", "room_moves", "access_valid_from", "access_valid_until", "access_pin", "salto_user_id",
                 "salto_group_id", "salto_schedule_id", "access_rooms")
 PROFILE_FIELDS = ("guest_id", "stay_counted_at", "cancel_counted_at")
+INVOICE_FIELDS = ("invoice_later",)  # betaalt op factuur achteraf (gastprofiel, admin/service.py set_invoice_later)
 _KEYS = {"PartitionKey", "RowKey", "hotel_id", "reservation_id", "created_at", "updated_at"}
 T_TOKENS = "TokenIndex"  # token van de formulierlink -> hotel en reservatie (geen tabelscan per aanvraag)
 _MAX_TRIES = 5
@@ -320,6 +323,10 @@ def save_reservation(reservation: Reservation, fields: tuple[str, ...] | list[st
         else:
             new_token = True
         _keep_form(reservation, old)
+        if old and old.get("invoice_later") == "1" and fields is None:
+            # komt van het gastprofiel, niet uit Lighthouse: een volledige bewaring door de robot zet het niet uit
+            # (uitzetten gaat alleen met fields=INVOICE_FIELDS)
+            reservation.invoice_later = True
         entity = _to_entity(reservation)
         if old is not None and fields is not None:
             own = set(fields)

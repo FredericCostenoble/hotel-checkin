@@ -511,6 +511,9 @@ def admin_api(req: func.HttpRequest) -> func.HttpResponse:
             p = req.params
             return _json(200, {"ok": admin.set_contact_pref(hotel, a, p.get("channel", ""), p.get("address", ""),
                                                             p.get("on", "") == "1")})
+        if req.params.get("action") == "invoice":
+            # betaalt op factuur achteraf: ?action=invoice&a=<guest_id>&on=1 (aan) of on=0
+            return _json(200, admin.set_invoice_later(hotel, a, req.params.get("on", "") == "1"))
         if req.params.get("action") == "marketing":
             # marketing voor één adres: ?action=marketing&email=<adres>&on=1 (aan) of on=0 (uit)
             return _json(200, admin.set_marketing(hotel, req.params.get("email", ""), req.params.get("on", "") == "1"))

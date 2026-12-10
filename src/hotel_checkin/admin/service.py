@@ -226,6 +226,7 @@ def reservations(hotel_id: str, only: list | None = None, msgs_by_res: dict | No
         out.append({
             "id": r.reservation_id,
             "mock": mock,  # mock-reservatie van de testpagina: badge TEST, link naar de testpagina
+            "invoice_later": r.invoice_later,  # betaalt op factuur achteraf (gastprofiel)
             "booking_number": r.booking_number or "",
             "lighthouse_url": "" if mock else lighthouse + r.reservation_id,  # het id is de GUID van Lighthouse
             # Detailpagina van de reservatie (monitor): pincodes, betaling en de gast-app van deze gast
@@ -364,6 +365,7 @@ def guests(hotel_id: str, only: list | None = None, with_matches: bool = True) -
             # Wat de robot echt gebruikt (zelfde regels als send_messages.recipients) en waarvoor de gast toestemming gaf:
             # adressen uit het check-in-formulier (marketing volgt de keuze in het formulier), bevestigde gsm-nummers
             "prefs": g.contact_prefs,
+            "invoice_later": g.invoice_later,  # betaalt op factuur achteraf
             "form_emails": sorted({e.lower() for x in res_by_guest.get(g.guest_id, []) if x.checkin_completed_at
                                    for e in (x.guest.email, x.guest.backup_email) if e and is_own_email(e)}),
             "consent_phones": sorted({p for x in res_by_guest.get(g.guest_id, []) for p in (x.guest.phone_consent or [])}),
@@ -553,6 +555,28 @@ def set_contact_pref(hotel_id: str, guest_id: str, channel: str, address: str, o
     profiles.save_profile(g)
     send_messages._PREFS.pop((hotel_id, guest_id), None)
     return True
+
+
+def set_invoice_later(hotel_id: str, guest_id: str, on: bool) -> dict:
+    """Vinkje "Betaalt op factuur achteraf" bij een gast (tabblad Gasten), bv. een firma die kamer en toeristenbelasting
+    achteraf op factuur betaalt. Geldt voor al zijn reservaties (ook toekomstige: guest_profiles.link neemt het over):
+    geen betaalverzoek en geen betaalknop, de pincode zonder online betaling, en in de mails en de gast-app
+    "een factuur wordt achteraf opgestuurd"."""
+    from hotel_checkin.guests import profiles
+
+    g = profiles.get_profile(hotel_id, guest_id) if hotel_id in list_hotels() else None
+    if g is None:
+        return {"ok": False}
+    g.invoice_later = bool(on)
+    profiles.save_profile(g)
+    changed = 0
+    for rid in g.reservation_ids:
+        r = repo.get_reservation(hotel_id, rid)
+        if r is not None and r.invoice_later != g.invoice_later:
+            r.invoice_later = g.invoice_later
+            repo.save_reservation(r, fields=repo.INVOICE_FIELDS)
+            changed += 1
+    return {"ok": True, "reservations": changed}
 
 
 def set_marketing(hotel_id: str, email: str, on: bool) -> dict:

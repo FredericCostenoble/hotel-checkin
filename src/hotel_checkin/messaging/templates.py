@@ -145,7 +145,12 @@ def compose_blocks(texts: dict, message: str, content: dict | None, pay: str = "
     middle: list[dict] = []
     for mod in MODULES:
         if mod == "pay":  # eigen tekst van het bericht (module = "pay") gaat voor, anders de gedeelde
-            if pay and pay != "none":
+            if pay == "invoice":  # factuur achteraf: nooit de eigen betaaltekst van het bericht (die vraagt te betalen)
+                middle += shared.get("pay_invoice", [])
+            elif pay == "tax_only":  # alleen de toeristenbelasting: eigen tekst van het bericht, anders de gedeelde
+                middle += [b for b in blocks if b.get("module") == "pay"] or shared.get("pay_tax_only", []) \
+                    or shared.get("pay_open_amount", [])
+            elif pay and pay != "none":
                 middle += [b for b in blocks if b.get("module") == "pay"] or shared.get(f"pay_{pay}", [])
             continue
         if not content.get(mod, any(b.get("module") == mod for b in blocks)):

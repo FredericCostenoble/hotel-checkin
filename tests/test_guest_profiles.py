@@ -384,3 +384,17 @@ def test_three_times_kept_apart_makes_contact_shared():
     assert "+61730836162" not in profiles.shared_contacts("lucca")
     profiles.mark_different("lucca", "g5", "g6", "+61730836162")
     assert "+61730836162" in profiles.shared_contacts("lucca")
+
+
+def test_invoice_later_on_guest_applies_to_reservations():
+    """Vinkje "betaalt op factuur achteraf" bij de gast: geldt voor al zijn reservaties, ook voor nieuwe."""
+    from hotel_checkin.admin import service as admin
+    from hotel_checkin.processes import guest_profiles as gp
+
+    g = gp.link(_res("f1", "Jan", "Firma", email="jan@firma.be", days_ago=-10))
+    assert admin.set_invoice_later("lucca", g.guest_id, True)["ok"]
+    assert repo.get_reservation("lucca", "f1").invoice_later
+    gp.link(_res("f2", "Jan", "Firma", email="jan@firma.be", days_ago=-40))
+    assert repo.get_reservation("lucca", "f2").invoice_later
+    admin.set_invoice_later("lucca", g.guest_id, False)
+    assert not repo.get_reservation("lucca", "f1").invoice_later and not repo.get_reservation("lucca", "f2").invoice_later

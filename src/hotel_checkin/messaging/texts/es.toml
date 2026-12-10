@@ -322,6 +322,21 @@ type = "button"
 tekst = "Pagar la tasa turística ({toeristenbelasting})"
 link = "{betaal_link}"
 
+[[modules.pay_tax_only]]   # alleen de toeristenbelasting staat open (kamer betaald): online of ter plaatse
+type = "text"
+titel = "Tasa turística"
+alineas = ["Solo queda pendiente la tasa turística de {openstaand_bedrag}. Puede pagarla fácilmente en línea ahora, o simplemente en el hotel durante su estancia."]
+
+[[modules.pay_tax_only]]
+type = "button"
+tekst = "Pagar la tasa turística ({openstaand_bedrag})"
+link = "{betaal_link}"
+
+[[modules.pay_invoice]]   # gast betaalt op factuur achteraf (gastprofiel): geen betaalknop
+type = "text"
+titel = "Pago"
+alineas = ["No tiene que pagar nada ahora. Le enviaremos una factura después."]
+
 
 [incoming]
 # Automatisch antwoord als een gast een WhatsApp of sms terugstuurt naar het nummer van de automatische berichten

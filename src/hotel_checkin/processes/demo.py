@@ -35,7 +35,7 @@ from hotel_checkin.core.safety import direct_delivery, is_production
 from hotel_checkin.guests import repository as repo
 
 SOURCES = {"website": "Booking Engine (website)", "booking": "Booking.com", "expedia": "Expedia"}
-PAY_STATES = ("paid", "room_paid", "unpaid")
+PAY_STATES = ("paid", "room_paid", "unpaid", "invoice")  # invoice: betaalt op factuur achteraf (gastprofiel)
 
 # De automatische stappen, in volgorde. kind: message = bericht uit de workflow, other = eigen afhandeling.
 STEPS = (
@@ -173,7 +173,7 @@ def create(hotel_id: str, data: dict, user: str) -> dict:
     folio = [{"label": "Logies", "qty": nights, "amount": room_total},
              {"label": "Citytax", "qty": persons * nights, "amount": tax}]
     total = round(room_total + tax, 2)
-    open_amount = {"paid": 0.0, "room_paid": tax, "unpaid": total}[pay_state]
+    open_amount = {"paid": 0.0, "room_paid": tax, "unpaid": total, "invoice": total}[pay_state]
     rid = repo.MOCK_PREFIX + _secrets.token_hex(6)
     r = Reservation(
         hotel_id=hotel_id, reservation_id=rid,
@@ -188,7 +188,7 @@ def create(hotel_id: str, data: dict, user: str) -> dict:
         room_type=str(data.get("room_type") or "Double room"),
         rate_plan="NRF" if data.get("nfr") else "STANDARD RATE", non_refundable=bool(data.get("nfr")),
         booking_number=f"DEMO-{_secrets.randbelow(900000) + 100000}", pms_status="Bevestigd",
-        guest_count=persons, booked_at=datetime.now(UTC),
+        guest_count=persons, booked_at=datetime.now(UTC), invoice_later=pay_state == "invoice",
     )
     repo.save_reservation(r)
     now = datetime.now(clock.tz(hotel_id))
@@ -321,7 +321,7 @@ def view(hotel_id: str, r: Reservation | None) -> dict:
         "first_name": r.guest.first_name, "last_name": r.guest.last_name, "email": r.guest.email or "",
         "phone": r.guest.phone or "", "language": lang, "arrival": r.arrival.isoformat(),
         "departure": r.departure.isoformat(), "rooms": r.rooms, "room_type": r.room_type, "persons": r.guest_count,
-        "paid": r.paid, "room_paid": workflow.room_paid(r),
+        "paid": r.paid, "room_paid": workflow.room_paid(r), "invoice_later": r.invoice_later,
         "open_amount": money(r.open_amount or 0.0), "total": money(r.folio_total or 0.0),
         "form_completed": r.checkin_completed_at.isoformat() if r.checkin_completed_at else "",
         "phone_consent": bool(r.guest.phone_consent),
@@ -458,6 +458,8 @@ def _message(name: str):
 def _pay_request(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> tuple[str, list[str]]:
     from hotel_checkin.processes.send_messages import money
 
+    if r.invoice_later:
+        return "skipped", [_ev("skipped_invoice")]
     if r.paid is True or (r.open_amount or 0) <= 0.004:
         return "skipped", [_ev("skipped_nothing_open")]
     r.pay_link = pay_url(r)
@@ -506,7 +508,9 @@ def _departure(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> tu
     events = [_ev("departure_co", until=co.get("tot", "11:00"), room_until=co.get("kamer_tot") or co.get("tot", "11:00"),
                   door_until=co.get("voordeur_tot", "23:59")),
               _ev("departure_cleanup")]
-    if (r.open_amount or 0) > 0.004 and r.paid is not True:
+    if r.invoice_later:
+        events.append(_ev("departure_invoice"))
+    elif (r.open_amount or 0) > 0.004 and r.paid is not True:
         events.append(_ev("departure_open", amount=money(r.open_amount)))
     return "done", events
 

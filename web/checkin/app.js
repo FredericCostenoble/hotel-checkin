@@ -105,7 +105,8 @@ const API = window.CHECKIN_API || "";
     const at = Number(stored(PAY_KEY) || 0);
     return at && Date.now() - at < PAY_PENDING_MS && data.pay && !data.pay.paid;
   }
-  function payOpen() { return data.pay && !data.pay.paid && data.pay.open > 0.004; }
+  function payOpen() { return data.pay && !data.pay.paid && data.pay.kind !== "invoice" && data.pay.open > 0.004; }
+  const invoiceLater = () => !!(data.pay && data.pay.kind === "invoice");  // factuur achteraf: niets online betalen
 
   // ------------------------------------------------------------ kaarten
   function guestHtml() {
@@ -129,7 +130,8 @@ const API = window.CHECKIN_API || "";
     const pay = data.pay;
     const steps = [];
     steps.push([t("step_checkin"), data.completed ? "done" : "now", data.completed ? t("st_done") : t("st_todo"), "details-card"]);
-    if (pay && pay.paid) steps.push([t("step_pay"), "done", t("st_done"), "todo-card"]);
+    if (invoiceLater()) steps.push([t("step_pay"), "done", t("st_invoice"), "todo-card"]);
+    else if (pay && pay.paid) steps.push([t("step_pay"), "done", t("st_done"), "todo-card"]);
     else if (payOpen()) steps.push([t("step_pay"), data.completed ? "now" : "", data.completed ? t("st_todo") : t("st_later"), "todo-card"]);
     else steps.push([t("step_pay"), "", t("st_later"), "todo-card"]);
     const codes = (a.codes || []).length;
@@ -168,6 +170,7 @@ const API = window.CHECKIN_API || "";
   function payItemHtml() {
     const p = data.pay;
     if (!p) return "";
+    if (invoiceLater()) return `<div class="todo"><div class="todo-h"><span>${esc(t("pay_invoice"))}</span>${badge("b-ok", I.check(), t("st_invoice"))}</div><div class="muted">${esc(t("pay_invoice_text"))}</div></div>`;
     if (p.paid) {
       if (!stored(PAY_KEY)) return "";
       return `<div class="todo"><div class="todo-h"><span>${esc(t("pay_paid"))}</span>${badge("b-ok", I.check(), t("pay_paid"))}</div><div class="muted">${esc(t("pay_paid_text"))}</div></div>`;
@@ -176,6 +179,8 @@ const API = window.CHECKIN_API || "";
     const label = p.kind === "city_tax" ? t("pay_city_tax") : t("pay_balance");
     let body = "";
     if (p.tax) body += `<div class="muted">${esc(t("pay_tax_line", p.tax.persons, p.tax.nights, p.tax.rate))}</div>`;
+    // Alleen de toeristenbelasting: geen voorwaarde voor de pincode, mag ook ter plaatse
+    if (p.kind === "city_tax") body += `<div class="muted">${esc(t("pay_tax_optional"))}</div>`;
     if (data.access && !data.access.room_paid) body += `<div class="muted">${esc(t("pay_room_first"))}</div>`;
     if (payPending()) {
       body += note(I.clock(), esc(t("pay_pending")));
@@ -481,6 +486,20 @@ const API = window.CHECKIN_API || "";
     renderDetails();
     wireDynamic();
     wireHome();
+    autoScroll(order);
+  }
+
+  // Eén keer bij het openen: meteen naar wat de gast nu moet doen of zoekt, verder in de flow (formulier ingevuld):
+  // eerst de betaling als die openstaat, anders de pincode. Niet bij een nieuwe gast (die begint bovenaan) en niet
+  // als de gast zelf al scrolde.
+  let scrolled = false;
+  function autoScroll(order) {
+    if (scrolled || !data || !data.completed || data.phase === "after" || location.hash) return;
+    scrolled = true;
+    const a = data.access || {};
+    const target = payOpen() && !payPending() ? "todo-card" : (a.codes || []).length && data.phase !== "stay" ? "access-card" : "";
+    if (!target || !order.includes(target) || window.scrollY > 40) return;
+    setTimeout(() => { const el = $(target); if (el && !el.hidden && window.scrollY <= 40) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 300);
   }
 
   function renderDetails() {

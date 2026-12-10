@@ -213,6 +213,8 @@ Object.assign(T.nl, {
   rx_lang: { nl: "Nederlands", fr: "Frans", en: "Engels", de: "Duits" }, dlg_delete: "Verwijderen", dlg_reset: "Terugzetten", dlg_leave: "Niet bewaren en verder",
   nav_lists: "Lijsten", nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
   tst_bar: "Testomgeving: berichten gaan alleen naar de testadressen", env_name_prd: "Productie", env_name_tst: "Testomgeving",
+  r_invoice: "Factuur achteraf", r_invoice_tip: "Betaalt op factuur achteraf (instelling bij de gast): geen online betaling, pincode zonder betaling",
+  gp_pay: "Betaling", gp_invoice: "Betaalt op factuur achteraf (kamer en toeristenbelasting)", gp_invoice_help: "Bv. een firma die achteraf op factuur betaalt. Voor al de reservaties van deze gast: geen betaalverzoek en geen betaalknop, de pincode komt zonder online betaling, en de gast leest dat er achteraf een factuur volgt.",
   nav_demo: "Testpagina", r_mock_tip: "Mock-reservatie van de testpagina (niet in Lighthouse): klik voor de tijdlijn", d_mock: "Testpagina (tijdlijn)", d_mock_del: "Testreservatie verwijderen",
   d_mock_del_confirm: n => `Testreservatie #${n} verwijderen, met haar berichtenlog en tijdlijn? Echte reservaties blijven ongemoeid.`,
   c_stay: "Verblijf", c_res: "Reservatie", c_room_rate: "Kamer en tarief", c_channel: "Kanaal",
@@ -310,6 +312,8 @@ Object.assign(T.en, {
   rx_lang: { nl: "Dutch", fr: "French", en: "English", de: "German" }, dlg_delete: "Delete", dlg_reset: "Reset", dlg_leave: "Leave without saving",
   nav_lists: "Lists", nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
   tst_bar: "Test environment: messages only go to the test addresses", env_name_prd: "Production", env_name_tst: "Test environment",
+  r_invoice: "Invoice afterwards", r_invoice_tip: "Pays by invoice afterwards (guest setting): no online payment, PIN code without payment",
+  gp_pay: "Payment", gp_invoice: "Pays by invoice afterwards (room and city tax)", gp_invoice_help: "E.g. a company that pays by invoice afterwards. For all reservations of this guest: no payment request and no pay button, the PIN code comes without online payment, and the guest reads that an invoice follows afterwards.",
   nav_demo: "Test page", r_mock_tip: "Mock reservation from the test page (not in Lighthouse): click for the timeline", d_mock: "Test page (timeline)", d_mock_del: "Delete test reservation",
   d_mock_del_confirm: n => `Delete test reservation #${n}, with its message log and timeline? Real reservations are not affected.`,
   c_stay: "Stay", c_res: "Reservation", c_room_rate: "Room and rate", c_channel: "Channel",
@@ -1642,6 +1646,9 @@ function renderProfile() {
       <div class="stat"><span class="n">${esc(num1(g.avg_persons))}</span><span class="l">${esc(t("gp_pers"))}</span></div></div>
     <dl class="kv"><dt>${esc(t("gp_first"))}</dt><dd>${esc(dmonth(g.first_stay))}</dd><dt>${esc(t("gp_last"))}</dt><dd>${esc(dlong(g.last_stay))}${inHouse ? " " + esc(t("gp_nowsuffix")) : ""}</dd>
       <dt>${esc(t("gp_chan"))}</dt><dd>${esc(g.preferred_channel)}</dd><dt>${esc(t("gp_rooms"))}</dt><dd>${esc(g.rooms.join(", "))}</dd></dl>
+    <div class="lbl" style="margin-top:6px">${esc(t("gp_pay"))}</div>
+    <label class="row small" style="gap:6px;font-weight:600"><input type="checkbox" id="gp-invoice" ${g.invoice_later ? "checked" : ""}>${esc(t("gp_invoice"))}</label>
+    <div class="help">${esc(t("gp_invoice_help"))}</div>
     <div class="lbl" style="margin-top:6px">${esc(t("gp_contact"))}</div><div class="help">${esc(t("gp_help"))}</div>${contacts}
     <div class="lbl" style="margin-top:6px">${esc(t("gp_res"))}</div>${resLines}
     ${g.reservations.length ? `<a class="btn3" href="#" data-open-res="${esc(g.id)}" style="padding:0">${esc(t("gp_all", g.reservations.length))}</a>` : ""}</div></section>`;
@@ -1654,6 +1661,13 @@ function renderProfile() {
     if (d.guest) { gSel = d.guest; renderGuests(); }  // meteen de gast waar ze nu bij hoort
   });
   if ($("#gp-back")) $("#gp-back").onclick = e => { e.preventDefault(); $("#tab-guests").classList.remove("gdet"); window.scrollTo(0, 0); };
+  if ($("#gp-invoice")) $("#gp-invoice").onchange = async e => {
+    const b = e.target;
+    const r = await get(`/api/monitor/${encodeURIComponent($("#hotel").value)}/guests?action=invoice&a=${encodeURIComponent(g.id)}&on=${b.checked ? 1 : 0}`, { method: "POST" });
+    if (!r.ok) { b.checked = !b.checked; return; }
+    g.invoice_later = b.checked;
+    await refreshNow();  // de reservaties van deze gast tonen het meteen
+  };
   el.querySelectorAll("input[data-mkt]").forEach(b => b.onchange = async () => {
     const r = await get(`/api/monitor/${encodeURIComponent($("#hotel").value)}/guests?action=marketing&email=${encodeURIComponent(b.dataset.mkt)}&on=${b.checked ? 1 : 0}`, { method: "POST" });
     if (!r.ok) { b.checked = !b.checked; if (r.error) await ask(r.error, { ok: "OK" }); return; }
@@ -1753,6 +1767,7 @@ function resTags(r) {
   if (r.status === "cancelled") tg.push(`<span class="tag t-off">${esc(t("r_cancelled"))}</span>`);
   else tg.push(r.checkin_completed_at ? `<span class="tag t-on" title="${esc(stamp(r.checkin_completed_at))}">${esc(t("r_form"))}</span>` : `<span class="tag t-off">${esc(t("r_noform"))}</span>`);
   if (r.stairs) tg.push(`<span class="tag t-st" title="${esc(t("stairs_tip"))}">${esc(t("r_stairs"))}</span>`);
+  if (r.invoice_later) tg.push(`<span class="tag t-st" title="${esc(t("r_invoice_tip"))}">${esc(t("r_invoice"))}</span>`);
   if (r.messages_pick) tg.push(`<span class="tag ${r.messages_pick === "on" ? "t-on" : "t-off"}">${esc(t(r.messages_pick === "on" ? "r_msgs_on" : "r_msgs_off"))}</span>`);
   return tg.join(" ");
 }

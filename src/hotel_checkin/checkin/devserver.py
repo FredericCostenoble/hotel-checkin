@@ -178,6 +178,8 @@ class Handler(BaseHTTPRequestHandler):
             q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
             if q.get("action") == "merge":
                 self._json(200, {"ok": admin.merge_guests(parts[2], q.get("a", ""), q.get("b", ""))})
+            elif q.get("action") == "invoice":
+                self._json(200, admin.set_invoice_later(parts[2], q.get("a", ""), q.get("on", "") == "1"))
             else:
                 self._json(200, {"ok": admin.mark_guests_different(parts[2], q.get("a", ""), q.get("b", ""))})
         elif method == "GET" and len(parts) == 4 and parts[3] == "runs":

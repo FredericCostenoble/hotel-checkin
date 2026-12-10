@@ -160,7 +160,10 @@ def phase(hotel_id: str, r, now: datetime) -> str:
 def pay_info(r) -> dict | None:
     """Openstaand bedrag volgens Lighthouse (folio), met de betaallink als die er is (processes/pay_requests.py).
     None = nog niet gekend (folio nog niet gelezen). kind: city_tax (kamer betaald, alleen de toeristenbelasting
-    staat open) of balance; paid: niets meer open."""
+    staat open) of balance; paid: niets meer open. Gast die op factuur achteraf betaalt (gastprofiel): kind invoice,
+    geen bedrag en geen betaalknop ("een factuur wordt achteraf opgestuurd")."""
+    if getattr(r, "invoice_later", False):
+        return {"open": 0.0, "amount": "", "paid": False, "url": None, "kind": "invoice", "tax": None}
     if r.open_amount is None:
         return None
     from hotel_checkin.core import workflow

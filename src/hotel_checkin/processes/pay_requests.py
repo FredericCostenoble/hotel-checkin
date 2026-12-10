@@ -54,8 +54,8 @@ def pay_step_soon(hotel_id: str, r: Reservation, today: date, cfg: dict) -> str 
 def candidate(r: Reservation, today: date, cfg: dict, unknown_open: bool = False) -> str | None:
     """Moet er nu een betaalverzoek gemaakt worden? Geeft het bericht terug waarvoor, anders None.
     unknown_open: ook als het saldo nog niet gelezen is (de taak leest het dan eerst)."""
-    if r.status == ReservationStatus.CANCELLED or r.pay_requested_at:
-        return None
+    if r.status == ReservationStatus.CANCELLED or r.pay_requested_at or r.invoice_later:
+        return None  # factuur achteraf: geen online betaling
     if r.pay_link:
         return None  # link bestaat al (bv. met de hand gemaakt)
     if r.open_amount is None and not unknown_open:

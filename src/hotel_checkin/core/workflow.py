@@ -82,8 +82,9 @@ CITY_TAX_LABELS = ("citytax", "city tax", "toeristenbelasting", "taxe de séjour
 
 def room_paid(r: Reservation) -> bool:
     """Is de kamer betaald? De toeristenbelasting mag nog openstaan. Onbekend (folio nog niet gelezen) = nee.
-    Regel: geen pincode bij Salto en geen code-mail zolang de kamer niet betaald is."""
-    if r.paid is True:
+    Regel: geen pincode bij Salto en geen code-mail zolang de kamer niet betaald is. Een gast die op factuur achteraf
+    betaalt (invoice_later), telt als betaald: hij betaalt niet online."""
+    if r.paid is True or getattr(r, "invoice_later", False):
         return True
     if r.open_amount is None:
         return False

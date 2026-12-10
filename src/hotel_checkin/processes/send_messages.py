@@ -210,7 +210,7 @@ def waiting_for_pay_link(hotel_id: str, step: workflow.Step, r: Reservation, cfg
     """Moet deze mail met betaalknop nog even wachten op de betaallink? Ja als er iets openstaat, er nog geen
     link is, en de robot het betaalverzoek gaat maken of net maakte (processes/pay_requests.py). Na 2 uur
     zonder link gaat de mail toch (zonder werkende knop), zodat de gast niet zonder code-mail blijft."""
-    if step.pay == "none" or has_pay_link(r) or (r.open_amount is not None and r.open_amount <= 0.004):
+    if step.pay == "none" or r.invoice_later or has_pay_link(r) or (r.open_amount is not None and r.open_amount <= 0.004):
         return False
     from hotel_checkin.processes import pay_requests
 
@@ -357,8 +357,12 @@ def status_url(hotel_id: str, reservation_id: str, message_id: str) -> str | Non
 def _rendered(hotel_id: str, step: workflow.Step, r: Reservation, cfg: dict, extra: dict | None = None):
     test = test_mode(hotel_id)
     # Betaalknop alleen als er nog iets openstaat (volledig betaald, bv. niet annuleerbaar via de website: geen knop)
-    open_now = r.paid is not True and (r.open_amount is None or r.open_amount > 0.004)
+    open_now = r.paid is not True and (r.open_amount is None or r.open_amount > 0.004) and not r.invoice_later
     pay = step.pay if open_now and (has_pay_link(r) or test) else "none"
+    if pay == "open_amount" and workflow.room_paid(r) and r.open_amount is not None:
+        pay = "tax_only"  # alleen de toeristenbelasting: online op voorhand of ter plaatse (geen voorwaarde voor de code)
+    if r.invoice_later and step.pay != "none":
+        pay = "invoice"  # factuur achteraf: geen betaalknop, wel zeggen dat de factuur volgt
     data = {**message_data(hotel_id, r), **pay_data(hotel_id, r, cfg), **(extra or {})}
     if r.pay_link:
         data["betaal_link"] = r.pay_link

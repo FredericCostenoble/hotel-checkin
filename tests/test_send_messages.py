@@ -386,3 +386,43 @@ def test_message_modes_and_per_reservation_choice(monkeypatch):
     assert sm.for_reservation("lucca", r1) and not sm.for_reservation("lucca", r2)
     monkeypatch.setenv("LUCCA_SCHAKELAARS_BERICHTEN", "true")  # oude waarde
     assert sm.mode("lucca") == "aan"
+
+
+def _tax_only(r):
+    r.paid, r.open_amount = False, 16.8
+    r.folio = [{"label": "Logies", "qty": 2, "amount": 240.0}, {"label": "Citytax", "qty": 4, "amount": 16.8}]
+    r.folio_total, r.pay_link = 256.8, "https://pay.example/x"
+    return repo.save_reservation(r)
+
+
+def test_code_mail_tax_only_can_be_paid_on_site(setup):
+    """Alleen de toeristenbelasting open: geen voorwaarde voor de code; de mail zegt dat het ook ter plaatse kan."""
+    r = _tax_only(_res("tax1", arrival_in=2, paid=None))
+    assert workflow.room_paid(r)
+    step = next(s for s in workflow.steps("lucca", "website") if s.step == "access_code")
+    msg, _ = send_messages._rendered("lucca", step, r, workflow.config("lucca"))
+    assert "ter plaatse" in msg.html and "https://pay.example/x" in msg.html
+
+
+def test_invoice_later_no_payment_and_code_without_payment(setup):
+    """Gast die op factuur achteraf betaalt: telt als betaald voor de code, geen betaalverzoek, geen betaalknop, wel
+    "een factuur wordt achteraf opgestuurd"; een volledige bewaring door de robot zet het niet uit."""
+    from hotel_checkin.checkin import service
+    from hotel_checkin.processes import pay_requests
+
+    r = _res("inv1", arrival_in=2, paid=False)
+    r.open_amount, r.pay_link, r.invoice_later = 256.8, None, True
+    r = repo.save_reservation(r)
+    assert workflow.room_paid(r)
+    assert pay_requests.candidate(r, clock.today("lucca"), workflow.config("lucca"), unknown_open=True) is None
+    step = next(s for s in workflow.steps("lucca", "website") if s.step == "access_code")
+    msg, _ = send_messages._rendered("lucca", step, r, workflow.config("lucca"))
+    assert "factuur wordt achteraf opgestuurd" in msg.html and "Nu betalen" not in msg.html
+    assert service.pay_info(r)["kind"] == "invoice"
+    # de robot bewaart de reservatie opnieuw uit Lighthouse (zonder het vinkje): blijft aan
+    fresh = Reservation("lucca", "inv1", Guest("Jan", "Voorbeeld", email="jan@example.com"), r.arrival, r.departure)
+    repo.save_reservation(fresh)
+    assert repo.get_reservation("lucca", "inv1").invoice_later
+    r.invoice_later = False
+    repo.save_reservation(r, fields=repo.INVOICE_FIELDS)
+    assert not repo.get_reservation("lucca", "inv1").invoice_later

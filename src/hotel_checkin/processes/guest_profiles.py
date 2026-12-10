@@ -393,6 +393,9 @@ def link(r: Reservation, all_profiles: list[GuestProfile] | None = None) -> Gues
     if r.guest_id != g.guest_id:
         r.guest_id = g.guest_id
         guests.save_reservation(r, fields=("guest_id",))
+    if g.invoice_later and not r.invoice_later:  # gast die op factuur achteraf betaalt: ook deze reservatie
+        r.invoice_later = True
+        guests.save_reservation(r, fields=guests.INVOICE_FIELDS)
     if count_cancellation(r):
         g = profiles.get_profile(r.hotel_id, g.guest_id) or g
     if all_profiles is not None:
@@ -517,6 +520,7 @@ def merge(hotel_id: str, keep_id: str, other_id: str, keep: GuestProfile | None 
                         or (other.from_checkin_form and not keep.from_checkin_form)):
         keep.email, keep.email_own = other.email, other.email_own
     keep.message_channels = keep.message_channels or other.message_channels
+    keep.invoice_later = keep.invoice_later or other.invoice_later
     keep.backup_email = keep.backup_email or other.backup_email
     keep.backup_phone = keep.backup_phone or other.backup_phone
     keep.muted_channels = sorted(set(keep.muted_channels) | set(other.muted_channels))

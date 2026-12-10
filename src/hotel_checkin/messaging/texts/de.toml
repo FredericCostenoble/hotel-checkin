@@ -322,6 +322,21 @@ type = "button"
 tekst = "Kurtaxe bezahlen ({toeristenbelasting})"
 link = "{betaal_link}"
 
+[[modules.pay_tax_only]]   # alleen de toeristenbelasting staat open (kamer betaald): online of ter plaatse
+type = "text"
+titel = "Kurtaxe"
+alineas = ["Nur die Kurtaxe von {openstaand_bedrag} ist noch offen. Sie können sie jetzt schon bequem online bezahlen oder einfach vor Ort während Ihres Aufenthalts."]
+
+[[modules.pay_tax_only]]
+type = "button"
+tekst = "Kurtaxe bezahlen ({openstaand_bedrag})"
+link = "{betaal_link}"
+
+[[modules.pay_invoice]]   # gast betaalt op factuur achteraf (gastprofiel): geen betaalknop
+type = "text"
+titel = "Zahlung"
+alineas = ["Sie müssen jetzt nichts bezahlen. Eine Rechnung wird Ihnen im Nachhinein zugeschickt."]
+
 
 [incoming]
 # Automatisch antwoord als een gast een WhatsApp of sms terugstuurt naar het nummer van de automatische berichten

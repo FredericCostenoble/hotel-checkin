@@ -16,7 +16,7 @@ const DT = {
     list_h: "Testreservaties", new: "Nieuwe testreservatie", channel: "Kanaal", first: "Voornaam", last: "Naam *", email: "E-mailadres", email_ph: "naam@voorbeeld.be",
     phone: "Gsm (WhatsApp)", glang: "Taal van de gast", arr: "Aankomst", dep: "Vertrek", room: "Kamer", rtype: "Kamertype",
     persons: "Personen", price: "Prijs per nacht (€)", pay: "Betaling", pay_room: "Kamer betaald, toeristenbelasting open",
-    pay_none: "Nog niets betaald", pay_all: "Alles betaald", nfr: "Niet annuleerbaar (NRF)", consent_hint: "Zoals in het echt: WhatsApp en sms pas nadat de gast zijn gsm-nummer in het check-in-formulier invulde (toestemming). Tot dan alleen mail.", create: "Testreservatie maken",
+    pay_none: "Nog niets betaald", pay_all: "Alles betaald", pay_inv: "Factuur achteraf (zoals een firma)", nfr: "Niet annuleerbaar (NRF)", consent_hint: "Zoals in het echt: WhatsApp en sms pas nadat de gast zijn gsm-nummer in het check-in-formulier invulde (toestemming). Tot dan alleen mail.", create: "Testreservatie maken",
     busy: "Bezig", none: "Nog geen testreservaties. Maak er hierboven een.", sure: "Klik nogmaals om te bevestigen",
     col_guest: "Gast", col_stay: "Verblijf", col_next: "Volgende stap", col_made: "Aangemaakt",
     open_btn: "Openen", back: "Alle testreservaties", not_found_list: "Deze testreservatie bestaat niet meer.",
@@ -34,7 +34,7 @@ const DT = {
     clock: "Gesimuleerde tijd", all_done: "Alle stappen uitgevoerd", auto: "Vernieuwt vanzelf elke 30 seconden",
     app_h: "Gast-app (check-in-formulier)", form_done: d => `Ingevuld op ${d}`, form_not: "Nog niet ingevuld. De gast kan dit op elk moment doen via de link in de mail of hier.",
     app_open: "Open de gast-app", app_hint: "Volgt de gesimuleerde tijd: na de code-mail toont de app de pincode (als het formulier ingevuld is).", refresh: "Vernieuwen",
-    pay_h: "Betaling", total: t => `Totaal ${t}.`, paid_all: "Alles betaald.", open: a => `Nog open: <b>${a}</b>`, tax: "(toeristenbelasting)", room_unpaid: "(kamer niet betaald)",
+    pay_h: "Betaling", invoice: "Betaalt op factuur achteraf: geen online betaling, de pincode komt zonder betaling. De gast leest dat er achteraf een factuur volgt. In het echt zet je dit bij de gast (tabblad Gasten).", total: t => `Totaal ${t}.`, paid_all: "Alles betaald.", open: a => `Nog open: <b>${a}</b>`, tax: "(toeristenbelasting)", room_unpaid: "(kamer niet betaald)",
     pay_sim: "Betaling simuleren", pay_hint: "Of de gast betaalt via de betaalknop in de mail of de gast-app (demo-betaalpagina).",
     pin_h: "Pincode (DEMO)", pin_hint: "Voorbeeldcode; Salto volgt volgende week.", mgmt: "Beheer", restart: "Opnieuw beginnen", del: "Verwijderen",
     made_by: u => `Gemaakt door ${u}. Staat ook in de reservatielijst van de monitor (badge TEST).`,
@@ -46,7 +46,7 @@ const DT = {
     list_h: "Test reservations", new: "New test reservation", channel: "Channel", first: "First name", last: "Last name *", email: "Email address", email_ph: "name@example.com",
     phone: "Mobile (WhatsApp)", glang: "Guest language", arr: "Arrival", dep: "Departure", room: "Room", rtype: "Room type",
     persons: "Persons", price: "Price per night (€)", pay: "Payment", pay_room: "Room paid, city tax open",
-    pay_none: "Nothing paid yet", pay_all: "Fully paid", nfr: "Non-refundable (NRF)", consent_hint: "As for real: WhatsApp and SMS only after the guest entered their mobile number in the check-in form (consent). Until then, mail only.", create: "Create test reservation",
+    pay_none: "Nothing paid yet", pay_all: "Fully paid", pay_inv: "Invoice afterwards (like a company)", nfr: "Non-refundable (NRF)", consent_hint: "As for real: WhatsApp and SMS only after the guest entered their mobile number in the check-in form (consent). Until then, mail only.", create: "Create test reservation",
     busy: "Working", none: "No test reservations yet. Create one above.", sure: "Click again to confirm",
     col_guest: "Guest", col_stay: "Stay", col_next: "Next step", col_made: "Created",
     open_btn: "Open", back: "All test reservations", not_found_list: "This test reservation no longer exists.",
@@ -64,7 +64,7 @@ const DT = {
     clock: "Simulated time", all_done: "All steps done", auto: "Refreshes by itself every 30 seconds",
     app_h: "Guest app (check-in form)", form_done: d => `Filled in on ${d}`, form_not: "Not filled in yet. The guest can do this at any time via the link in the mail or here.",
     app_open: "Open the guest app", app_hint: "Follows the simulated time: after the code mail the app shows the PIN code (if the form is filled in).", refresh: "Refresh",
-    pay_h: "Payment", total: t => `Total ${t}.`, paid_all: "Fully paid.", open: a => `Still open: <b>${a}</b>`, tax: "(city tax)", room_unpaid: "(room not paid)",
+    pay_h: "Payment", invoice: "Pays by invoice afterwards: no online payment, the PIN code comes without payment. The guest reads that an invoice follows afterwards. For real you set this on the guest (Guests tab).", total: t => `Total ${t}.`, paid_all: "Fully paid.", open: a => `Still open: <b>${a}</b>`, tax: "(city tax)", room_unpaid: "(room not paid)",
     pay_sim: "Simulate payment", pay_hint: "Or the guest pays with the pay button in the mail or the guest app (demo payment page).",
     pin_h: "PIN code (DEMO)", pin_hint: "Example code; Salto follows next week.", mgmt: "Manage", restart: "Start over", del: "Delete",
     made_by: u => `Created by ${u}. Also in the monitor's reservation list (badge TEST).`,
@@ -120,6 +120,8 @@ const EV = {
     skipped_off: () => "Overgeslagen: staat uit in de workflow voor deze flow en dit tarief",
     skipped_cond: p => "Overgeslagen: " + condList(p.conds, "fail").join("; "),
     skipped_nothing_open: () => "Overgeslagen: er staat niets meer open",
+    skipped_invoice: () => "Overgeslagen: de gast betaalt op factuur achteraf (geen online betaling)",
+    departure_invoice: () => "Geen betaalknop in de bedankmail: de factuur volgt achteraf",
     nothing_sent: () => "Niets verstuurd: geen e-mailadres of gsm-nummer met toestemming voor dit kanaal",
     no_phone_consent: () => "Geen WhatsApp of sms: geen gsm-nummer met toestemming (die komt uit het check-in-formulier)",
     pay_ready: p => `Betaallink klaar voor ${p.amount} (${p.what === "tax" ? "toeristenbelasting" : "kamer en toeristenbelasting"}). Geen bericht aan de gast bij deze stap (ook niet in het echt): de betaalknop staat in de code-mail (stap 7), in de gast-app en eventueel in de bedankmail. Mock: demo-betaalpagina in plaats van het betaalverzoek in Lighthouse`,
@@ -148,6 +150,8 @@ const EV = {
     skipped_off: () => "Skipped: turned off in the workflow for this flow and rate",
     skipped_cond: p => "Skipped: " + condList(p.conds, "fail").join("; "),
     skipped_nothing_open: () => "Skipped: nothing is open anymore",
+    skipped_invoice: () => "Skipped: the guest pays by invoice afterwards (no online payment)",
+    departure_invoice: () => "No pay button in the thank-you mail: the invoice follows afterwards",
     nothing_sent: () => "Nothing sent: no email address or mobile number with consent for this channel",
     no_phone_consent: () => "No WhatsApp or SMS: no mobile number with consent (that comes from the check-in form)",
     pay_ready: p => `Pay link ready for ${p.amount} (${p.what === "tax" ? "city tax" : "room and city tax"}). No message to the guest at this step (not for real either): the pay button is in the code mail (step 7), in the guest app and possibly in the thank-you mail. Mock: demo payment page instead of the payment request in Lighthouse`,
@@ -406,8 +410,8 @@ function card(v) {
           <div class="small muted" style="margin-top:6px">${esc(tt("app_hint"))}</div>
           <button class="btn3 small" data-refresh="1" style="padding:0;margin-top:6px">${esc(tt("refresh"))}</button></div>
         <div class="box"><h3>${esc(tt("pay_h"))}</h3>
-          <div class="small">${esc(tt("total", v.total))} ${v.paid ? esc(tt("paid_all")) : `${tt("open", esc(v.open_amount))} ${esc(tt(v.room_paid ? "tax" : "room_unpaid"))}`}</div>
-          ${v.paid ? "" : `<button class="btn2" style="margin-top:8px" data-pay="${esc(v.id)}" ${dis}>${esc(tt("pay_sim"))}</button>
+          ${v.invoice_later ? `<div class="small">${esc(tt("total", v.total))} ${esc(tt("invoice"))}</div>` : `<div class="small">${esc(tt("total", v.total))} ${v.paid ? esc(tt("paid_all")) : `${tt("open", esc(v.open_amount))} ${esc(tt(v.room_paid ? "tax" : "room_unpaid"))}`}</div>`}
+          ${v.paid || v.invoice_later ? "" : `<button class="btn2" style="margin-top:8px" data-pay="${esc(v.id)}" ${dis}>${esc(tt("pay_sim"))}</button>
           <div class="small muted" style="margin-top:6px">${esc(tt("pay_hint"))}</div>`}
           ${guest ? `<div style="margin-top:8px">${guest}</div>` : ""}</div>
         ${v.pins.length ? `<div class="box"><h3>${esc(tt("pin_h"))}</h3><div class="pinbig">${v.pins.map(esc).join(" · ")}</div><div class="small muted">${esc(tt("pin_hint"))}</div></div>` : ""}

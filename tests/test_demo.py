@@ -206,3 +206,13 @@ def test_api_errors_have_codes(mails):
     rid = _new()["id"]
     status, data = demo.api("lucca", "POST", "step", {"id": rid, "step": "access_code"}, "t")
     assert status == 400 and data["code"] == "next_first" and data["p"]["step"] == "confirmation"
+
+
+def test_invoice_later_needs_no_payment(mails):
+    rid = _new(pay_state="invoice")["id"]
+    for step in ("confirmation", "reminder", "pay_request", "salto_pin"):
+        v = demo.run_step("lucca", rid, step, "t")
+    assert v["steps"][3]["state"] == "skipped" and v["pins"] and v["invoice_later"]
+    v = demo.run_step("lucca", rid, "pms_sync", "t")
+    v = demo.run_step("lucca", rid, "access_code", "t")
+    assert any("factuur wordt achteraf opgestuurd" in m["body"]["content"] for m in mails)
