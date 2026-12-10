@@ -154,3 +154,23 @@ def test_delete_all_leaves_real_reservations(mails):
     assert repo.get_reservation("lucca", "real-1").token == real.token
     with pytest.raises(demo.DemoError):
         demo.delete("lucca", "real-1")
+
+
+def test_whatsapp_only_after_check_in_form(mails, monkeypatch):
+    """Zoals in het echt: geen WhatsApp of sms tot de gast zijn gsm-nummer in het check-in-formulier invult."""
+    from hotel_checkin.checkin import service
+    from hotel_checkin.core.models import Channel, SendResult
+    from hotel_checkin.messaging import sms
+
+    texts = []
+    monkeypatch.setattr(sms, "send_sms", lambda h, to, text, **k: (texts.append(to), SendResult(Channel.SMS, to, True))[1])
+    rid = _new(phone="+32470112233")["id"]
+    demo.run_step("lucca", rid, "confirmation", "t")
+    v = demo.run_step("lucca", rid, "reminder", "t")
+    assert texts == [] and not v["phone_consent"]
+    token = repo.get_reservation("lucca", rid).token
+    ok, _ = service.submit(token, {"email": "anna@example.com", "phone": "+32470112233", "language": "nl"})
+    assert ok
+    for step in ("pay_request", "salto_pin", "pms_sync", "access_code"):
+        v = demo.run_step("lucca", rid, step, "t")
+    assert "+32470112233" in texts and v["phone_consent"]

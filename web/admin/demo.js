@@ -14,8 +14,7 @@ const DT = {
     new: "Nieuwe testreservatie", channel: "Kanaal", first: "Voornaam", last: "Naam *", email: "E-mailadres", email_ph: "naam@voorbeeld.be",
     phone: "Gsm (WhatsApp)", glang: "Taal van de gast", arr: "Aankomst", dep: "Vertrek", room: "Kamer", rtype: "Kamertype",
     persons: "Personen", price: "Prijs per nacht (€)", pay: "Betaling", pay_room: "Kamer betaald, toeristenbelasting open",
-    pay_none: "Nog niets betaald", pay_all: "Alles betaald", nfr: "Niet annuleerbaar (NRF)", consent: "WhatsApp/sms meteen toegelaten",
-    consent_hint: "(in het echt pas nadat de gast zijn gsm-nummer in het check-in-formulier invulde)", create: "Testreservatie maken",
+    pay_none: "Nog niets betaald", pay_all: "Alles betaald", nfr: "Niet annuleerbaar (NRF)", consent_hint: "Zoals in het echt: WhatsApp en sms pas nadat de gast zijn gsm-nummer in het check-in-formulier invulde (toestemming). Tot dan alleen mail.", create: "Testreservatie maken",
     busy: "Bezig", none: "Nog geen testreservaties. Maak er hierboven een.", sure: "Klik nogmaals om te bevestigen",
     del_all_q: n => `Alle ${n} testreservaties verwijderen?`, del_all_ok: n => `${n} testreservaties verwijderd. Echte reservaties en gasten zijn niet aangeraakt.`,
     restart_q: "Opnieuw beginnen?", del_q: "Verwijderen?", sent: "verstuurd", failed: "mislukt", to: "naar", room_x: r => `kamer ${r}`,
@@ -38,8 +37,7 @@ const DT = {
     new: "New test reservation", channel: "Channel", first: "First name", last: "Last name *", email: "Email address", email_ph: "name@example.com",
     phone: "Mobile (WhatsApp)", glang: "Guest language", arr: "Arrival", dep: "Departure", room: "Room", rtype: "Room type",
     persons: "Persons", price: "Price per night (€)", pay: "Payment", pay_room: "Room paid, city tax open",
-    pay_none: "Nothing paid yet", pay_all: "Fully paid", nfr: "Non-refundable (NRF)", consent: "WhatsApp/SMS allowed right away",
-    consent_hint: "(for real only after the guest entered their mobile number in the check-in form)", create: "Create test reservation",
+    pay_none: "Nothing paid yet", pay_all: "Fully paid", nfr: "Non-refundable (NRF)", consent_hint: "As for real: WhatsApp and SMS only after the guest entered their mobile number in the check-in form (consent). Until then, mail only.", create: "Create test reservation",
     busy: "Working", none: "No test reservations yet. Create one above.", sure: "Click again to confirm",
     del_all_q: n => `Delete all ${n} test reservations?`, del_all_ok: n => `${n} test reservations deleted. Real reservations and guests were not touched.`,
     restart_q: "Start over?", del_q: "Delete?", sent: "sent", failed: "failed", to: "to", room_x: r => `room ${r}`,
@@ -130,7 +128,7 @@ function fillForm() {
   $("#newform").onsubmit = async e => {
     e.preventDefault();
     const f = new FormData($("#newform")), body = Object.fromEntries(f.entries());
-    body.nfr = f.has("nfr"); body.phone_consent = f.has("phone_consent");
+    body.nfr = f.has("nfr");
     $("#newerr").hidden = true; $("#newbtn").disabled = true; $("#newbtn").innerHTML = `<span class="sp"></span> ${esc(tt("busy"))}`;
     try {
       const v = await api("POST", "create", body);

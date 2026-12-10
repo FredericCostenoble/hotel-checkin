@@ -173,8 +173,9 @@ def create(hotel_id: str, data: dict, user: str) -> dict:
         hotel_id=hotel_id, reservation_id=rid,
         guest=Guest(first_name=first, last_name=last, email=email or None, phone=phone,
                     language=normalize_language(str(data.get("language") or "nl")),
-                    # Toestemming voor WhatsApp en sms: in het echt pas na het check-in-formulier
-                    phone_consent=[phone] if phone and data.get("phone_consent", True) else None),
+                    # Zoals in het echt: toestemming voor WhatsApp en sms pas als de gast zijn gsm-nummer invult in het
+                    # check-in-formulier (dan zet checkin/service.py phone_consent); tot dan alleen mail
+                    phone_consent=None),
         arrival=arrival, departure=departure, rooms=[room],
         room_names={room: str(data.get("room_type") or "Double room")},
         source=SOURCES[kind], paid=pay_state == "paid", open_amount=open_amount, folio=folio, folio_total=total,
@@ -187,7 +188,7 @@ def create(hotel_id: str, data: dict, user: str) -> dict:
     now = datetime.now(clock.tz(hotel_id))
     setup = {k: data.get(k) for k in ("source", "first_name", "last_name", "arrival", "departure", "email", "phone",
                                       "language", "room", "room_type", "persons", "price", "pay_state", "nfr",
-                                      "phone_consent")}
+                                      )}
     _save_state(hotel_id, rid, {
         "setup": setup, "by": user, "sim_now": now.isoformat(),
         "steps": {"booked": {"status": "done", "at": now.isoformat(), "real_at": now.isoformat(), "by": user,
