@@ -8,10 +8,6 @@
 <link rel="stylesheet" href="admin.css?v=__VERSION__">
 <link rel="stylesheet" href="design.css?v=__VERSION__">
 <style>
-  body { background: #F4F5F8; }
-  .demo-top { display:flex; align-items:center; gap:12px; padding:12px 24px; background:#fff; border-bottom:1px solid #E3E6EB; flex-wrap:wrap }
-  .demo-top .grow { flex:1 }
-  .demo-wrap { max-width:1200px; margin:0 auto }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px }
   .chips { display:flex; gap:8px; flex-wrap:wrap }
   .chip { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border:1px solid #CDD1D9; border-radius:999px; background:#fff; cursor:pointer; font-weight:600 }
@@ -47,67 +43,87 @@
   .gact .box { border:1px solid #E3E6EB; border-radius:10px; padding:12px; background:#fff }
   .gact .box h3 { font-size:14px; margin:0 0 4px }
   .err-box { background:#F6E3E3; color:#8B2E2E; border-radius:8px; padding:10px 12px; font-weight:600 }
-  .note { background:#FFF6E0; border:1px solid #F2D58A; border-radius:10px; padding:12px 14px; font-size:14px; color:#5A4410 }
   .small { font-size:13px }
   .pinbig { font-size:26px; font-weight:800; letter-spacing:.15em }
   .sp { display:inline-block; width:14px; height:14px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:sp .7s linear infinite; vertical-align:-2px }
   @keyframes sp { to { transform:rotate(360deg) } }
 </style>
 </head>
-<body>
-<div class="v2">
-  <div class="demo-top">
-    <a class="btn3" href="./#res" style="padding:0">&larr; Monitor</a>
-    <span class="envpill env-__ENV__" style="background:#3D2700;color:#F2B544">__ENV__</span>
-    <b>Testpagina: mock-reservaties</b>
-    <span class="grow"></span>
-    <label for="hotel" class="small muted">Hotel</label><select id="hotel" class="select" style="width:auto"></select>
+<body data-page="demo">
+<div id="tstbar" class="tst v2" hidden><span class="envpill">TST</span><span data-t="tst_bar"></span><a id="tst-switch" href="#"><span data-t="env_to_prd"></span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
+<header class="mhead v2"><button class="ibtn" id="m-menu" type="button" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><img id="mlogo" alt=""><span style="margin-left:auto"></span><span class="envpill env-__ENV__" data-env>__ENV__</span><button class="ibtn" id="m-hotel" type="button" aria-label="Hotel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"/><path d="M15 10h4a1 1 0 0 1 1 1v10M2 21h20M8 8h3M8 12h3M8 16h3"/></svg></button></header>
+<div id="mswitches" class="mswitch v2" aria-label="Hoofdschakelaars"></div>
+<div class="shell">
+<aside class="side v2">
+  <div class="band"><img id="logo" alt=""></div>
+  <div class="hotelsel"><label for="hotel" data-t="hotel"></label><select id="hotel" class="select"></select></div>
+  <nav class="nav" aria-label="Menu">
+    <a href="./#today"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span data-t="nav_today"></span></a>
+    <a href="./#res" class=""><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7"/><path d="M21 18v-5a3 3 0 0 0-3-3h-8v6"/><path d="M3 15h18"/><circle cx="6.5" cy="11" r="1.5"/></svg><span data-t="tab_res"></span></a>
+    <a href="./#guests" class=""><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span data-t="tab_guests"></span></a>
+    <a href="./#breakfast"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></svg><span data-t="nav_lists"></span></a>
+    <a id="nav-demo" class="on" href="demo.html" style="display:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg><span data-t="nav_demo"></span></a>
+    <script>if ("__ENV__" !== "prd") document.getElementById("nav-demo").style.display = "";</script>
+    <a id="settings" href="settings.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-t="settings"></span></a>
+    <div class="sub"><a href="settings.html#hotel"><span data-t="tab_hotel"></span></a><a href="settings.html#tech"><span data-t="hs_tech"></span></a><a href="settings.html#workflow"><span data-t="nav_messages"></span></a><a href="settings.html#whatsapp"><span data-t="tab_wa"></span></a><a href="settings.html#robot"><span data-t="tab_robot"></span></a></div>
+  </nav>
+  <div class="sidefoot">
+    <div class="langsw" role="group" aria-label="Taal"><button data-lang="nl">NL</button><button data-lang="en">EN</button></div>
+    <div class="row" style="justify-content:space-between"><span id="me"></span></div>
+    <a class="btn3" href="/.auth/logout" style="padding:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg><span data-t="logout"></span></a>
+    <span id="version" title="commit __COMMIT__, __BUILT__">v__VERSION__ · __COMMIT__</span>
   </div>
-  <div class="content demo-wrap">
-    <div class="ph"><div><h1>Testpagina</h1><div class="sub">Maak een mock-reservatie en speel de hele flow van de gast na, stap voor stap.</div></div>
-      <div class="row"><button class="btn2" type="button" id="delall" style="display:none">Alle testreservaties verwijderen</button></div></div>
+</aside>
+<div class="main">
+<div class="topbar v2"><div class="envbox"><span id="env" class="envpill env-__ENV__">__ENV__</span><span id="envname" class="small muted"></span><a id="env-switch" href="#" hidden></a></div><div id="switches" class="switches" aria-label="Hoofdschakelaars"></div></div>
+<div id="repair-banner" class="repair-banner" hidden></div>
+
+<section id="tab-demo" class="content v2">
+    <div class="ph"><div><h1 data-dt="title"></h1><div class="sub" data-dt="sub"></div></div>
+      <div class="row"><button class="btn2" type="button" id="delall" style="display:none" data-dt="delall"></button></div></div>
     <div id="delall-msg" class="small muted" hidden></div>
-    <div class="note">
-      Alleen op TST. Mock-reservaties staan <b>niet in Lighthouse</b> en de robot doet er niets mee. Berichten gaan wél echt naar het e-mailadres en gsm-nummer dat je hieronder ingeeft (met [DEMO] in het onderwerp).
-      Salto is nog niet gekoppeld: de pincode is een voorbeeldcode. Betalen gaat via een demo-betaalpagina (er wordt niets aangerekend).
-      Elke stap zet de <b>gesimuleerde klok</b> vooruit naar het moment waarop die stap in het echt zou gebeuren; de gast-app van de mock-reservatie volgt die klok.
-    </div>
-    <div id="unavail" class="err-box" hidden>De testpagina bestaat niet in deze omgeving.</div>
+    <div class="note warn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg><div data-dh="note"></div></div>
+    <div id="unavail" class="err-box" hidden data-dt="unavail"></div>
 
     <section class="card" id="newcard">
-      <div class="ch"><h2 class="ct">Nieuwe mock-reservatie</h2></div>
+      <div class="ch"><h2 class="ct" data-dt="new"></h2></div>
       <form class="cb" id="newform" autocomplete="off">
-        <div class="field"><label>Kanaal</label>
+        <div class="field"><label data-dt="channel"></label>
           <div class="chips" id="sources"></div></div>
         <div class="grid">
-          <div class="field"><label for="f-first">Voornaam</label><input id="f-first" class="input" name="first_name"></div>
-          <div class="field"><label for="f-last">Naam *</label><input id="f-last" class="input" name="last_name" required></div>
-          <div class="field"><label for="f-email">E-mailadres</label><input id="f-email" class="input" name="email" type="email" placeholder="naam@voorbeeld.be"></div>
-          <div class="field"><label for="f-phone">Gsm (WhatsApp)</label><input id="f-phone" class="input" name="phone" placeholder="+32 4.. .. .. .."></div>
-          <div class="field"><label for="f-lang">Taal van de gast</label><select id="f-lang" class="select" name="language"></select></div>
-          <div class="field"><label for="f-arr">Aankomst</label><input id="f-arr" class="input" name="arrival" type="date" required></div>
-          <div class="field"><label for="f-dep">Vertrek</label><input id="f-dep" class="input" name="departure" type="date" required></div>
-          <div class="field"><label for="f-room">Kamer</label><select id="f-room" class="select" name="room"></select></div>
-          <div class="field"><label for="f-type">Kamertype</label><input id="f-type" class="input" name="room_type" value="Superior Double Room"></div>
-          <div class="field"><label for="f-pers">Personen</label><input id="f-pers" class="input" name="persons" type="number" min="1" max="8" value="2"></div>
-          <div class="field"><label for="f-price">Prijs per nacht (€)</label><input id="f-price" class="input" name="price" type="number" min="0" step="1" value="120"></div>
-          <div class="field"><label for="f-pay">Betaling</label><select id="f-pay" class="select" name="pay_state">
-            <option value="room_paid">Kamer betaald, toeristenbelasting open</option>
-            <option value="unpaid">Nog niets betaald</option>
-            <option value="paid">Alles betaald</option></select></div>
+          <div class="field"><label for="f-first" data-dt="first"></label><input id="f-first" class="input" name="first_name"></div>
+          <div class="field"><label for="f-last" data-dt="last"></label><input id="f-last" class="input" name="last_name" required></div>
+          <div class="field"><label for="f-email" data-dt="email"></label><input id="f-email" class="input" name="email" type="email" data-dp="email_ph"></div>
+          <div class="field"><label for="f-phone" data-dt="phone"></label><input id="f-phone" class="input" name="phone" placeholder="+32 4.. .. .. .."></div>
+          <div class="field"><label for="f-lang" data-dt="glang"></label><select id="f-lang" class="select" name="language"></select></div>
+          <div class="field"><label for="f-arr" data-dt="arr"></label><input id="f-arr" class="input" name="arrival" type="date" required></div>
+          <div class="field"><label for="f-dep" data-dt="dep"></label><input id="f-dep" class="input" name="departure" type="date" required></div>
+          <div class="field"><label for="f-room" data-dt="room"></label><select id="f-room" class="select" name="room"></select></div>
+          <div class="field"><label for="f-type" data-dt="rtype"></label><input id="f-type" class="input" name="room_type" value="Superior Double Room"></div>
+          <div class="field"><label for="f-pers" data-dt="persons"></label><input id="f-pers" class="input" name="persons" type="number" min="1" max="8" value="2"></div>
+          <div class="field"><label for="f-price" data-dt="price"></label><input id="f-price" class="input" name="price" type="number" min="0" step="1" value="120"></div>
+          <div class="field"><label for="f-pay" data-dt="pay"></label><select id="f-pay" class="select" name="pay_state">
+            <option value="room_paid" data-dt="pay_room"></option>
+            <option value="unpaid" data-dt="pay_none"></option>
+            <option value="paid" data-dt="pay_all"></option></select></div>
         </div>
         <div class="row" style="gap:18px;flex-wrap:wrap">
-          <label class="row" style="gap:6px"><input type="checkbox" name="nfr"> Niet annuleerbaar (NRF)</label>
-          <label class="row" style="gap:6px"><input type="checkbox" name="phone_consent" checked> WhatsApp/sms meteen toegelaten <span class="small muted">(in het echt pas nadat de gast zijn gsm-nummer in het check-in-formulier invulde)</span></label>
+          <label class="row" style="gap:6px"><input type="checkbox" name="nfr"> <span data-dt="nfr"></span></label>
+          <label class="row" style="gap:6px"><input type="checkbox" name="phone_consent" checked> <span data-dt="consent"></span> <span class="small muted" data-dt="consent_hint"></span></label>
         </div>
         <div id="newerr" class="err-box" hidden></div>
-        <div><button class="btn" type="submit" id="newbtn">Mock-reservatie maken</button></div>
+        <div><button class="btn" type="submit" id="newbtn" data-dt="create"></button></div>
       </form>
     </section>
 
     <div id="list" style="display:flex;flex-direction:column;gap:18px"></div>
-  </div>
+</section>
 </div>
+</div>
+<nav class="mtab v2" aria-label="Menu">
+  <a href="./#today" data-mtab="today"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span data-t="nav_today"></span></a><a href="./#res" data-mtab="res"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7"/><path d="M21 18v-5a3 3 0 0 0-3-3h-8v6"/><path d="M3 15h18"/><circle cx="6.5" cy="11" r="1.5"/></svg><span data-t="tab_res"></span></a><a href="./#guests" data-mtab="guests"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span data-t="tab_guests"></span></a><a href="./#breakfast" data-mtab="lists"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></svg><span data-t="nav_lists"></span></a><a href="settings.html" data-mtab="settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-t="settings"></span></a>
+</nav>
 <script src="demo.js?v=__VERSION__"></script>
+<script src="admin.js?v=__VERSION__"></script>
 </body>
 </html>

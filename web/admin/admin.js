@@ -213,7 +213,7 @@ Object.assign(T.nl, {
   rx_lang: { nl: "Nederlands", fr: "Frans", en: "Engels", de: "Duits" }, dlg_delete: "Verwijderen", dlg_reset: "Terugzetten", dlg_leave: "Niet bewaren en verder",
   nav_lists: "Lijsten", nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
   tst_bar: "Testomgeving: berichten gaan alleen naar de testadressen", env_name_prd: "Productie", env_name_tst: "Testomgeving",
-  r_mock_tip: "Mock-reservatie van de testpagina (niet in Lighthouse): klik voor de tijdlijn", d_mock: "Testpagina (tijdlijn)", d_mock_del: "Testreservatie verwijderen",
+  nav_demo: "Testpagina", r_mock_tip: "Mock-reservatie van de testpagina (niet in Lighthouse): klik voor de tijdlijn", d_mock: "Testpagina (tijdlijn)", d_mock_del: "Testreservatie verwijderen",
   d_mock_del_confirm: n => `Testreservatie #${n} verwijderen, met haar berichtenlog en tijdlijn? Echte reservaties blijven ongemoeid.`,
   c_stay: "Verblijf", c_res: "Reservatie", c_room_rate: "Kamer en tarief", c_channel: "Kanaal",
   r_until: (d, n) => `tot ${d}, ${n} n.`, r_booked: d => `geboekt ${d}`, r_updated: d => `bijgewerkt ${d}`,
@@ -310,7 +310,7 @@ Object.assign(T.en, {
   rx_lang: { nl: "Dutch", fr: "French", en: "English", de: "German" }, dlg_delete: "Delete", dlg_reset: "Reset", dlg_leave: "Leave without saving",
   nav_lists: "Lists", nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
   tst_bar: "Test environment: messages only go to the test addresses", env_name_prd: "Production", env_name_tst: "Test environment",
-  r_mock_tip: "Mock reservation from the test page (not in Lighthouse): click for the timeline", d_mock: "Test page (timeline)", d_mock_del: "Delete test reservation",
+  nav_demo: "Test page", r_mock_tip: "Mock reservation from the test page (not in Lighthouse): click for the timeline", d_mock: "Test page (timeline)", d_mock_del: "Delete test reservation",
   d_mock_del_confirm: n => `Delete test reservation #${n}, with its message log and timeline? Real reservations are not affected.`,
   c_stay: "Stay", c_res: "Reservation", c_room_rate: "Room and rate", c_channel: "Channel",
   r_until: (d, n) => `until ${d}, ${n} n.`, r_booked: d => `booked ${d}`, r_updated: d => `updated ${d}`,
@@ -601,7 +601,7 @@ function setLang(l) {
   if ($("#envname")) $("#envname").textContent = t("env_name_" + envNow) || "";
   if ($("#env-switch") && !$("#env-switch").hidden) $("#env-switch").textContent = t("env_to_" + (envNow === "tst" ? "prd" : "tst"));
   renderSwitches();
-  if (PAGE === "main") { render(); renderGuests(); LIST_KINDS.forEach(k => renderList(k)); } else { renderWorkflow(); renderSettings(); renderWhatsapp(); if (runsData) renderRuns(runsData); }
+  if (PAGE === "main") { render(); renderGuests(); LIST_KINDS.forEach(k => renderList(k)); } else if (PAGE === "settings") { renderWorkflow(); renderSettings(); renderWhatsapp(); if (runsData) renderRuns(runsData); }
 }
 
 // Hoofdschakelaars van het gekozen hotel, altijd zichtbaar bovenaan (groen = aan, grijs = uit)
@@ -710,7 +710,7 @@ async function init() {
     mkMenu.querySelectorAll("[data-make-ch]").forEach(b => b.onclick = () => { mkMenu.hidden = true; makeList(listKind, true, b.dataset.makeCh); });
     document.addEventListener("click", e => { if (!e.target.closest("#list-make-menu, #list-send-ch")) { mkMenu.hidden = true; mkMore.setAttribute("aria-expanded", "false"); } });
     document.querySelectorAll("#list-kind label").forEach(l => l.onclick = e => { e.preventDefault(); showTab(l.dataset.kind); });
-  } else {
+  } else if (PAGE === "settings") {
     document.querySelectorAll("#tab-robot .subtabs button").forEach(b => b.onclick = () => showSub(b.dataset.sub));
     $("#bin-all").innerHTML = BIN;
     $("#bin-all").onclick = deleteAllRuns;
@@ -738,7 +738,8 @@ async function init() {
 const PAGE = document.body.dataset.page || "main";
 // De browser zet de scrollpositie niet terug bij wisselen van tabblad (vorige/volgende): dat doet showTab zelf
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-const TABS = PAGE === "settings" ? ["hotel", "tech", "workflow", "whatsapp", "robot"] : ["today", "res", "guests", "breakfast", "cleaning"];
+// demo: de testpagina (demo.html, alleen TST), één tabblad; de inhoud komt van demo.js
+const TABS = PAGE === "settings" ? ["hotel", "tech", "workflow", "whatsapp", "robot"] : PAGE === "demo" ? ["demo"] : ["today", "res", "guests", "breakfast", "cleaning"];
 let current = TABS[0];
 function showTab(name, initial = false, leave = false) {
   if (!leave && ((wfDirty && current === "workflow") || (hsDirty && HS_TABS.includes(current)) || (waDirty() && current === "whatsapp")) && name !== current) {
@@ -753,7 +754,7 @@ function showTab(name, initial = false, leave = false) {
   if (name !== current && !initial) window.scrollTo(0, 0);
   current = name;
   document.querySelectorAll("nav button[data-tab]").forEach(x => { x.classList.toggle("active", x.dataset.tab === name); x.classList.toggle("on", x.classList.contains("lbtn-lists") ? LIST_KINDS.includes(name) : x.dataset.tab === name); });
-  const mt = PAGE === "settings" ? "settings" : LIST_KINDS.includes(name) ? "lists" : name;
+  const mt = PAGE !== "main" ? PAGE : LIST_KINDS.includes(name) ? "lists" : name;
   document.querySelectorAll("[data-mtab]").forEach(x => x.classList.toggle("on", x.dataset.mtab === mt));
   document.body.classList.remove("menu-open");
   TABS.forEach(n => { if ($(`#tab-${n}`)) $(`#tab-${n}`).hidden = n !== name; });
@@ -769,7 +770,8 @@ function showTab(name, initial = false, leave = false) {
   if (name === "today") loadTodayRuns();
   if (name === "whatsapp" && !initial) loadWhatsapp();
   if (name === "guests") { if ($("#tab-guests")) $("#tab-guests").classList.remove("gdet"); loadGuestSync(); }
-  if (location.hash.slice(1) !== name) history[initial ? "replaceState" : "pushState"](null, "", "#" + name);
+  // Testpagina: het adres (#mock-...) wijst een testreservatie aan, geen tabblad
+  if (PAGE !== "demo" && location.hash.slice(1) !== name) history[initial ? "replaceState" : "pushState"](null, "", "#" + name);
 }
 
 // Monitor actueel houden zonder de pagina te herladen: bij terugkeren naar het venster en elke minuut
@@ -790,6 +792,10 @@ setInterval(refreshSoon, 60000);
 
 async function load() {
   lastLoad = Date.now();
+  if (PAGE === "demo") {
+    if (window.demoLoad) window.demoLoad($("#hotel").value);
+    return;
+  }
   if (PAGE === "settings") {
     loadWorkflow();
     loadSettings();
@@ -1797,7 +1803,7 @@ function render() {
       <td>${esc(r.source)}<div class="small muted">${esc(t("r_flow", t("flow_" + r.flow) || r.flow))}</div></td>
       <td>${pms}</td>
       <td><div class="row small" style="gap:10px"><span class="row" style="gap:3px" title="${esc(t("r_emails"))}">${ICO.mail(14)}${ne}</span><span class="row" style="gap:3px" title="${esc(t("r_phones"))}">${ICO.phone}${np}</span></div></td>
-      <td><a href="#" class="msgs" data-msgs="${esc(r.id)}" title="${esc(t("mg_click"))}">${last ? `<div class="small"${last.failed ? ' style="color:#8B2E2E"' : ""}><b>${esc(last.text)}</b></div>` : ""}<div class="small muted">${esc(t("r_next", msgNext(r)))}</div></a></td>
+      <td><a href="#" class="msgs" data-msgs="${esc(r.id)}" title="${esc(t("mg_click"))}">${last ? `<div class="small"${last.failed ? ' style="color:#8B2E2E"' : ""}><b>${esc(last.text)}</b></div>` : ""}<div class="small muted">${esc(r.mock ? t("d_mock") : t("r_next", msgNext(r)))}</div></a></td>
       <td><a class="btn3" href="#" data-msgs="${esc(r.id)}" aria-label="${esc(t("r_details", r.guest))}">${ICO.chev}</a></td>
     </tr>`;
   }).join("") || `<tr><td colspan="9" class="muted">${t("no_res")}</td></tr>`;
@@ -1808,7 +1814,7 @@ function render() {
       <div class="small muted">${esc(`${dday(r.arrival)} ${t("stay_to")} ${dday(r.departure)} · ${roomLabel(r)}${r.guests != null ? " · " + t("r_p", r.guests) : ""}`)}</div>
       <div class="small muted">${esc(["#" + r.booking_number, r.source, rateTag(r)].filter(Boolean).join(" · "))}</div>
       <div class="row" style="gap:4px">${resTags(r)}</div>
-      <div class="small"${last && last.failed ? ' style="color:#8B2E2E"' : ""}>${ICO.mail(13)} ${esc([last ? last.text : "", t("r_next_m", msgNext(r))].filter(Boolean).join(" · "))}</div>
+      <div class="small"${last && last.failed ? ' style="color:#8B2E2E"' : ""}>${ICO.mail(13)} ${esc([last ? last.text : "", (r.mock ? t("d_mock") : t("r_next_m", msgNext(r)))].filter(Boolean).join(" · "))}</div>
     </a>`;
   }).join("") || `<div class="muted">${t("no_res")}</div>`;
   // Popup altijd met verse gegevens (bv. net ingevuld formulier, nieuw bericht)
@@ -3445,10 +3451,10 @@ function envSwitch() {
   [$("#env-switch"), $("#tst-switch")].filter(Boolean).forEach(link => {
     link.hidden = false;
     if (link.id === "env-switch") link.textContent = t("env_to_" + target);
-    link.href = `${location.protocol}//${other}${location.pathname}${location.hash}`;
+    link.href = `${location.protocol}//${other}${location.pathname.endsWith("demo.html") ? "/monitor/" : location.pathname + location.hash}`;
     link.onclick = async e => {
       e.preventDefault();
-      link.href = `${location.protocol}//${other}${location.pathname}${location.hash}`;  // zelfde tabblad als nu
+      link.href = `${location.protocol}//${other}${location.pathname.endsWith("demo.html") ? "/monitor/" : location.pathname + location.hash}`;  // zelfde tabblad als nu
       if (await ask(t("env_confirm_" + target), { ok: t("env_to_" + target) })) location.href = link.href;
     };
   });

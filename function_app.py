@@ -230,33 +230,15 @@ def _demo_api(req: func.HttpRequest, hotel: str) -> func.HttpResponse:
     create (body: gegevens), step (id, step), pay (id), restart (id), delete (id)."""
     from hotel_checkin.processes import demo
 
-    if not demo.available():
-        return _json(404, {"error": "not_found"})
-    user = _admin_user(req) or ""
-    try:
-        if req.method == "GET":
-            return _json(200, {"options": demo.options(hotel), "items": demo.list_view(hotel)})
+    if req.method == "GET":
+        body = {}
+    else:
         try:
             body = req.get_json() or {}
         except ValueError:
             body = {}
-        action, rid = req.params.get("action", ""), str(body.get("id") or "")
-        if action == "create":
-            return _json(200, demo.create(hotel, body, user))
-        if action == "step":
-            return _json(200, demo.run_step(hotel, rid, str(body.get("step") or ""), user))
-        if action == "pay":
-            return _json(200, demo.simulate_payment(hotel, rid, f"knop testpagina, {user}"))
-        if action == "restart":
-            return _json(200, demo.restart(hotel, rid, user))
-        if action == "delete":
-            demo.delete(hotel, rid)
-            return _json(200, {"ok": True})
-        if action == "delete_all":
-            return _json(200, {"ok": True, "deleted": demo.delete_all(hotel)})
-        return _json(400, {"error": "action"})
-    except demo.DemoError as exc:
-        return _json(400, {"error": str(exc)})
+    status, data = demo.api(hotel, req.method, req.params.get("action", ""), body, _admin_user(req) or "")
+    return _json(status, data)
 
 
 _PAY_PAGE = """<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport"

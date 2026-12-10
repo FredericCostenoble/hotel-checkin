@@ -129,6 +129,12 @@ class Handler(BaseHTTPRequestHandler):
             from hotel_checkin.processes import maintenance
 
             self._json(200, maintenance.run(parts[2]))
+        elif len(parts) == 4 and parts[3] == "demo":
+            from hotel_checkin.processes import demo
+
+            raw = self.rfile.read(int(self.headers.get("Content-Length", 0) or 0)) if method == "POST" else b""
+            status, data = demo.api(parts[2], method, self._params().get("action", ""), json.loads(raw) if raw else {}, "dev")
+            self._json(status, data)
         elif method == "GET" and len(parts) == 4 and parts[3] == "guests":
             self._json(200, admin.list_request(parts[2], "guests", self._params()))
         elif len(parts) == 4 and parts[3] in ("lists", "list-xlsx", "list-pdf"):

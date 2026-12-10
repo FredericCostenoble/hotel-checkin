@@ -191,7 +191,7 @@ def create(hotel_id: str, data: dict, user: str) -> dict:
     _save_state(hotel_id, rid, {
         "setup": setup, "by": user, "sim_now": now.isoformat(),
         "steps": {"booked": {"status": "done", "at": now.isoformat(), "real_at": now.isoformat(), "by": user,
-                             "events": [f"Mock-reservatie {r.booking_number} via {SOURCES[kind]} "
+                             "events": [f"Testreservatie {r.booking_number} via {SOURCES[kind]} "
                                         "(niet in Lighthouse; in het echt leest de robot ze uit Lighthouse)"]}},
         "guest": [],
     })
@@ -203,7 +203,7 @@ def restart(hotel_id: str, reservation_id: str, user: str) -> dict:
     _guard()
     st = load_state(hotel_id, reservation_id)
     if not st.get("setup"):
-        raise DemoError("Mock-reservatie niet gevonden")
+        raise DemoError("Testreservatie niet gevonden")
     out = create(hotel_id, st["setup"], user)
     delete(hotel_id, reservation_id)
     return out
@@ -281,7 +281,7 @@ def next_step(state: dict) -> str | None:
 def view(hotel_id: str, r: Reservation | None) -> dict:
     """Alles voor de testpagina over één mock-reservatie: gegevens, gesimuleerde tijd, tijdlijn en berichten."""
     if r is None:
-        raise DemoError("Mock-reservatie niet gevonden")
+        raise DemoError("Testreservatie niet gevonden")
     from hotel_checkin.messaging import templates
     from hotel_checkin.processes.send_messages import money
 
@@ -359,7 +359,7 @@ def run_step(hotel_id: str, reservation_id: str, key: str, user: str) -> dict:
     _guard()
     r = repo.get_reservation(hotel_id, reservation_id) if repo.is_mock(reservation_id) else None
     if r is None:
-        raise DemoError("Mock-reservatie niet gevonden")
+        raise DemoError("Testreservatie niet gevonden")
     st = load_state(hotel_id, reservation_id)
     nxt = next_step(st)
     if nxt is None:
@@ -400,8 +400,11 @@ def _message(name: str):
                             "Laat de gast betalen via de betaalknop, of klik op Betaling simuleren.")
         if failed:
             return "skipped", ["Overgeslagen: " + "; ".join(CONDITION_TEXT.get(c, c) for c in failed)]
-        with direct_delivery():
-            results = send_messages.deliver(hotel_id, step, r, cfg, note="testpagina (mock)")
+        try:
+            with direct_delivery():
+                results = send_messages.deliver(hotel_id, step, r, cfg, note="testpagina (mock)")
+        except Exception as exc:  # noqa: BLE001 - bv. een ontbrekende instelling van Twilio: tonen, stap niet afgevinkt
+            raise DemoError(f"Versturen mislukt: {type(exc).__name__}: {exc}") from exc
         # de berichten zelf (met de status van Twilio) toont de testpagina uit het berichtenlog
         events = [] if results else ["Niets verstuurd: geen e-mailadres of gsm-nummer met toestemming voor dit kanaal"]
         if name in ("reminder", "access_code") and "whatsapp" in step.channels and not send_messages.recipients(r, "phone"):
@@ -475,7 +478,7 @@ def _departure(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> tu
 
 
 def _booked(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> tuple[str, list[str]]:
-    return "done", ["Mock-reservatie aangemaakt"]
+    return "done", ["Testreservatie aangemaakt"]
 
 
 _HANDLERS = {
@@ -484,6 +487,36 @@ _HANDLERS = {
     "access_code": _message("access_code"), "arrival": _arrival, "departure": _departure,
     "thank_you": _message("thank_you"),
 }
+
+
+# ---------------------------------------------------------------- API van de testpagina
+
+
+def api(hotel_id: str, method: str, action: str, body: dict, user: str) -> tuple[int, dict]:
+    """/api/monitor/<hotel>/demo (function_app.py en de devserver). GET: keuzes en mock-reservaties. POST ?action=
+    create (body: gegevens), step (id, step), pay (id), restart (id), delete (id), delete_all."""
+    if not available():
+        return 404, {"error": "not_found"}
+    rid = str((body or {}).get("id") or "")
+    try:
+        if method == "GET":
+            return 200, {"options": options(hotel_id), "items": list_view(hotel_id)}
+        if action == "create":
+            return 200, create(hotel_id, body or {}, user)
+        if action == "step":
+            return 200, run_step(hotel_id, rid, str(body.get("step") or ""), user)
+        if action == "pay":
+            return 200, simulate_payment(hotel_id, rid, f"knop testpagina, {user}")
+        if action == "restart":
+            return 200, restart(hotel_id, rid, user)
+        if action == "delete":
+            delete(hotel_id, rid)
+            return 200, {"ok": True}
+        if action == "delete_all":
+            return 200, {"ok": True, "deleted": delete_all(hotel_id)}
+        return 400, {"error": "action"}
+    except DemoError as exc:
+        return 400, {"error": str(exc)}
 
 
 # ---------------------------------------------------------------- acties van de gast (los van de tijdlijn)
@@ -503,7 +536,7 @@ def simulate_payment(hotel_id: str, reservation_id: str, by: str) -> dict:
 
     r = repo.get_reservation(hotel_id, reservation_id) if repo.is_mock(reservation_id) else None
     if r is None:
-        raise DemoError("Mock-reservatie niet gevonden")
+        raise DemoError("Testreservatie niet gevonden")
     amount = r.open_amount or 0.0
     if amount <= 0.004 and r.paid:
         raise DemoError("Er staat niets meer open")
