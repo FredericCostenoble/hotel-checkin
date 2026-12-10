@@ -222,6 +222,84 @@ def list_pdf(req: func.HttpRequest) -> func.HttpResponse:
         "Content-Disposition": f'inline; filename="{name}"', "Cache-Control": "no-store"})
 
 
+# ---------------------------------------------------------------- testpagina (mock-reservaties, nooit in PRD)
+
+
+def _demo_api(req: func.HttpRequest, hotel: str) -> func.HttpResponse:
+    """Testpagina (web/admin/demo.html, processes/demo.py). GET: keuzes en mock-reservaties. POST ?action=
+    create (body: gegevens), step (id, step), pay (id), restart (id), delete (id)."""
+    from hotel_checkin.processes import demo
+
+    if not demo.available():
+        return _json(404, {"error": "not_found"})
+    user = _admin_user(req) or ""
+    try:
+        if req.method == "GET":
+            return _json(200, {"options": demo.options(hotel), "items": demo.list_view(hotel)})
+        try:
+            body = req.get_json() or {}
+        except ValueError:
+            body = {}
+        action, rid = req.params.get("action", ""), str(body.get("id") or "")
+        if action == "create":
+            return _json(200, demo.create(hotel, body, user))
+        if action == "step":
+            return _json(200, demo.run_step(hotel, rid, str(body.get("step") or ""), user))
+        if action == "pay":
+            return _json(200, demo.simulate_payment(hotel, rid, f"knop testpagina, {user}"))
+        if action == "restart":
+            return _json(200, demo.restart(hotel, rid, user))
+        if action == "delete":
+            demo.delete(hotel, rid)
+            return _json(200, {"ok": True})
+        return _json(400, {"error": "action"})
+    except demo.DemoError as exc:
+        return _json(400, {"error": str(exc)})
+
+
+_PAY_PAGE = """<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport"
+content="width=device-width,initial-scale=1"><title>Betalen (demo)</title><style>body{{font-family:system-ui,sans-serif;
+background:#F4F5F8;color:#2B2F38;margin:0;padding:24px}}.c{{max-width:420px;margin:40px auto;background:#fff;border-radius:14px;
+padding:28px;box-shadow:0 2px 12px rgba(0,0,0,.08)}}h1{{font-size:22px;margin:0 0 6px}}.a{{font-size:34px;font-weight:800;
+margin:18px 0}}.d{{background:#3D2700;color:#F2B544;font-weight:800;font-size:12px;letter-spacing:.1em;padding:3px 8px;
+border-radius:6px;display:inline-block}}button,a.b{{display:block;width:100%;box-sizing:border-box;text-align:center;
+background:#5C6478;color:#fff;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;
+text-decoration:none;margin-top:10px}}.m{{color:#6B7280;font-size:14px}}</style></head><body><div class="c">
+<span class="d">DEMO</span><h1>{title}</h1><div class="m">{sub}</div>{body}</div></body></html>"""
+
+
+@app.route(route="api/demo/pay/{token}", methods=["GET", "POST"], auth_level=func.AuthLevel.ANONYMOUS)
+def demo_pay(req: func.HttpRequest) -> func.HttpResponse:
+    """Demo-betaalpagina voor mock-reservaties (in plaats van de betaallink van Lighthouse). Nooit in PRD."""
+    from html import escape
+
+    from hotel_checkin.messaging import templates
+    from hotel_checkin.processes import demo
+    from hotel_checkin.processes.send_messages import money
+
+    r = demo.by_token(req.route_params.get("token", ""))
+    if r is None:
+        return func.HttpResponse("Not found", status_code=404)
+    app_link = templates.checkin_link(r.hotel_id, r.token or "", r.guest.language)
+    back = f'<a class="b" href="{escape(app_link)}">Naar mijn verblijf</a>'
+    sub = escape(f"Reservatie {r.booking_number}, {r.guest.first_name} {r.guest.last_name}")
+    if req.method == "POST":
+        try:
+            demo.simulate_payment(r.hotel_id, r.reservation_id, "demo-betaalpagina, door de gast")
+        except demo.DemoError:
+            pass
+        html = _PAY_PAGE.format(title="Betaling ontvangen", sub=sub,
+                                body='<p>Bedankt! Dit was een demo: er werd niets aangerekend.</p>' + back)
+    elif r.paid is True or (r.open_amount or 0) <= 0.004:
+        html = _PAY_PAGE.format(title="Alles is betaald", sub=sub, body=back)
+    else:
+        html = _PAY_PAGE.format(title="Betalen", sub=sub, body=(
+            f'<div class="a">{escape(money(r.open_amount))}</div><form method="post"><button type="submit">'
+            'Betalen (demo, er wordt niets aangerekend)</button></form>'
+            '<p class="m">In het echt opent hier de beveiligde betaalpagina van Saferpay (via Lighthouse).</p>'))
+    return func.HttpResponse(html, mimetype="text/html", headers={"Cache-Control": "no-store"})
+
+
 # ---------------------------------------------------------------- opvolgpagina
 
 ADMIN_WEB = Path(__file__).parent / "web" / "admin"
@@ -247,6 +325,8 @@ def admin_page(req: func.HttpRequest) -> func.HttpResponse:
     if not _admin_user(req):
         return _login_redirect()
     rel = req.route_params.get("path") or "index.html"
+    if rel.startswith("demo") and os.environ.get("APP_ENV", "").lower() == "prd":
+        return func.HttpResponse("Not found", status_code=404)  # testpagina: nooit in PRD
     file = (ADMIN_WEB / rel).resolve()
     if not file.is_relative_to(ADMIN_WEB.resolve()) or not file.is_file():
         return func.HttpResponse("Not found", status_code=404)
@@ -276,6 +356,8 @@ def admin_api(req: func.HttpRequest) -> func.HttpResponse:
     hotel, what = req.route_params["hotel"], req.route_params["what"]
     if hotel not in list_hotels():
         return _json(404, {"error": "hotel"})
+    if what == "demo":
+        return _demo_api(req, hotel)
     if req.method == "GET" and what == "reservations":
         return _json(200, admin.list_request(hotel, what, req.params))
     if what == "preview" and req.method == "POST":

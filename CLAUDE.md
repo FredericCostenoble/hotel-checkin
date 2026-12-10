@@ -6,6 +6,9 @@
 - Multi-hotel: elke reservatie, elk bericht en elke instelling hoort bij een `hotel_id`.
   Nooit iets hotel-specifieks hardcoderen; het hoort in `config/hotels/<hotel_id>.toml`.
 - Omgevingen TST en PRD. Buiten PRD mag geen bericht naar een echte gast (zie `core/safety.py`).
+  Uitzondering: de testpagina (monitor, demo.html, `processes/demo.py`, alleen buiten PRD) met mock-reservaties
+  (id `mock-...`, eigen tabel MockReservations, nooit in Lighthouse, niet zichtbaar voor de robot): hun berichten gaan
+  naar het ingegeven adres en nummer (`safety.direct_delivery`).
 - Trigger is altijd Lighthouse (nieuwe of gewijzigde reservatie).
 - De workflow (welke stappen wanneer, onder welke voorwaarden, via welke kanalen) is configuratie
   per hotel (`[[workflow]]` in `config/hotels/<hotel_id>.toml`, zie `core/workflow.py`).

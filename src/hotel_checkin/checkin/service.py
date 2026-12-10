@@ -271,6 +271,10 @@ def form_data(token: str, today: date | None = None, now: datetime | None = None
     r = repo.get_by_token(token) if token else None
     if r is None:
         return None
+    if now is None and repo.is_mock(r.reservation_id):  # testpagina: de gesimuleerde tijd van de mock-reservatie
+        from hotel_checkin.processes import demo
+
+        now = demo.sim_now(r)
     now = now or _now(r.hotel_id)
     if today is not None:  # oude aanroep met alleen een dag: middag van die dag
         now = datetime.combine(today, datetime.min.time().replace(hour=12), tzinfo=now.tzinfo)
@@ -354,7 +358,7 @@ def pay_started(token: str, now: datetime | None = None) -> bool:
     if token.startswith(DEMO_PREFIX):
         return False
     r = repo.get_by_token(token) if token else None
-    if r is None:
+    if r is None or repo.is_mock(r.reservation_id):  # mock: niets in Lighthouse te lezen
         return False
     from hotel_checkin.processes import guest_payment
 
@@ -409,7 +413,8 @@ def submit(token: str, form: dict) -> tuple[bool, dict]:
         "email": email, "phone": phones["phone"], "backup_email": backup_email or None,
         "backup_phone": phones["backup_phone"], "language": language, "no_marketing": bool(form.get("no_marketing")),
         **({"stairs_help": stairs} if stairs is not None else {})})
-    if form.get("no_marketing"):
+    mock = repo.is_mock(r.reservation_id)  # testpagina: geen gastprofiel en geen opt-out voor echte gasten
+    if form.get("no_marketing") and not mock:
         repo.add_opt_out(r.hotel_id, email, "checkin_form")
     saved = repo.mark_checkin_completed(
         r.hotel_id, r.reservation_id, email, phones["phone"], language,
@@ -424,7 +429,7 @@ def submit(token: str, form: dict) -> tuple[bool, dict]:
     try:
         from hotel_checkin.processes import guest_profiles
 
-        if saved is not None:
+        if saved is not None and not mock:
             guest_profiles.link(saved)
     except Exception:
         import logging

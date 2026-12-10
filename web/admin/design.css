@@ -435,3 +435,6 @@ html body .v2 select::-ms-expand{display:none}
 .v2 .att details.tech summary{cursor:pointer;color:#5C6478;font-weight:600;width:max-content}
 .v2 .att details.tech code{display:block;margin-top:6px;padding:8px 10px;background:rgba(255,255,255,.7);border-radius:6px;
   font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#3A3F4A}
+
+/* Mock-reservatie van de testpagina (alleen TST) */
+html body .tag.t-test{background:#3D2700;color:#F2B544;font-weight:800;letter-spacing:.08em;text-decoration:none}

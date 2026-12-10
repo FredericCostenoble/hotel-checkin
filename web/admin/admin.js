@@ -213,6 +213,7 @@ Object.assign(T.nl, {
   rx_lang: { nl: "Nederlands", fr: "Frans", en: "Engels", de: "Duits" }, dlg_delete: "Verwijderen", dlg_reset: "Terugzetten", dlg_leave: "Niet bewaren en verder",
   nav_lists: "Lijsten", nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
   tst_bar: "Testomgeving: berichten gaan alleen naar de testadressen", env_name_prd: "Productie", env_name_tst: "Testomgeving",
+  r_mock_tip: "Mock-reservatie van de testpagina (niet in Lighthouse): klik voor de tijdlijn", d_mock: "Testpagina (tijdlijn)",
   c_stay: "Verblijf", c_res: "Reservatie", c_room_rate: "Kamer en tarief", c_channel: "Kanaal",
   r_until: (d, n) => `tot ${d}, ${n} n.`, r_booked: d => `geboekt ${d}`, r_updated: d => `bijgewerkt ${d}`,
   r_returning: n => `terugkerend (${n}x)`, r_form: "Formulier", r_noform: "Geen formulier", r_stairs: "Trappen",
@@ -308,6 +309,7 @@ Object.assign(T.en, {
   rx_lang: { nl: "Dutch", fr: "French", en: "English", de: "German" }, dlg_delete: "Delete", dlg_reset: "Reset", dlg_leave: "Leave without saving",
   nav_lists: "Lists", nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
   tst_bar: "Test environment: messages only go to the test addresses", env_name_prd: "Production", env_name_tst: "Test environment",
+  r_mock_tip: "Mock reservation from the test page (not in Lighthouse): click for the timeline", d_mock: "Test page (timeline)",
   c_stay: "Stay", c_res: "Reservation", c_room_rate: "Room and rate", c_channel: "Channel",
   r_until: (d, n) => `until ${d}, ${n} n.`, r_booked: d => `booked ${d}`, r_updated: d => `updated ${d}`,
   r_returning: n => `returning (${n}x)`, r_form: "Form", r_noform: "No form", r_stairs: "Stairs",
@@ -1122,7 +1124,8 @@ function renderDetail() {
   const sub = [`${dday(r.arrival)} ${t("stay_to")} ${dday(r.departure)} ${r.departure.slice(0, 4)} (${t("d_nights", n)})`,
     r.rooms.length ? t("d_rooms", r.rooms.join(` ${t("d_and")} `)) : r.room_type, r.guests != null ? t("d_persons", r.guests) : "",
     [r.source, t("r_flow", t("flow_" + r.flow) || r.flow)].filter(Boolean).join(", "), r.rate_plan].filter(Boolean).join(" · ");
-  const acts = [r.lighthouse_url && `<a class="btn2" href="${esc(r.lighthouse_url)}" target="_blank" rel="noopener">${IC(P.ext)}${esc(t("d_open_lh"))}</a>`,
+  const acts = [r.mock && `<a class="btn2" href="demo.html#${esc(r.id)}">${IC(P.clock)}${esc(t("d_mock"))}</a>`,
+    r.lighthouse_url && `<a class="btn2" href="${esc(r.lighthouse_url)}" target="_blank" rel="noopener">${IC(P.ext)}${esc(t("d_open_lh"))}</a>`,
     r.app_link && `<a class="btn2" href="${esc(r.app_link)}" target="_blank" rel="noopener">${IC(P.eye)}${esc(t("d_app"))}</a>`,
     r.guest_id && guestById(r.guest_id) && `<a class="btn2" href="#" id="d-guest">${IC(P.users)}${esc(t("d_profile"))}</a>`].filter(Boolean).join("");
   // Tijdlijn: elke stap uit de planning met de kanalen en de laatste poging per kanaal
@@ -1728,6 +1731,8 @@ const nights = r => Math.round((new Date(r.departure) - new Date(r.arrival)) / 8
 // Labels bij de gast: formulier, trappen, berichten aan/uit, geannuleerd
 function resTags(r) {
   const tg = [];
+  // Mock-reservatie van de testpagina (alleen TST): badge met link naar de tijdlijn op de testpagina
+  if (r.mock) tg.push(`<a class="tag t-test" href="demo.html#${esc(r.id)}" title="${esc(t("r_mock_tip"))}" onclick="event.stopPropagation()">TEST</a>`);
   if (r.status === "cancelled") tg.push(`<span class="tag t-off">${esc(t("r_cancelled"))}</span>`);
   else tg.push(r.checkin_completed_at ? `<span class="tag t-on" title="${esc(stamp(r.checkin_completed_at))}">${esc(t("r_form"))}</span>` : `<span class="tag t-off">${esc(t("r_noform"))}</span>`);
   if (r.stairs) tg.push(`<span class="tag t-st" title="${esc(t("stairs_tip"))}">${esc(t("r_stairs"))}</span>`);

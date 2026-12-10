@@ -13,6 +13,12 @@ Er is geen testadres per omgeving meer.
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+# Testpagina met mock-reservaties (processes/demo.py, alleen buiten PRD): daar gaan de berichten wel naar het adres
+# en nummer dat op de testpagina ingegeven werd, niet naar het testadres van het hotel.
+_DIRECT: ContextVar[bool] = ContextVar("direct_delivery", default=False)
 
 
 def environment() -> str:
@@ -21,6 +27,24 @@ def environment() -> str:
 
 def is_production() -> bool:
     return environment() == "prd"
+
+
+def direct_active() -> bool:
+    """Loopt er nu een stap van een mock-reservatie (testpagina)? Nooit in PRD."""
+    return _DIRECT.get() and not is_production()
+
+
+@contextmanager
+def direct_delivery():
+    """Alleen voor de testpagina (processes/demo.py): berichten gaan naar het ingegeven adres en nummer van de
+    mock-reservatie, niet naar het testadres. Kan niet in PRD."""
+    if is_production():
+        raise RuntimeError("direct_delivery bestaat niet in PRD")
+    token = _DIRECT.set(True)
+    try:
+        yield
+    finally:
+        _DIRECT.reset(token)
 
 
 def is_test_guest(hotel_id: str, first_name: str | None, last_name: str | None) -> bool:
@@ -72,6 +96,8 @@ def route(kind: str, to: str, hotel_id: str | None = None) -> tuple[str | None, 
     """
     if is_production():
         return to, ""
+    if direct_active():  # mock-reservatie van de testpagina: het ingegeven adres zelf, met een kenteken
+        return to, "[DEMO] "
     test = test_address(kind, hotel_id)
     if not test:
         what = "testadres e-mail" if kind == "email" else "testnummer sms en WhatsApp"

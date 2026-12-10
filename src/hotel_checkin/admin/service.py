@@ -136,6 +136,8 @@ def reservations_page(hotel_id: str, q: str = "", date_from: str = "", date_to: 
     from hotel_checkin.guests import index
 
     rows = index.reservations(hotel_id)
+    if window is None:
+        rows = rows + _mock_rows(hotel_id)  # testpagina (alleen buiten PRD): mock-reservaties met badge TEST
     if ids is not None:
         want = set(ids)
         rows = [r for r in rows if r["id"] in want]
@@ -161,6 +163,19 @@ def reservations_page(hotel_id: str, q: str = "", date_from: str = "", date_to: 
     full = _parallel(lambda x: repo.get_reservation(hotel_id, x["id"]), page)
     items = reservations(hotel_id, only=[r for r in full if r])
     return {"items": items, "total": total, "offset": offset, "next": offset + len(page) if offset + len(page) < total else None}
+
+
+def _mock_rows(hotel_id: str) -> list[dict]:
+    """Mock-reservaties van de testpagina (processes/demo.py) als rijen voor de lijst. Leeg in PRD."""
+    from hotel_checkin.core.safety import is_production
+    from hotel_checkin.guests import index
+
+    if is_production():
+        return []
+    try:
+        return [index._row(index.reservation_row(r)) for r in repo.list_mock_reservations(hotel_id)]
+    except Exception:  # noqa: BLE001 - de lijst moet altijd laden
+        return []
 
 
 def reservations(hotel_id: str, only: list | None = None, msgs_by_res: dict | None = None) -> list[dict]:
@@ -207,10 +222,12 @@ def reservations(hotel_id: str, only: list | None = None, msgs_by_res: dict | No
                             _parallel(lambda r: repo.messages_for(hotel_id, r.reservation_id), only), strict=True))
     for r in (repo.list_reservations(hotel_id) if only is None else only):
         msgs = all_msgs.get(r.reservation_id, [])
+        mock = repo.is_mock(r.reservation_id)
         out.append({
             "id": r.reservation_id,
+            "mock": mock,  # mock-reservatie van de testpagina: badge TEST, link naar de testpagina
             "booking_number": r.booking_number or "",
-            "lighthouse_url": lighthouse + r.reservation_id,  # het id is de GUID van Lighthouse
+            "lighthouse_url": "" if mock else lighthouse + r.reservation_id,  # het id is de GUID van Lighthouse
             # Detailpagina van de reservatie (monitor): pincodes, betaling en de gast-app van deze gast
             "access_codes": [{"room": c.get("room", ""), "pin": c.get("pin", ""), "created_at": c.get("created_at", "")} for c in r.access_codes],
             "pms_codes_at": r.pms_codes_at.isoformat() if r.pms_codes_at else "",

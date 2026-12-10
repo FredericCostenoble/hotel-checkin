@@ -317,7 +317,12 @@ REPLY_INFO_ATTEMPTS = 2
 
 
 def phone_enabled(hotel_id: str) -> bool:
-    """WhatsApp en sms aan? (zodra Twilio betaald is en de sjablonen goedgekeurd zijn)"""
+    """WhatsApp en sms aan? (zodra Twilio betaald is en de sjablonen goedgekeurd zijn). Op de testpagina
+    (mock-reservaties, nooit in PRD) altijd: daar moet de hele flow te zien zijn."""
+    from hotel_checkin.core.safety import direct_active
+
+    if direct_active():
+        return True
     return str(hotel_setting(hotel_id, "MESSAGING_PHONE", default="false", shared=False)).lower() == "true"
 
 
@@ -368,7 +373,7 @@ def _rendered(hotel_id: str, step: workflow.Step, r: Reservation, cfg: dict, ext
             start, _end = grant_access.period(hotel_id, r)
             data["code_geldig_van"] = templates.format_moment(start, r.guest.language)
             data["code_geldig_tot"] = templates.format_moment(grant_access.checkout_at(hotel_id, r), r.guest.language)
-        notes.append("Salto is nog niet actief: XXXXXX is geen echte pincode.")
+        notes.append("Salto is nog niet actief: de pincode is een voorbeeld en werkt niet.")
     if test and pay != "none" and not has_pay_link(r):
         data["betaal_link"] = "#nog-geen-betaallink"
         if not data.get("openstaand_bedrag"):
@@ -617,7 +622,9 @@ def phone_messages(hotel_id: str, step: workflow.Step, r: Reservation, sms_text:
     out = []
     for c in codes:
         fields = {**values, "kamer": c["room"], "kamer_kort": c["short"], "pincode": c["pin"]}
-        text = templates._fill(texts["sms_kamer"], templates._Fields(fields))
+        # met de velden van het hotel ({hotel_naam}), zoals in de andere teksten
+        hotel_fields = templates._config_fields(templates.load_hotel_config(hotel_id))
+        text = templates._fill(texts["sms_kamer"], templates._Fields({**hotel_fields, **fields}))
         out.append((c["room"], text, fields))
     return out
 

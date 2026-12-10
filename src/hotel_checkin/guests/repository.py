@@ -47,6 +47,8 @@ T_STATE = "RobotState"  # kleine toestand per hotel, bv. tot waar de mailbox gel
 T_FORMS = "CheckinForms"  # elke indiening van het check-in-formulier, nooit overschreven (vangnet)
 T_LISTS = "DailyLists"  # ontbijtlijst en kuislijst per dag (alleen de laatste 15 per soort)
 T_EVIDENCE = "PmsEvidence"  # zelftest Lighthouse: de pagina's die niet meer klopten (bewijs om te herstellen)
+T_MOCK = "MockReservations"  # mock-reservaties van de testpagina (processes/demo.py), nooit in PRD, nooit in Lighthouse
+MOCK_PREFIX = "mock-"  # reservation_id van een mock-reservatie
 T_VISITS = "PageVisits"  # wanneer de gast zijn verblijfspagina opende (per reservatie), voor de monitor
 
 _client_factory = None  # alleen voor tests: functie die een tabelnaam krijgt en een tabel teruggeeft
@@ -90,8 +92,25 @@ def _q(value: str) -> str:
     return value.replace("'", "''")
 
 
+def is_mock(reservation_id: str | None) -> bool:
+    """Mock-reservatie van de testpagina (processes/demo.py)? Die staat in een eigen tabel: de robot, de lijsten,
+    de monitor en het dagelijkse overzicht zien ze niet."""
+    return bool(reservation_id) and reservation_id.startswith(MOCK_PREFIX)
+
+
+def _res_table(reservation_id: str):
+    if is_mock(reservation_id):
+        from hotel_checkin.core.safety import is_production
+
+        if is_production():
+            raise RuntimeError("mock-reservaties bestaan niet in PRD")
+        return _table(T_MOCK)
+    return _table(T_RESERVATIONS)
+
+
 def _msg_pk(hotel_id: str, reservation_id: str) -> str:
-    return f"{_key(hotel_id)}|{_key(reservation_id)}"
+    # mock-reservaties in een eigen reeks partities, buiten het bereik van het hotel (_prefix_filter)
+    return f"{'mock~' if is_mock(reservation_id) else ''}{_key(hotel_id)}|{_key(reservation_id)}"
 
 
 # ---------------------------------------------------------------- reservaties
@@ -281,7 +300,7 @@ def save_reservation(reservation: Reservation, fields: tuple[str, ...] | list[st
     Optimistische concurrentie (ETag): veranderde de rij tussen lezen en schrijven, dan opnieuw lezen en
     samenvoegen.
     """
-    table = _table(T_RESERVATIONS)
+    table = _res_table(reservation.reservation_id)
     pk, rk = _key(reservation.hotel_id), _key(reservation.reservation_id)
     from azure.core import MatchConditions
     from azure.core.exceptions import ResourceExistsError, ResourceModifiedError
@@ -327,9 +346,10 @@ def save_reservation(reservation: Reservation, fields: tuple[str, ...] | list[st
         _index_token(reservation.hotel_id, reservation.reservation_id, entity["token"])
     reservation.created_at = datetime.fromisoformat(entity["created_at"])
     reservation.updated_at = datetime.fromisoformat(entity["updated_at"])
-    from hotel_checkin.guests import index
+    if not is_mock(reservation.reservation_id):
+        from hotel_checkin.guests import index
 
-    index.put_reservation(_from_entity(entity))  # zoals bewaard (ook velden die dit proces niet schreef)
+        index.put_reservation(_from_entity(entity))  # zoals bewaard (ook velden die dit proces niet schreef)
     return reservation
 
 
@@ -409,7 +429,9 @@ def delete_reservation(hotel_id: str, reservation_id: str) -> None:
     delete_form_submissions(hotel_id, reservation_id)
     if r is not None and r.token:
         _table(T_TOKENS).delete_entity(_key(r.token), "")
-    _table(T_RESERVATIONS).delete_entity(_key(hotel_id), _key(reservation_id))
+    _res_table(reservation_id).delete_entity(_key(hotel_id), _key(reservation_id))
+    if is_mock(reservation_id):
+        return
     from hotel_checkin.guests import index
 
     index.drop_reservation(hotel_id, reservation_id)
@@ -417,7 +439,7 @@ def delete_reservation(hotel_id: str, reservation_id: str) -> None:
 
 def get_reservation(hotel_id: str, reservation_id: str) -> Reservation | None:
     try:
-        return _from_entity(_table(T_RESERVATIONS).get_entity(_key(hotel_id), _key(reservation_id)))
+        return _from_entity(_res_table(reservation_id).get_entity(_key(hotel_id), _key(reservation_id)))
     except Exception:  # noqa: BLE001 - niet gevonden
         return None
 
@@ -601,6 +623,16 @@ def was_sent(hotel_id: str, reservation_id: str, message_type: str, channel: str
         m["message_type"] == message_type and m["ok"] and (channel is None or m["channel"] == channel)
         for m in messages_for(hotel_id, reservation_id)
     )
+
+
+def list_mock_reservations(hotel_id: str) -> list[Reservation]:
+    """Mock-reservaties van de testpagina (processes/demo.py). Leeg in PRD."""
+    from hotel_checkin.core.safety import is_production
+
+    if is_production():
+        return []
+    rows = _table(T_MOCK).query_entities(f"PartitionKey eq '{_q(_key(hotel_id))}'")
+    return sorted((_from_entity(e) for e in rows), key=lambda r: (r.created_at or _now(), r.reservation_id), reverse=True)
 
 
 def list_reservations(hotel_id: str) -> list[Reservation]:
@@ -944,6 +976,8 @@ def record_visit(hotel_id: str, reservation_id: str, codes_shown: bool) -> dict:
     Bewaart eerste en laatste keer, het aantal bezoeken en wanneer de pincode voor het eerst en laatst getoond werd."""
     table = _table(T_VISITS)
     now = _now()
+    if is_mock(reservation_id):
+        return {}
     try:
         e = dict(table.get_entity(_key(hotel_id), _key(reservation_id)))
     except Exception:  # noqa: BLE001 - eerste bezoek
