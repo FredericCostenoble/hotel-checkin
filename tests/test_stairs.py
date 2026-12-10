@@ -22,7 +22,7 @@ def _save(room_type="Twin room", token="tok", arrival=date(2099, 1, 1), **kw):
 
 
 def test_question_only_for_ordinary_rooms():
-    assert service.stairs_question("lucca", "Twin room")["nl"]["q"].startswith("Een van de gasten")
+    assert service.stairs_question("lucca", "Twin room")["nl"]["q"].startswith("Loopt iemand van u")
     assert service.stairs_question("lucca", "Family apartment") is None  # appartement: geen andere kamer
     assert service.stairs_question("lucca", "Historical Suite") is None
     assert service.stairs_question("lucca", "Superior double", ["FAMILY APARTMENT"]) is None

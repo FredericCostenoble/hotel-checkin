@@ -30,6 +30,7 @@ const API = window.CHECKIN_API || "";
   let formFilled = false;  // het formulier één keer vullen, niet overschrijven terwijl de gast typt
   const doorState = {};  // deur -> ready, busy, done, fail
   let doorStatus = {};  // deur -> {online, locked} volgens Salto (alleen tijdens het verblijf)
+  let doorStatusAt = null;  // wanneer die toestand gelezen werd
   const CACHE_KEY = "gastapp:" + token;
   const PAY_KEY = "gastapp-pay:" + token;
   const PAY_PENDING_MS = 30 * 60 * 1000;
@@ -71,6 +72,12 @@ const API = window.CHECKIN_API || "";
     lock: (s) => svg('<rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path>', s || 24),
     arrow: () => svg('<path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path>', 26, 2.6),
     cup: (s) => svg('<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"></path><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"></path><path d="M8 3v3M12 3v3"></path>', s),
+    key2: (s) => svg('<circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9M16 7l3 3M14 9l2 2"></path>', s),
+    euro: (s) => svg('<path d="M17 6.5A7 7 0 1 0 17 17.5"></path><path d="M4 10h9M4 14h9"></path>', s || 22),
+    home: () => svg('<path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path>', 22),
+    warn: () => svg('<path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17h.01"></path>', 20),
+    info: () => svg('<circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path>', 20),
+    bag: (s) => svg('<rect x="4" y="8" width="16" height="12" rx="2"></rect><path d="M9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"></path>', s),
     star: () => svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"></path>', 22),
     alert: () => svg('<circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5"></path><circle cx="12" cy="16.5" r="0.6"></circle>', 22),
     nonet: () => svg('<path d="M3 3l18 18"></path><path d="M8.5 15.5a5 5 0 0 1 7 0"></path><path d="M5 12a10 10 0 0 1 4.5-2.6"></path><path d="M14.5 9.4A10 10 0 0 1 19 12"></path><circle cx="12" cy="19" r="1"></circle>', 24),
@@ -108,104 +115,110 @@ const API = window.CHECKIN_API || "";
   function payOpen() { return data.pay && !data.pay.paid && data.pay.kind !== "invoice" && data.pay.open > 0.004; }
   const invoiceLater = () => !!(data.pay && data.pay.kind === "invoice");  // factuur achteraf: niets online betalen
 
-  // ------------------------------------------------------------ kaarten
+  // ------------------------------------------------------------ opbouw volgens het ontwerp (Claude Design, fases A tot E)
+  // Elke pagina: kop met de gast, stappenbalk (alleen voor aankomst), de kaart Nu (open, kopband in de accentkleur),
+  // de bewaarbalk (A tot D), dan de groepen Info, Straks en Klaar: elk onderdeel is één ingeklapte regel die de gast
+  // kan openklappen. Wat de gast open- of dichtklapt, blijft zo tot de fase wijzigt.
+  const roomPaid = () => invoiceLater() || !!(data.access && data.access.room_paid) || !!(data.pay && data.pay.paid);
+  const hasCodes = () => ((data.access && data.access.codes) || []).length > 0;
+  const lowerNoun = (x) => lang === "de" ? x : x.toLowerCase();  // Duits: zelfstandige naamwoorden met hoofdletter
   function guestHtml() {
     const rs = rooms();
     const roomLine = rs.length > 1
       ? rs.map((r) => t("room_n", r.room)).join(` ${t("and")} `).replace(/^(.)/, (c) => c.toUpperCase())
       : [rs.length ? t("room_n", rs[0].room) : "", data.room_type, rs.length ? roomSub(rs[0]) : ""].filter(Boolean).join(" · ");
-    const people = [data.guest_count ? t("persons", data.guest_count) : "", rs.length > 1 ? t("n_rooms", rs.length) : "", t("nights", data.nights)].filter(Boolean).join(" · ");
-    const dates = data.phase === "stay"
-      ? t("checkout_until", data.times.checkout_until) + ", " + fmtDay(data.departure)
-      : t("range", fmtDay(data.arrival), fmtDayYear(data.departure));
+    const dates = data.phase === "stay" ? t("checkout_on", fmtDay(data.departure), data.times.checkout_until)
+      : data.phase === "after" ? t("left_on", fmtDay(data.departure))
+      : t("range", fmtDay(data.arrival), fmtDay(data.departure)) + " · " + t("nights", data.nights);
     return `<h1>${esc(data.first_name)} ${esc(data.last_name)}</h1>
       <div class="meta">${I.cal()}<span>${esc(dates)}</span></div>
-      ${roomLine ? `<div class="meta">${I.bed()}<span>${esc(roomLine)}</span></div>` : ""}
-      <div class="meta">${I.person()}<span>${esc(people)}</span></div>`;
+      ${roomLine ? `<div class="meta">${I.bed()}<span>${esc(roomLine)}</span></div>` : ""}`;
   }
 
-  // De vier stappen van het verblijf, met de kaart waar de gast ze terugvindt (nummer in de titel van die kaart).
-  function stepList() {
-    const a = data.access || {};
-    const pay = data.pay;
-    const steps = [];
-    steps.push([t("step_checkin"), data.completed ? "done" : "now", data.completed ? t("st_done") : t("st_todo"), "details-card"]);
-    if (invoiceLater()) steps.push([t("step_pay"), "done", t("st_invoice"), "todo-card"]);
-    else if (pay && pay.paid) steps.push([t("step_pay"), "done", t("st_done"), "todo-card"]);
-    else if (payOpen()) steps.push([t("step_pay"), data.completed ? "now" : "", data.completed ? t("st_todo") : t("st_later"), "todo-card"]);
-    else steps.push([t("step_pay"), "", t("st_later"), "todo-card"]);
-    const codes = (a.codes || []).length;
-    steps.push([t("step_code"), codes ? "done" : "", codes ? t("st_done") : a.code_date && a.code_date > todayIso() ? t("st_from", fmtDay(a.code_date)) : t("st_later"), "access-card"]);
-    steps.push([t("step_doors"), "", t("st_from", fmtDay(data.arrival)), "access-card"]);
-    return steps;
+  // Stappenbalk: [stand, label, waar de stap op de pagina staat]; stand done, now of "" (later)
+  function stepStates() {
+    const s1 = data.completed ? "done" : "now";
+    const s2 = !data.completed ? "" : roomPaid() ? "done" : "now";
+    const s3 = data.phase === "stay" ? "done" : data.completed && s2 === "done" ? "now" : "";
+    return [[s1, t("s_details"), "details"], [s2, t("s_pay"), "pay"], [s3, t("s_code"), "code"], [data.phase === "stay" ? "now" : "", t("s_doors"), "doors"]];
   }
-
-  const stepNum = (cls, i) => `<span class="num ${cls}">${cls === "done" ? I.check(16) : i + 1}</span>`;
-
-  // Nummer in het rondje voor de titel van een kaart, zelfde stand als in de opsomming bovenaan.
-  function cardNum(i) {
-    const st = stepList()[i];
-    return st ? stepNum(st[1], i) : "";
-  }
-
   function stepsHtml() {
-    return `<ol class="steps">${stepList().map(([label, cls, status, target], i) =>
-      // Alleen een link als dat deel al op de pagina staat: voor de online check-in is dat alleen "uw gegevens".
-      (target === "details-card" || data.completed)
-        ? `<li class="${cls}"><a class="jump" href="#${target}" data-jump="${target}">${stepNum(cls, i)}<span class="sl">${esc(label)}</span><span class="ss">${esc(status)}</span></a></li>`
-        : `<li class="${cls}">${stepNum(cls, i)}<span class="sl">${esc(label)}</span><span class="ss">${esc(status)}</span></li>`).join("")}</ol>`;
+    return stepStates().map(([st, label, target], i) =>
+      `<a class="step ${st}" href="#" data-step="${target}" aria-label="${esc(t("step_aria", i + 1, label, st === "done" ? t("st_done") : st === "now" ? t("st_todo") : t("st_later")))}"><span class="dot">${st === "done" ? svg('<path d="M5 12.5l4.5 4.5L19 7.5"></path>', 16, 3) : i + 1}</span><span class="lbl">${esc(label)}</span></a>`).join("");
   }
 
-  function warningHtml() {
-    return `<div class="note warn">${I.alert()}<span>${esc(t("link_warning"))}</span></div>`;
-  }
+  // Kaart Nu: kopband in de accentkleur met titel en badge
+  const nowCard = (title, badgeText, body) => `<section class="card now" id="now-card"><div class="cardh"><h2 class="ct"><span>${esc(title)}</span></h2>${badgeText ? `<span class="badge b-now">${esc(badgeText)}</span>` : ""}</div><div class="nowb">${body}</div></section>`;
 
-  function introHtml() {
-    return `<h2 class="ct"><span>${esc(t("intro_title"))}</span></h2>
-      <p>${esc(t(data.completed ? "intro_done" : "intro_new"))}</p>
-      ${stepsHtml()}
-      <div class="keep home-in">${keepHtml(true)}</div>`;
-  }
-
-  function payItemHtml() {
+  function payBody(withLead) {
     const p = data.pay;
-    if (!p) return "";
-    if (invoiceLater()) return `<div class="todo"><div class="todo-h"><span>${esc(t("pay_invoice"))}</span>${badge("b-ok", I.check(), t("st_invoice"))}</div><div class="muted">${esc(t("pay_invoice_text"))}</div></div>`;
-    if (p.paid) {
-      if (!stored(PAY_KEY)) return "";
-      return `<div class="todo"><div class="todo-h"><span>${esc(t("pay_paid"))}</span>${badge("b-ok", I.check(), t("pay_paid"))}</div><div class="muted">${esc(t("pay_paid_text"))}</div></div>`;
+    const a = data.access || {};
+    const kind = p.kind === "city_tax" ? t("pay_kind_tax") : p.with_tax ? t("pay_kind_balance") : "";
+    let html = `<div class="amount"><span class="big-amount">${esc(p.amount)}</span>${kind ? `<span class="muted">${esc(kind)}</span>` : ""}</div>`;
+    if (p.tax) html += `<div class="muted">${esc(t("pay_tax_line", p.tax.persons, p.tax.nights, p.tax.rate))}</div>`;
+    if (p.kind === "city_tax") html += `<div class="muted">${esc(t("pay_tax_optional"))}</div>`;
+    if (withLead && !a.room_paid) {
+      html += a.code_date && a.code_date > todayIso()
+        ? `<p class="lead" style="margin:0">${esc(t("lead_pay_code", fmtDay(a.code_date))).replace(esc(fmtDay(a.code_date)), `<b>${esc(fmtDay(a.code_date))}</b>`)}</p>`
+        : `<p class="lead" style="margin:0">${esc(t("lead_pay_soon"))}</p>`;
     }
-    if (!payOpen()) return "";
-    const label = p.kind === "city_tax" ? t("pay_city_tax") : t("pay_balance");
-    let body = "";
-    if (p.tax) body += `<div class="muted">${esc(t("pay_tax_line", p.tax.persons, p.tax.nights, p.tax.rate))}</div>`;
-    // Alleen de toeristenbelasting: geen voorwaarde voor de pincode, mag ook ter plaatse
-    if (p.kind === "city_tax") body += `<div class="muted">${esc(t("pay_tax_optional"))}</div>`;
-    if (data.access && !data.access.room_paid) body += `<div class="muted">${esc(t("pay_room_first"))}</div>`;
-    if (payPending()) {
-      body += note(I.clock(), esc(t("pay_pending")));
-      return `<div class="todo"><div class="todo-h"><span>${esc(label)}</span>${badge("b-wait", I.spin().replace('width="26" height="26"', 'width="16" height="16"'), t("badge_busy"))}</div><div class="big-amount">${esc(p.amount)}</div>${body}</div>`;
-    }
-    body += p.url
-      ? `<a class="btn" id="pay-btn" href="${esc(p.url)}" target="_blank" rel="noopener">${I.card()}${esc(t("pay_button"))} ${esc(p.amount)}</a>`
-      : note(I.clock(), esc(t("pay_soon")));
-    return `<div class="todo"><div class="todo-h"><span>${esc(label)}</span><span>${esc(p.amount)}</span></div>${body}</div>`;
+    if (payPending()) return html + note(I.clock(), esc(t("pay_pending")));
+    return html + (p.url
+      ? `<a class="${withLead ? "btn" : "btn2"}" id="pay-btn" href="${esc(p.url)}" target="_blank" rel="noopener">${I.euro()}${esc(t("pay_button"))}</a>`
+      : note(I.clock(), esc(t("pay_soon"))));
   }
 
-  function todoHtml() {
-    const item = payItemHtml();
-    const open = payOpen() ? 1 : 0;
-    const a = data.access || {};
-    let rest = "";
-    if (!item) {
-      const codes = (a.codes || []).length;
-      rest = `<p>${esc(codes ? t("all_ok_ready") : a.code_date && a.code_date > todayIso() ? t("all_ok_code", fmtDay(a.code_date)) : t("all_ok_soon"))}</p>`;
-    } else if (open && !(a.codes || []).length && a.room_paid && a.code_date && a.code_date > todayIso()) {
-      rest = note(I.clock(), esc(t("code_on", fmtDay(a.code_date))));
+  function tileHtml(kind, r) {
+    const a = data.access;
+    const codes = a.codes || [];
+    const isFront = kind === "front";
+    const title = isFront ? t("front_door") : r ? t("room_n", r.room) : t("room");
+    const icon = isFront ? I.door(24) : r && r.own_entrance ? I.key(24) : I.bed(24);
+    let sub = isFront ? (data.hotel.address || "").split(",")[0] : r ? roomSub(r) : "";
+    const accessText = !isFront && r && r.own_entrance ? (r.access[lang] || r.access.en || "") : "";
+    const door = isFront ? "front" : r ? "room:" + r.room : "";
+    let pin = null;
+    let label = t("code_label");
+    if (isFront) {
+      const viaFront = codes.filter((c) => { const rr = rooms().find((x) => x.room === c.room); return !rr || !rr.own_entrance; });
+      if (viaFront.length) pin = viaFront[0].pin;
+      if (viaFront.length > 1) label = t("code_label_multi");
+    } else if (r) {
+      const c = roomCode(r.room);
+      pin = c ? c.pin : null;
     }
-    const head = open ? badge("b-todo", I.chev(), t("n_open", open)) : badge("b-ok", I.check(), t("all_ok"));
-    return `<h2 class="ct"><span class="ct-l">${cardNum(1)}<span>${esc(t("card_todo"))}</span></span>${head}</h2>${item}${rest}`;
+    let state = "";
+    let body = "";
+    if (pin) {
+      body = sliderHtml(door, isFront ? t("door_front") : t("door_room", r ? r.room : "")) + codeBlockHtml(door, pin, label);
+      if (data.phase === "stay") {
+        const ds = doorStatus[door];
+        if (ds && ds.online === false) {
+          body = `<div class="lockstate off">${I.nonet()}<span>${esc(t("lock_offline"))}</span></div>` + codeBlockHtml(door, pin, label);
+        } else if (ds && ds.locked !== null && ds.locked !== undefined) {
+          state = ds.locked ? badge("b-wait", I.lock(16), t("lock_badge_locked")) : badge("b-ok", I.check(), t("lock_badge_open"));
+          if (doorStatusAt) sub = [sub, t("status_at", fmt(doorStatusAt, { hour: "2-digit", minute: "2-digit" }))].filter(Boolean).join(" · ");
+        } else {
+          state = badge("b-ok", I.check(), t("badge_open"));
+        }
+      }
+    } else if (!roomPaid()) {
+      state = badge("b-wait", I.clock(16), t("badge_no_code"));
+      body = `<div class="codebox lock">${I.lock(26)}<b>${esc(t("pay_for_code"))}</b></div>`;
+    } else {
+      state = badge("b-wait", I.clock(16), t("badge_not_yet"));
+      body = note(I.clock(), esc(t("code_soon")));
+    }
+    return `<div class="tile${pin ? "" : " later"}"><div class="tile-h"><div class="tile-t">${icon}<span>${esc(title)}</span></div>${state}</div>
+      ${sub ? `<div class="tile-s">${esc(sub)}</div>` : ""}
+      ${accessText ? note(I.pin(), esc(accessText)) : ""}${body}</div>`;
   }
+  function tilesHtml() {
+    const rs = rooms();
+    return (data.access.front_door ? tileHtml("front") : "") + (rs.length ? rs.map((r) => tileHtml("room", r)).join("") : tileHtml("room", null));
+  }
+  const howtoHtml = () => `<div class="howto"><div class="keypad" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0].map((k) => `<span>${k}</span>`).join("")}<span class="go">↵</span></div><div style="font-size:15px"><b>${esc(t("howto_title"))}</b><br>${esc(t("howto_text"))}</div></div>`;
+  const shareWarn = () => `<div class="warn">${I.warn()}<span>${esc(t("share_warn"))}</span></div>`;
 
   function sliderHtml(door, label) {
     const a = data.access;
@@ -234,172 +247,190 @@ const API = window.CHECKIN_API || "";
     return `<div class="codebox">${codeHtml(pin)}<div class="codelbl">${esc(label)}</div></div>`;
   }
 
-  function tileHtml(kind, r) {
-    const a = data.access;
-    const codes = a.codes || [];
-    const isFront = kind === "front";
-    const title = isFront ? t("front_door") : r ? t("room_n", r.room) : t("room");
-    const icon = isFront ? I.door(24) : r && r.own_entrance ? I.key(24) : I.bed(24);
-    const sub = isFront ? (data.hotel.address || "").split(",")[0] : r ? roomSub(r) : "";
-    const accessText = !isFront && r && r.own_entrance ? (r.access[lang] || r.access.en || "") : "";
-    const door = isFront ? "front" : r ? "room:" + r.room : "";
-    let pin = null;
-    let label = t("code_label");
-    if (isFront) {
-      const viaFront = codes.filter((c) => { const rr = rooms().find((x) => x.room === c.room); return !rr || !rr.own_entrance; });
-      if (viaFront.length) pin = viaFront[0].pin;
-      if (viaFront.length > 1) label = t("code_label_multi");
-    } else if (r) {
-      const c = roomCode(r.room);
-      pin = c ? c.pin : null;
-    }
-    let state = "";
-    let body = "";
-    if (pin) {
-      state = data.phase === "stay" ? badge("b-ok", I.check(), t("badge_open")) : badge("b-wait", I.clock(16), t("st_from", fmtDay(data.arrival)));
-      body = sliderHtml(door, isFront ? t("door_front") : t("door_room", r ? r.room : "")) + codeBlockHtml(door, pin, label);
-    } else if (!a.room_paid && data.pay && !data.pay.paid) {
-      state = badge("b-wait", I.clock(16), t("badge_no_code"));
-      body = `<div class="codebox lock">${I.lock(26)}<b>${esc(t("pay_for_code"))}</b></div>`;
-    } else {
-      state = badge("b-wait", I.clock(16), t("badge_not_yet"));
-      body = note(I.clock(), a.code_date && a.code_date > todayIso() ? esc(t("code_on", fmtDay(a.code_date))).replace(esc(fmtDay(a.code_date)), `<b>${esc(fmtDay(a.code_date))}</b>`) : esc(t("code_soon")));
-    }
-    const ds = pin && data.phase === "stay" ? doorStatus[door] : null;
-    if (ds && ds.online === false) {
-      body = `<div class="lockstate off">${I.nonet()}<span>${esc(t("lock_offline"))}</span></div>` + codeBlockHtml(door, pin, label);
-    } else if (ds && ds.locked !== null && ds.locked !== undefined) {
-      body = `<div class="lockstate ${ds.locked ? "" : "open"}">${ds.locked ? I.lock(20) : svg('<rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 7.5-2"></path>', 20)}<span>${esc(t(ds.locked ? "lock_locked" : "lock_unlocked"))}</span></div>` + body;
-    }
-    const later = pin ? "" : " later";
-    return `<div class="tile${later}"><div class="tile-h"><div class="tile-t">${icon}<span>${esc(title)}</span></div>${state}</div>
-      ${sub ? `<div class="tile-s">${esc(sub)}</div>` : ""}
-      ${accessText ? note(I.pin(), esc(accessText)) : ""}${body}</div>`;
-  }
-
-  function accessHtml() {
-    const a = data.access;
-    let tiles = "";
-    if (a.front_door) tiles += tileHtml("front");
-    const rs = rooms();
-    tiles += rs.length ? rs.map((r) => tileHtml("room", r)).join("") : tileHtml("room", null);
-    const howto = (a.codes || []).length
-      ? `<div class="howto"><div class="keypad" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0].map((k) => `<span>${k}</span>`).join("")}<span class="go">↵</span></div><div style="font-size:15px"><b>${esc(t("howto_title"))}</b><br>${esc(t("howto_text"))}</div></div>`
-      : "";
-    return `<h2 class="ct"><span class="ct-l">${cardNum(2)}<span>${esc(t("card_access"))}</span></span></h2>${tiles}${howto}${(a.codes || []).length ? warningHtml() : ""}`;
-  }
-
   function contactButtons() {
     const h = data.hotel;
     return (h.whatsapp ? `<a class="btn2" href="${esc(h.whatsapp)}" target="_blank" rel="noopener">${I.chat(22)}${esc(t("whatsapp"))}</a>` : "")
       + `<a class="btn2" href="tel:${esc(h.phone.replace(/\s/g, ""))}">${I.phone(22)}${esc(t("call"))}</a>`;
   }
+  const btnRow = () => `<div class="btnrow">${contactButtons()}</div>`;
 
-  function stayHtml() {
+  // ------------------------------------------------------------ inhoud van de ingeklapte onderdelen
+  function stayRows() {
     const tm = data.times;
     const rs = rooms();
     const roomVal = rs.length
       ? rs.map((r) => esc([t("room_n", r.room), rs.length === 1 ? data.room_type : ""].filter(Boolean).join(", ")) + (roomSub(r) ? "<br>" + esc(roomSub(r)) : "")).join("<br>")
       : esc(data.room_type);
-    return `<h2 class="ct"><span>${esc(t("card_stay"))}</span></h2><div class="rows">
+    return `<div class="rows">
       ${row(I.cal(), t("arrival"), esc(fmtDayYear(data.arrival) + (tm.checkin_from ? ", " + t("from_time", tm.checkin_from) : "")))}
       ${row(I.cal(), t("departure"), esc(fmtDayYear(data.departure) + (tm.checkout_until ? ", " + t("until_time", tm.checkout_until) : "")),
         `<div class="muted">${esc(t("luggage"))}${data.access && data.access.front_door && tm.front_door_until ? " " + esc(t("front_until", tm.front_door_until)) : ""}</div>`)}
       ${roomVal ? row(I.bed(), rs.length > 1 ? t("rooms") : t("room"), roomVal) : ""}
-      ${data.guest_count ? row(I.person(), t("guests"), esc(t("persons", data.guest_count))) : ""}
+      ${data.guest_count ? row(I.person(), t("guests"), esc(t("persons", data.guest_count) + ", " + t("nights", data.nights))) : ""}
       ${tm.breakfast_from ? row(I.cup(), t("breakfast"), esc(t("range", tm.breakfast_from, tm.breakfast_until))) : ""}
     </div>`;
   }
-
-  function practicalHtml(withButtons) {
-    const h = data.hotel;
+  const addressRow = () => row(I.pin(), t("address"), esc(data.hotel.address), data.hotel.map_url ? `<a class="lnk" href="${esc(data.hotel.map_url)}" target="_blank" rel="noopener">${esc(t("open_map"))}</a>` : "");
+  const contactRow = () => row(I.phone(), t("contact"), `<a href="tel:${esc(data.hotel.phone.replace(/\s/g, ""))}">${esc(data.hotel.phone)}</a><br><a href="mailto:${esc(data.hotel.email)}">${esc(data.hotel.email)}</a>`);
+  const wifiRow = () => data.wifi ? row(I.wifi(), t("wifi"), esc(data.wifi.per_room ? t("wifi_room") : t("wifi_shared", data.wifi.name, data.wifi.password))) : "";
+  const receptionRow = () => data.times.reception_from ? row(I.desk(), t("reception"), esc(t("range", data.times.reception_from, data.times.reception_until))) : "";
+  function practicalRows() {
+    return `<div class="rows">${addressRow()}${wifiRow()}${receptionRow()}${contactRow()}</div>`;
+  }
+  // Tijdens het verblijf: wat de gast nu nodig heeft (wifi, ontbijt, check-out, receptie) en de knoppen
+  function practicalStay() {
     const tm = data.times;
-    const w = data.wifi;
-    return `<h2 class="ct"><span>${esc(t(withButtons === "contact" ? "contact" : "card_practical"))}</span></h2><div class="rows">
-      ${row(I.pin(), t("address"), esc(h.address), h.map_url ? `<a class="lnk" href="${esc(h.map_url)}" target="_blank" rel="noopener">${esc(t("open_map"))}</a>` : "")}
-      ${withButtons !== "contact" && w ? row(I.wifi(), t("wifi"), esc(w.per_room ? t("wifi_room") : t("wifi_shared", w.name, w.password))) : ""}
-      ${withButtons !== "contact" && tm.reception_from ? row(I.desk(), t("reception"), esc(t("range", tm.reception_from, tm.reception_until))) : ""}
-      ${row(I.phone(), t("contact"), `<a href="tel:${esc(h.phone.replace(/\s/g, ""))}">${esc(h.phone)}</a><br><a href="mailto:${esc(h.email)}">${esc(h.email)}</a>`)}
-    </div><div class="btnrow">${contactButtons()}</div>`;
+    const co = t("range_day_until", fmtDay(data.departure), tm.checkout_until) + ". " + t("checkout_note")
+      + (data.access && data.access.front_door && tm.front_door_until ? ", " + t("front_until_short", tm.front_door_until) : ".");
+    return `<div class="rows">${wifiRow()}
+      ${tm.breakfast_from ? row(I.cup(), t("breakfast"), esc(t("range", tm.breakfast_from, tm.breakfast_until))) : ""}
+      ${tm.checkout_until ? row(I.bag(), t("checkout"), esc(co)) : ""}
+      ${receptionRow()}</div>${btnRow()}`;
+  }
+  function paidSummary() {
+    if (invoiceLater()) return [t("st_invoice"), t("sum_invoice"), `<p class="muted">${esc(t("pay_invoice_text"))}</p>`];
+    if (payOpen()) return [t("card_room_paid"), t("sum_room_paid"), `<p class="muted">${esc(t("sum_room_paid_text"))}</p>`];
+    return [t("pay_paid"), t("sum_paid"), `<p class="muted">${esc(t("pay_paid_text"))}</p>`];
   }
 
-  function afterHtml() {
-    return `<p class="thanks">${esc(t("after_title"))}</p><div class="muted">${esc(t("after_text"))}</div>`;
-  }
-  function reviewHtml() {
-    return `<h2 class="ct"><span>${esc(t("card_review"))}</span></h2><div>${esc(t("review_text"))}</div>
-      <a class="btn" href="${esc(data.hotel.review_url)}" target="_blank" rel="noopener">${I.star()}${esc(t("review_button"))}</a>`;
+  // Een onderdeel: [id, soort (info, later, done), icoon, titel, kernregel, inhoud]
+  const F = (id, kind, icon, title, sum, body) => ({ id, kind, icon, title, sum, body });
+  function foldsFor() {
+    const a = data.access || {};
+    const ph = data.phase;
+    const info = [];
+    const later = [];
+    const done = [];
+    const stayLine = t("range", fmtDay(data.arrival), fmtDay(data.departure)) + " · " + (rooms().length ? rooms().map((r) => lowerNoun(t("room_n", r.room))).join(", ") : "");
+    const codeDay = a.code_date && a.code_date > todayIso() ? fmtDay(a.code_date) : "";
+    const doorsFrom = a.unlock && a.unlock.front ? fmtMoment(a.unlock.front.from) : fmtDay(data.arrival) + (data.times.checkin_from ? " " + data.times.checkin_from : "");
+    const taxFold = () => F("tax", "later", I.euro(20), data.pay.kind === "city_tax" ? t("pay_city_tax") : t("pay_balance"),
+      data.pay.amount + " · " + t(ph === "stay" ? "sum_tax_stay" : "sum_tax"), payBody(false));
+    const codeFold = () => F("code", "later", I.key2(20), t("s_code_title"),
+      roomPaid() ? (codeDay ? t("sum_code_on", codeDay) : t("sum_code_soon")) : (codeDay ? t("sum_code_on_pay", codeDay) : t("sum_code_pay")),
+      note(I.clock(), esc(roomPaid() ? (codeDay ? t("code_on", codeDay) : t("code_soon")) : t("pay_room_first"))));
+    const doorsFold = () => F("doors", "later", I.door(20), t("step_doors"), t("st_from", doorsFrom), `<p class="muted">${esc(t("doors_later", doorsFrom))}</p>`);
+    const detailsFold = (sum) => F("details", "done", I.check(20), t("card_details"), sum, null);
+    if (ph === "after") {
+      info.push(F("stay", "info", I.cal(20), t("card_stay"), stayLine, stayRows()));
+      info.push(F("contact", "info", I.phone(20), t("contact"), t("sum_contact"), `<div class="rows">${addressRow()}${contactRow()}</div>`));
+      return { info, later, done };
+    }
+    if (ph === "stay") {
+      info.push(F("practical", "info", I.pin(20), t("card_practical"), t("sum_practical_stay"), practicalStay()));
+      info.push(F("stay", "info", I.cal(20), t("card_stay"), t("range", fmtDay(data.arrival), fmtDay(data.departure)) + (data.guest_count ? " · " + t("persons", data.guest_count) : ""), stayRows()));
+      info.push(F("address", "info", I.pin(20), t("card_address"), (data.hotel.address || "").split(",")[0] + " · " + data.hotel.phone, `<div class="rows">${addressRow()}${contactRow()}</div>`));
+      if (hasCodes()) info.push(F("howto", "info", I.info(), t("howto_title"), t("sum_howto"), howtoHtml() + shareWarn()));
+      if (payOpen() || payPending()) later.push(taxFold());
+      done.push(detailsFold(t("details_done")));
+      const [pt, ps, pb] = paidSummary();
+      if (data.pay && (data.pay.paid || invoiceLater() || payOpen())) done.push(F("paid", "done", I.check(20), pt, ps, pb));
+      return { info, later, done };
+    }
+    info.push(F("stay", "info", I.cal(20), t("card_stay"), hasCodes() ? t("sum_arrival", fmtDay(data.arrival), data.times.checkin_from) + " · " + rooms().map((r) => lowerNoun(t("room_n", r.room))).join(", ") : stayLine, stayRows()));
+    info.push(F("practical", "info", I.pin(20), t("card_practical"), t("sum_practical"), practicalRows()));
+    if (!data.completed) {
+      if (payOpen()) later.push(F("pay", "later", I.euro(20), t("s_pay"), t("sum_pay_later", data.pay.amount), payBody(false)));
+      later.push(codeFold());
+      later.push(doorsFold());
+      return { info, later, done };
+    }
+    if (!roomPaid()) {
+      later.push(codeFold());
+      later.push(doorsFold());
+    } else {
+      if (payOpen() || payPending()) later.push(taxFold());
+      if (!hasCodes()) later.push(doorsFold());
+    }
+    done.push(detailsFold(t("sum_details", data.email || "")));
+    if (roomPaid()) { const [pt, ps, pb] = paidSummary(); done.push(F("paid", "done", I.check(20), pt, ps, pb)); }
+    return { info, later, done };
   }
 
-  function detailsSummary() {
-    $("details-rows").innerHTML = row(I.mail(), t("email"), esc(data.email))
-      + (data.phone ? row(I.phone(), t("phone"), esc(data.phone)) : "");
+  // ------------------------------------------------------------ open of dicht
+  let foldOpen = {};
+  let foldPhase = "";
+  function defaultOpen(id) { return data.phase === "stay" && id === "practical"; }
+  const isOpen = (id) => (id === "details" && editing) || (id in foldOpen ? foldOpen[id] : defaultOpen(id));
+  const chevDown = () => svg('<path d="M6 9l6 6 6-6"></path>', 22);
+  const chevUp = () => svg('<path d="M6 15l6-6 6 6"></path>', 22);
+  const closeBtn = (id) => `<button type="button" class="btn3" data-fold="${id}" aria-expanded="true" aria-label="${esc(t("collapse"))}">${chevUp()}</button>`;
+  function foldHtml(f) {
+    if (isOpen(f.id)) {
+      if (f.id === "details") return `<div id="details-slot"></div>`;
+      return `<section class="card" id="f-${f.id}"><div class="cardh"><h2 class="ct" style="color: var(--accd)"><span>${esc(f.title)}</span></h2>${closeBtn(f.id)}</div>${f.body}</section>`;
+    }
+    return `<button type="button" class="fold ${f.kind}" id="f-${f.id}" data-fold="${f.id}" aria-expanded="false"><span class="fi">${f.icon}</span><span class="ft"><span class="fh">${esc(f.title)}</span><span class="fs">${esc(f.sum)}</span></span><span class="chev">${chevDown()}</span></button>`;
   }
-
-  // ------------------------------------------------------------ opbouw volgens de fase
-  const CARD_IDS = ["message-card", "intro-card", "after-card", "todo-card", "access-card", "home-card", "contact-row", "details-card", "stay-card", "practical-card"];
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-fold]");
+    if (!b) return;
+    const id = b.dataset.fold;
+    foldOpen[id] = !isOpen(id);
+    if (id === "details" && !foldOpen[id]) editing = false;
+    renderCards();
+    if (foldOpen[id]) { const el = $(id === "details" ? "details-card" : "f-" + id); if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  });
+  // Tik op een stap: naar de kaart Nu, of dat onderdeel openklappen
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a.step");
+    if (!a) return;
+    e.preventDefault();
+    const target = a.dataset.step;
+    const map = { details: ["details"], pay: ["pay", "tax", "paid"], code: ["code"], doors: ["doors"] }[target] || [];
+    const nowStep = stepStates().find((s) => s[0] === "now");
+    let el = null;
+    if (nowStep && nowStep[2] === target && $("now-card")) el = $("now-card");
+    else if (target === "details" && !data.completed) el = $("details-card");
+    else {
+      const id = map.find((x) => $("f-" + x) || (x === "details" && $("details-card") && !$("park").contains($("details-card"))));
+      if (id) { foldOpen[id] = true; renderCards(); el = $(id === "details" ? "details-card" : "f-" + id); }
+      else if ($("now-card")) el = $("now-card");
+    }
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   // ------------------------------------------------------------ op het beginscherm zetten
   // Android (Chrome, Edge, Samsung): de knop vraagt het toestel om de app te installeren. iPhone en iPad: Apple laat
-  // dat niet toe vanuit een pagina, dus tonen we de drie tikken in Safari. Al op het beginscherm: geen kaart.
+  // dat niet toe vanuit een pagina, dus tonen we de drie tikken in Safari. Al op het beginscherm: geen balk.
   let installPrompt = null;
   let homeHelp = false;
+  let favHelp = false;
   const ua = navigator.userAgent || "";
   const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const iosSafari = +((ua.match(/Version\/(\d+)/) || [])[1] || 0);  // Safari-versie = iOS-versie (26 voor iOS 26)
+  const isMac = /Mac/i.test(navigator.platform || "") && !isIos;
   const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; if (data) renderCards(); });
   window.addEventListener("appinstalled", () => { installPrompt = null; store("gastapp:home", "1"); if (data) renderCards(); });
-
-  // Alleen op een gsm of tablet: op een laptop heeft een icoon op het beginscherm geen zin.
   const mobile = () => /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);  // iPad die zich als Mac voordoet
 
-  // Welke knop het blok "Bewaar deze pagina" krijgt: "home" (gsm, nog niet op het beginscherm), "fav" (laptop) of "".
+  // "home" (gsm, nog niet op het beginscherm), "fav" (laptop) of "" (geen balk)
   function keepMode() {
     if (!data || data.state !== "open" || data.phase === "after" || standalone()) return "";
     if (!mobile()) return "fav";
     return data.demo || !stored("gastapp:home") ? "home" : "";  // voorbeeld: altijd tonen
   }
-  const homeWanted = () => keepMode() !== "";
-  let favHelp = false;
-  const isMac = /Mac/i.test(navigator.platform || "") && !isIos;
-
-  // Eén blok: wat er op de pagina staat, hoe u ze bewaart (beginscherm of favorieten) en de waarschuwing.
-  function keepHtml(withWarning) {
-    const h = data.hotel;
+  function saveBarHtml() {
     const mode = keepMode();
-    const icon = h.app_icon ? `<img class="home-icon" src="${esc(h.app_icon)}" alt="" width="56" height="56">` : "";
-    const how = mode === "home" ? " " + t("keep_how_home") : mode === "fav" ? " " + t("keep_how_fav") : "";
-    let action = "";
+    if (!mode) return "";
+    const bar = `<div class="savebar"><span class="si">${I.home()}</span><span class="st">${esc(t(mode === "home" ? "save_home" : "save_fav"))}</span><button type="button" id="${mode === "home" ? "home-btn" : "fav-btn"}">${esc(t(mode === "home" ? "save_home_btn" : "save_fav_btn"))}</button></div>`;
+    let help = "";
     if (mode === "home" && homeHelp) {
       const steps = isIos && iosSafari >= 26  // iOS 26: het deelicoon zit achter het menu naast het adres
         ? [[I.dots(20), t("home_ios26_1")], [I.share(20), t("home_ios26_2")], [I.plus(20), t("home_ios_2")], [I.check(20), t("home_ios_3")]]
         : isIos
         ? [[I.share(20), t("home_ios_1")], [I.plus(20), t("home_ios_2")], [I.check(20), t("home_ios_3")]]
         : [[I.dots(20), t("home_other_1")], [I.plus(20), t("home_other_2")]];
-      action = `<ol class="home-steps">${steps.map(([ic, s]) => `<li><span class="home-step-ic">${ic}</span><span>${esc(s)}</span></li>`).join("")}</ol>
-        <button class="linkbtn" type="button" id="home-done">${esc(t("home_done"))}</button>`;
-    } else if (mode === "home") {
-      action = `<button class="btn" type="button" id="home-btn">${I.plus(22)}${esc(t("home_button"))}</button>`;
+      help = `<section class="card"><ol class="home-steps">${steps.map(([ic, s]) => `<li><span class="home-step-ic">${ic}</span><span>${esc(s)}</span></li>`).join("")}</ol>
+        <button class="linkbtn" type="button" id="home-done">${esc(t("home_done"))}</button></section>`;
     } else if (mode === "fav" && favHelp) {
-      action = `<div class="fav-keys">${esc(t("fav_keys_before"))} <kbd>${isMac ? "⌘" : "Ctrl"}</kbd> + <kbd>D</kbd></div>`;
-    } else if (mode === "fav") {
-      action = `<button class="btn" type="button" id="fav-btn">${I.plus(22)}${esc(t("fav_button"))}</button>`;
+      help = `<section class="card"><div class="fav-keys">${esc(t("fav_keys_before"))} <kbd>${isMac ? "⌘" : "Ctrl"}</kbd> + <kbd>D</kbd></div>
+        <button class="linkbtn" type="button" id="fav-done">${esc(t("home_done"))}</button></section>`;
     }
-    const warn = withWarning ? `<div class="note warn keep-warn">${I.lock(18)}<span>${esc(t("keep_warn"))}</span></div>` : "";
-    return `<div class="home-head">${icon}<b class="keep-title">${esc(t("keep_title"))}</b></div>
-      <p class="muted keep-text">${esc(t("keep_text"))}${esc(how)} ${esc(t("keep_link"))}</p>${action}${warn}`;
+    return bar + help;
   }
-
-  document.addEventListener("click", (e) => {
-    const a = e.target.closest && e.target.closest("a.jump");
-    if (!a) return;
-    e.preventDefault();
-    const el = $(a.dataset.jump);
-    if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-
   function wireHome() {
     const b = $("home-btn");
     if (b) b.addEventListener("click", async () => {
@@ -409,14 +440,16 @@ const API = window.CHECKIN_API || "";
         installPrompt = null;
         if (choice && choice.outcome === "accepted") store("gastapp:home", "1");
       } else {
-        homeHelp = true;
+        homeHelp = !homeHelp;
       }
       renderCards();
     });
     const d = $("home-done");
     if (d) d.addEventListener("click", () => { homeHelp = false; renderCards(); });
     const f = $("fav-btn");
-    if (f) f.addEventListener("click", () => { favHelp = true; renderCards(); });
+    if (f) f.addEventListener("click", () => { favHelp = !favHelp; renderCards(); });
+    const fd = $("fav-done");
+    if (fd) fd.addEventListener("click", () => { favHelp = false; renderCards(); });
   }
 
   function applyApp(h) {
@@ -432,88 +465,86 @@ const API = window.CHECKIN_API || "";
     }
   }
 
-  function place(order) {
-    const cards = $("cards");
-    CARD_IDS.forEach((id) => { $(id).hidden = !order.includes(id); });
-    order.forEach((id) => cards.appendChild($(id)));
-  }
-
   function showMessage(kind) {
     $("loading").hidden = true;
     $("guest").hidden = true;
+    $("steps").hidden = true;
     $("message-title").textContent = t(kind + "_title");
     $("message-text").textContent = t(kind + "_text");
-    place(["message-card"]);
+    $("message-card").hidden = false;
+    $("park").appendChild($("details-card"));
+    $("flow").innerHTML = "";
+  }
+
+  // ------------------------------------------------------------ de pagina opbouwen
+  let savedAt = 0;
+  function nowHtml() {
+    const ph = data.phase;
+    const a = data.access || {};
+    if (!data.completed && ph !== "after") return `<div id="details-slot"></div>`;
+    if (ph === "after") {
+      const h = data.hotel;
+      return nowCard(t("card_bye"), "", `<p class="thanks">${esc(t("after_title"))}</p><p class="lead" style="margin:0">${esc(t("after_text"))}${h.review_url ? " " + esc(t("review_ask")) : ""}</p>`
+        + (h.review_url ? `<div class="stars" aria-hidden="true">${I.star().repeat(5)}</div><a class="btn" href="${esc(h.review_url)}" target="_blank" rel="noopener">${I.star()}${esc(t("review_button"))}</a>` : ""));
+    }
+    if (ph === "stay") return nowCard(t("step_doors"), t("st_todo"), tilesHtml());
+    if (!roomPaid() && data.pay && !data.pay.paid) {
+      return nowCard(t("s_pay"), t("step_n", 2), data.pay.amount ? payBody(true) : note(I.clock(), esc(t("pay_soon"))));
+    }
+    if (hasCodes()) return nowCard(t("s_code_title"), t("step_n", 3), `<p class="lead">${esc(t(rooms().length > 1 ? "lead_code_rooms" : "lead_code"))}</p>${tilesHtml()}${howtoHtml()}${shareWarn()}`);
+    const day = a.code_date && a.code_date > todayIso() ? fmtDay(a.code_date) : "";
+    return nowCard(t("s_code_title"), t("step_n", 3), `<div class="ok-note">${I.check(22)}<span>${day ? esc(t("ok_code_on", day)).replace(esc(day), `<b>${esc(day)}</b>`) : esc(t("ok_code_soon"))}</span></div>`);
   }
 
   function renderCards() {
     if (!data) return;
     if (data.state !== "open") return showMessage(data.state);
     $("loading").hidden = true;
+    $("message-card").hidden = true;
     $("offline").hidden = !(offline || !navigator.onLine);
-    $("guest").hidden = data.phase === "after";
+    const phaseKey = data.phase + (data.completed ? "+" : "-");
+    if (phaseKey !== foldPhase) { foldPhase = phaseKey; foldOpen = {}; homeHelp = false; favHelp = false; }
+    $("guest").hidden = false;
     $("guest").innerHTML = guestHtml();
-    const set = (id, html) => { $(id).innerHTML = html; };
-    let order;
-    if (data.phase === "after") {
-      set("after-card", afterHtml());
-      if (data.hotel.review_url) set("intro-card", reviewHtml());
-      set("todo-card", todoHtml());
-      set("practical-card", practicalHtml("contact"));
-      order = ["after-card"].concat(data.hotel.review_url ? ["intro-card"] : [], payOpen() ? ["todo-card"] : [], ["practical-card"]);
-    } else if (!data.completed) {
-      set("intro-card", introHtml());
-      set("stay-card", stayHtml());
-      set("practical-card", practicalHtml());
-      order = ["intro-card", "details-card", "stay-card", "practical-card"];
-    } else if (data.phase === "stay") {
-      set("access-card", accessHtml());
-      set("contact-row", contactButtons());
-      set("todo-card", todoHtml());
-      set("stay-card", stayHtml());
-      set("practical-card", practicalHtml());
-      if (homeWanted()) set("home-card", keepHtml(false));
-      order = ["access-card"].concat(homeWanted() ? ["home-card"] : [], ["contact-row"], payOpen() || payPending() ? ["todo-card"] : [], ["practical-card", "stay-card", "details-card"]);
-    } else {
-      set("intro-card", introHtml());
-      set("todo-card", todoHtml());
-      set("access-card", accessHtml());
-      set("stay-card", stayHtml());
-      set("practical-card", practicalHtml());
-      order = ["intro-card", "todo-card", "access-card", "details-card", "stay-card", "practical-card"];
+    const showSteps = data.phase !== "stay" && data.phase !== "after";
+    $("steps").hidden = !showSteps;
+    if (showSteps) { $("steps").innerHTML = stepsHtml(); $("steps").setAttribute("aria-label", t("steps_label")); }
+    const { info, later, done } = foldsFor();
+    const group = (key, list) => list.length ? `<div class="group">${esc(t(key))}</div>` + list.map(foldHtml).join("") : "";
+    let html = "";
+    if (Date.now() - savedAt < 6000) html += `<p class="toast">${esc(t("saved"))}</p>`;
+    html += nowHtml();
+    html += saveBarHtml();
+    if (data.phase === "after" && payOpen()) {
+      html += `<section class="card"><div class="cardh"><h2 class="ct" style="color: var(--accd)"><span>${esc(t("pay_balance"))}</span></h2></div>${payBody(false)}</section>`;
     }
-    place(order);
+    html += group("g_info", info) + group("g_later", later) + group("g_done", done);
+    const practicalOpenInStay = data.phase === "stay" && isOpen("practical");
+    if (!practicalOpenInStay) html += btnRow();
+    // Het formulier is een vaste kaart: eerst parkeren, dan op haar plaats zetten (behoudt wat de gast typte)
+    $("park").appendChild($("details-card"));
+    $("flow").innerHTML = html;
+    const slot = $("details-slot");
+    if (slot) slot.replaceWith($("details-card"));
     renderDetails();
     wireDynamic();
     wireHome();
-    autoScroll(order);
-  }
-
-  // Eén keer bij het openen: meteen naar wat de gast nu moet doen of zoekt, verder in de flow (formulier ingevuld):
-  // eerst de betaling als die openstaat, anders de pincode. Niet bij een nieuwe gast (die begint bovenaan) en niet
-  // als de gast zelf al scrolde.
-  let scrolled = false;
-  function autoScroll(order) {
-    if (scrolled || !data || !data.completed || data.phase === "after" || location.hash) return;
-    scrolled = true;
-    const a = data.access || {};
-    const target = payOpen() && !payPending() ? "todo-card" : (a.codes || []).length && data.phase !== "stay" ? "access-card" : "";
-    if (!target || !order.includes(target) || window.scrollY > 40) return;
-    setTimeout(() => { const el = $(target); if (el && !el.hidden && window.scrollY <= 40) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 300);
   }
 
   function renderDetails() {
     if (!data || data.state !== "open") return;
+    const card = $("details-card");
+    const isNow = !data.completed;
     const open = !data.completed || editing;
+    card.classList.toggle("now", isNow);
     $("form").hidden = !open;
     $("details-summary").hidden = open;
-    $("details-num").innerHTML = cardNum(0);
-    $("details-badge").innerHTML = data.completed ? badge("b-ok", I.check(), t("details_done")) : badge("b-todo", I.chev(), t("badge_todo"));
-    $("form-intro").textContent = data.completed ? t("form_intro_again") : t("start_here");
-    if (!open) detailsSummary();
+    $("details-head").innerHTML = isNow ? `<span class="badge b-now">${esc(t("step_n", 1))}</span>` : closeBtn("details");
+    $("form-intro").textContent = data.completed ? t("form_intro_again") : t("lead_form");
+    $("details-rows").innerHTML = row(I.mail(), t("email"), esc(data.email)) + (data.phone ? row(I.phone(), t("phone"), esc(data.phone)) : "");
     const st = data.stairs && (data.stairs[lang] || data.stairs.en);
     $("stairs-box").hidden = !st;
-    if (st) { $("stairs-q").textContent = st.q; $("stairs-text").textContent = st.text; $("stairs-text").hidden = !st.text; }
+    if (st) { $("stairs-q").textContent = st.q; $("stairs-text").textContent = st.text; $("stairs-why").hidden = !st.text; }
     const h = data.hotel;
     $("privacy-link").href = (h.privacy_urls && h.privacy_urls[lang]) || h.privacy_url;
   }
@@ -573,6 +604,7 @@ const API = window.CHECKIN_API || "";
       if (!res.ok) return;
       const body = await res.json();
       doorStatus = body.doors || {};
+      doorStatusAt = new Date();
       renderCards();
     } catch (e) { /* toestand onbekend: niets tonen */ }
   }
@@ -624,7 +656,7 @@ const API = window.CHECKIN_API || "";
     $("stairs_yes").checked = !!data.stairs_help;
     $("stairs_no").checked = data.completed && !data.stairs_help;
   }
-  $("details-edit").addEventListener("click", () => { editing = true; fillForm(); renderDetails(); $("email").focus(); });
+  $("details-edit").addEventListener("click", () => { editing = true; foldOpen.details = true; fillForm(); renderDetails(); $("email").focus(); });
 
   async function postWithRetry(url, opts, tries = 3) {
     for (let i = 1; ; i++) {
@@ -661,9 +693,9 @@ const API = window.CHECKIN_API || "";
         editing = false;
         if (data.demo) Object.assign(data, { completed: true, email: form.email.trim().toLowerCase(), phone: form.phone || "", stairs_help: form.stairs_help });
         else { formFilled = false; await load(true); }
+        savedAt = Date.now();
         render();
-        $("saved").hidden = false;
-        setTimeout(() => { $("saved").hidden = true; }, 6000);
+        setTimeout(renderCards, 6100);
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }

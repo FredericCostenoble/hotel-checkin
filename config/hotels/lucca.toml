@@ -311,11 +311,11 @@ formulier_url = "https://checkin.hotellucca.be/?r={token}"
 # Niet bij kamertypes met een van de woorden uit trappen_niet_bij (daar kan het hotel niet van kamer wisselen).
 # Aangevinkt: de robot zet trappen_memo in de interne memo in Lighthouse (alleen aanvullen), en het label trappen_label
 # op het planbord als het ingevuld is en in Lighthouse bestaat. Ook op de schoonmaaklijst en in de monitor.
-trappen_vraag_nl = "Een van de gasten kan moeilijk trappen lopen"
-trappen_vraag_fr = "L'un des clients a des difficultés à monter les escaliers"
-trappen_vraag_en = "One of the guests has difficulty climbing stairs"
-trappen_vraag_de = "Einer der Gäste hat Schwierigkeiten beim Treppensteigen"
-trappen_vraag_es = "Uno de los huéspedes tiene dificultades para subir escaleras"
+trappen_vraag_nl = "Loopt iemand van u moeilijk trappen?"
+trappen_vraag_fr = "L'un de vous a-t-il du mal à monter les escaliers ?"
+trappen_vraag_en = "Does anyone in your party have difficulty with stairs?"
+trappen_vraag_de = "Fällt jemandem von Ihnen das Treppensteigen schwer?"
+trappen_vraag_es = "¿A alguien de ustedes le cuesta subir escaleras?"
 trappen_uitleg_nl = "Hotel Lucca is gevestigd in een middeleeuws pand zonder lift. Kan een van de gasten moeilijk trappen lopen, dan proberen wij u een kamer op een lagere verdieping te geven. Dat is enkel mogelijk als er bij uw aankomst nog een geschikte kamer vrij is."
 trappen_uitleg_fr = "L'Hôtel Lucca est situé dans un bâtiment médiéval sans ascenseur. Si l'un des clients éprouve des difficultés à monter les escaliers, nous essaierons de vous attribuer une chambre à un étage inférieur. Cela n'est possible que si une chambre adaptée est encore libre à votre arrivée."
 trappen_uitleg_en = "Hotel Lucca is housed in a medieval building without a lift. If one of the guests has difficulty climbing stairs, we will try to give you a room on a lower floor. This is only possible if a suitable room is still available on your arrival."

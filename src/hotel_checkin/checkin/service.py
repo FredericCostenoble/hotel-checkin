@@ -175,7 +175,8 @@ def pay_info(r) -> dict | None:
     paid = r.paid is True or open_amount <= 0.004
     out = {"open": round(open_amount, 2), "amount": money(open_amount, currency), "paid": paid,
            "url": None if paid else (r.pay_link or None),
-           "kind": "city_tax" if not paid and workflow.room_paid(r) else "balance", "tax": None}
+           "kind": "city_tax" if not paid and workflow.room_paid(r) else "balance", "tax": None,
+           "with_tax": bool(params.get("city_tax_amount"))}  # saldo = kamer + toeristenbelasting
     nights = (r.departure - r.arrival).days
     if out["kind"] == "city_tax" and r.guest_count and params.get("city_tax_unit") == "person_night":
         rate = float(params["city_tax_amount"])
@@ -250,8 +251,9 @@ def _demo(token: str, now: datetime) -> dict | None:
         "hotel": {**hotel_info(hotel_id, "nl"), **_hotel_extra(hotel_id)}, "times": t, "wifi": _wifi(hotel_id),
         "stairs": stairs_question(hotel_id, "Superior Double Room"), "stairs_help": False,
         "pay": ({"open": 16.8, "amount": "\u20ac\u00a016,80", "paid": False, "url": "#", "kind": "city_tax",
-                 "tax": {"persons": 2, "nights": 2, "rate": "\u20ac\u00a04,20"}} if paid else
-                {"open": 236.8, "amount": "\u20ac\u00a0236,80", "paid": False, "url": "#", "kind": "balance", "tax": None}),
+                 "tax": {"persons": 2, "nights": 2, "rate": "\u20ac\u00a04,20"}, "with_tax": True} if paid else
+                {"open": 236.8, "amount": "\u20ac\u00a0236,80", "paid": False, "url": "#", "kind": "balance", "tax": None,
+                 "with_tax": True}),
         "access": {"room_paid": paid, "code_date": (arrival - timedelta(days=2)).isoformat(), "front_door": True,
                    "codes": codes,
                    "unlock": ({d: {"from": start.isoformat(), "until": end.isoformat()} for d in doors}

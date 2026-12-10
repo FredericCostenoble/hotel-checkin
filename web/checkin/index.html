@@ -24,6 +24,8 @@
 </header>
 
 <section class="guest" id="guest" hidden></section>
+<!-- Stappenbalk 1-2-3-4 (alleen voor aankomst) -->
+<nav class="steps" id="steps" hidden></nav>
 
 <main class="cards" id="cards">
   <p id="loading" class="muted" data-t="loading"></p>
@@ -35,82 +37,76 @@
     <p class="muted" id="message-text"></p>
   </section>
 
-  <!-- Wat is deze pagina, en de stappen -->
-  <section class="card" id="intro-card" hidden></section>
-  <section class="card" id="after-card" hidden></section>
-  <section class="card" id="todo-card" hidden></section>
-  <section class="card" id="access-card" hidden></section>
-  <section class="card" id="home-card" hidden></section>
-  <div class="btnrow" id="contact-row" hidden></div>
-
-  <!-- Jouw gegevens: formulier (open) of samenvatting (dichtgeklapt) -->
-  <section class="card" id="details-card" hidden>
-    <h2 class="ct"><span class="ct-l"><span id="details-num"></span><span data-t="card_details"></span></span><span id="details-badge"></span></h2>
-    <p id="saved" class="toast" data-t="saved" hidden></p>
-    <div id="details-summary" hidden>
-      <div class="rows" id="details-rows"></div>
-      <button type="button" class="btn2" id="details-edit" data-t="change"></button>
-    </div>
-    <form id="form" novalidate hidden>
-      <div style="display:flex;flex-direction:column;gap:16px">
-        <p id="form-intro"></p>
-        <div class="field">
-          <label for="email" data-t="email"></label>
-          <input id="email" name="email" type="email" autocomplete="email" required>
-          <p class="error" id="err-email" data-t="err_email" hidden></p>
-        </div>
-        <div class="field">
-          <label for="phone" data-t="phone"></label>
-          <div class="tel">
-            <span class="cc-wrap"><select id="phone_cc" class="cc" aria-label="Country"></select><span class="cc-label" aria-hidden="true"></span></span>
-            <input id="phone" name="phone" type="tel" autocomplete="tel-national" inputmode="numeric">
-          </div>
-          <p class="hint" data-t="phone_hint"></p>
-          <p class="error" id="err-phone" data-t="err_phone" hidden></p>
-        </div>
-        <details id="backup-box" class="backup">
-          <summary data-t="backup_toggle"></summary>
-          <p class="hint" data-t="backup_hint"></p>
-          <div class="field">
-            <label for="backup_email"><span data-t="backup_email"></span> <span class="opt" data-t="optional"></span></label>
-            <input id="backup_email" name="backup_email" type="email" autocomplete="off">
-            <p class="error" id="err-backup_email" data-t="err_email" hidden></p>
-          </div>
-          <div class="field">
-            <label for="backup_phone"><span data-t="backup_phone"></span> <span class="opt" data-t="optional"></span></label>
-            <div class="tel">
-              <span class="cc-wrap"><select id="backup_phone_cc" class="cc" aria-label="Country"></select><span class="cc-label" aria-hidden="true"></span></span>
-              <input id="backup_phone" name="backup_phone" type="tel" autocomplete="off" inputmode="numeric">
-            </div>
-            <p class="error" id="err-backup_phone" data-t="err_phone" hidden></p>
-          </div>
-        </details>
-        <div class="field">
-          <label for="language" data-t="language"></label>
-          <select id="language" name="language">
-            <option value="nl">Nederlands</option><option value="fr">Français</option>
-            <option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option>
-          </select>
-        </div>
-        <fieldset class="field" id="stairs-box" hidden>
-          <legend id="stairs-q"></legend>
-          <p class="hint" id="stairs-text"></p>
-          <div class="choice">
-            <label><input type="radio" name="stairs" id="stairs_yes" value="yes"><span data-t="yes"></span></label>
-            <label><input type="radio" name="stairs" id="stairs_no" value="no"><span data-t="no"></span></label>
-          </div>
-        </fieldset>
-        <p class="privacy"><span data-t="privacy_before"></span> <a id="privacy-link" href="#" target="_blank" rel="noopener" data-t="privacy_link"></a>.</p>
-        <label class="check fine"><input id="no_marketing" type="checkbox"><span data-t="no_marketing"></span></label>
-        <button type="submit" class="btn" id="submit" data-t="submit"></button>
-        <p class="error" id="err-general" hidden></p>
-      </div>
-    </form>
-  </section>
-
-  <section class="card" id="stay-card" hidden></section>
-  <section class="card" id="practical-card" hidden></section>
+  <!-- Per fase opgebouwd in app.js: de kaart Nu, de bewaarbalk en de groepen Info, Straks en Klaar -->
+  <div class="flow" id="flow"></div>
 </main>
+
+<!-- Uw gegevens: vaste kaart (het formulier behoudt wat de gast typt); app.js zet ze op haar plaats in de flow -->
+<div id="park" hidden>
+  <section class="card" id="details-card">
+    <div class="cardh"><h2 class="ct"><span data-t="card_details"></span></h2><span id="details-head"></span></div>
+    <div class="nowb">
+      <div id="details-summary" hidden>
+        <div class="rows" id="details-rows"></div>
+        <button type="button" class="btn2" id="details-edit" data-t="change"></button>
+      </div>
+      <form id="form" novalidate hidden>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <p id="form-intro" class="lead"></p>
+          <div class="field">
+            <label for="email" data-t="email"></label>
+            <input id="email" name="email" type="email" autocomplete="email" required>
+            <p class="error" id="err-email" data-t="err_email" hidden></p>
+          </div>
+          <div class="field">
+            <label for="phone" data-t="phone"></label>
+            <div class="tel">
+              <span class="cc-wrap"><select id="phone_cc" class="cc" aria-label="Country"></select><span class="cc-label" aria-hidden="true"></span></span>
+              <input id="phone" name="phone" type="tel" autocomplete="tel-national" inputmode="numeric">
+            </div>
+            <p class="error" id="err-phone" data-t="err_phone" hidden></p>
+          </div>
+          <details id="backup-box" class="backup">
+            <summary data-t="backup_toggle"></summary>
+            <p class="hint" data-t="backup_hint"></p>
+            <div class="field">
+              <label for="backup_email"><span data-t="backup_email"></span> <span class="opt" data-t="optional"></span></label>
+              <input id="backup_email" name="backup_email" type="email" autocomplete="off">
+              <p class="error" id="err-backup_email" data-t="err_email" hidden></p>
+            </div>
+            <div class="field">
+              <label for="backup_phone"><span data-t="backup_phone"></span> <span class="opt" data-t="optional"></span></label>
+              <div class="tel">
+                <span class="cc-wrap"><select id="backup_phone_cc" class="cc" aria-label="Country"></select><span class="cc-label" aria-hidden="true"></span></span>
+                <input id="backup_phone" name="backup_phone" type="tel" autocomplete="off" inputmode="numeric">
+              </div>
+              <p class="error" id="err-backup_phone" data-t="err_phone" hidden></p>
+            </div>
+          </details>
+          <div class="field">
+            <label for="language" data-t="language"></label>
+            <select id="language" name="language">
+              <option value="nl">Nederlands</option><option value="fr">Français</option>
+              <option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option>
+            </select>
+          </div>
+          <fieldset class="field" id="stairs-box" hidden>
+            <legend id="stairs-q"></legend>
+            <div class="choice">
+              <label><input type="radio" name="stairs" id="stairs_yes" value="yes"><span data-t="yes"></span></label>
+              <label><input type="radio" name="stairs" id="stairs_no" value="no"><span data-t="no"></span></label>
+            </div>
+            <details class="why" id="stairs-why"><summary data-t="why_ask"></summary><p class="hint" id="stairs-text"></p></details>
+          </fieldset>
+          <label class="check"><input id="no_marketing" type="checkbox"><span data-t="no_marketing"></span></label>
+          <p class="muted privacy"><span data-t="privacy_before"></span> <a id="privacy-link" class="lnk" href="#" target="_blank" rel="noopener" data-t="privacy_link"></a>.</p>
+          <button type="submit" class="btn" id="submit" data-t="submit"></button>
+          <p class="error" id="err-general" hidden></p>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
 
 <footer class="foot" id="foot">
   <strong id="f-name">Hotel Lucca</strong><br>
