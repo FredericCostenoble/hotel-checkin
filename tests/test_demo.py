@@ -76,7 +76,8 @@ def test_mock_is_isolated_and_steps_in_order(mails):
     assert v["steps"][3]["state"] == "done"  # toeristenbelasting staat open: betaallink
     v = demo.run_step("lucca", rid, "salto_pin", "tester")
     assert len(v["pins"]) == 1 and len(v["pins"][0]) == 4
-    assert any("toegekend door het Salto-systeem" in e for e in v["steps"][4]["events"])
+    assert any(e["k"] == "pin_granted" and e["p"]["pin"] == v["pins"][0] for e in v["steps"][4]["events"])
+    assert v["steps"][4]["by"] == "tester" and v["steps"][4]["real_at"]
     for step in ("pms_sync", "access_code", "arrival", "departure", "thank_you"):
         v = demo.run_step("lucca", rid, step, "tester")
     assert v["next"] is None
@@ -174,3 +175,34 @@ def test_whatsapp_only_after_check_in_form(mails, monkeypatch):
     for step in ("pay_request", "salto_pin", "pms_sync", "access_code"):
         v = demo.run_step("lucca", rid, step, "t")
     assert "+32470112233" in texts and v["phone_consent"]
+
+
+def test_robot_runs_due_steps_and_records_blocked(mails, monkeypatch):
+    """De robot (timer van de berichten) voert elke stap uit waarvan het geplande tijdstip bereikt is; de knop dient
+    alleen om sneller te gaan. Een stap die niet kan (kamer niet betaald) blijft staan tot het wel kan."""
+    from datetime import date, datetime
+
+    rid = _new(pay_state="unpaid", arrival=(clock.today("lucca") + timedelta(days=1)).isoformat(),
+               departure=(clock.today("lucca") + timedelta(days=3)).isoformat())["id"]
+    # aankomst morgen: alles tot en met de code-mail ligt al voorbij (late boeking: elke stap een minuut later)
+    real_now = datetime.now(clock.tz("lucca"))
+    monkeypatch.setattr(demo, "datetime", type("D", (datetime,), {"now": classmethod(lambda c, tz=None: real_now + timedelta(minutes=30))}))
+    n = demo.run_due("lucca")
+    v = demo.view("lucca", repo.get_reservation("lucca", rid))
+    assert n >= 3 and v["next"] == "salto_pin"
+    assert all(s["by"] == demo.ROBOT for s in v["steps"][1:4])
+    assert v["blocked"]["code"] == "unpaid_pin" and v["blocked"]["by"] == demo.ROBOT
+    demo.simulate_payment("lucca", rid, "t", via="button")
+    assert demo.view("lucca", repo.get_reservation("lucca", rid))["blocked"] is None
+    demo.run_due("lucca")
+    v = demo.view("lucca", repo.get_reservation("lucca", rid))
+    assert v["pins"] and v["steps"][4]["by"] == demo.ROBOT
+    # de aankomst (morgen) is nog niet bereikt: daar stopt de robot
+    assert v["next"] == "arrival"
+    assert date.fromisoformat(v["arrival"]) > clock.today("lucca")
+
+
+def test_api_errors_have_codes(mails):
+    rid = _new()["id"]
+    status, data = demo.api("lucca", "POST", "step", {"id": rid, "step": "access_code"}, "t")
+    assert status == 400 and data["code"] == "next_first" and data["p"]["step"] == "confirmation"

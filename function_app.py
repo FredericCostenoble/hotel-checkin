@@ -269,7 +269,7 @@ def demo_pay(req: func.HttpRequest) -> func.HttpResponse:
     sub = escape(f"Reservatie {r.booking_number}, {r.guest.first_name} {r.guest.last_name}")
     if req.method == "POST":
         try:
-            demo.simulate_payment(r.hotel_id, r.reservation_id, "demo-betaalpagina, door de gast")
+            demo.simulate_payment(r.hotel_id, r.reservation_id, "", via="page")
         except demo.DemoError:
             pass
         html = _PAY_PAGE.format(title="Betaling ontvangen", sub=sub,
@@ -619,11 +619,18 @@ def send_messages(timer: func.TimerRequest) -> None:
 
     from hotel_checkin.processes import send_messages as process
 
+    from hotel_checkin.processes import demo
+
     for hotel_id in list_hotels():
         try:
             process.run(hotel_id)
         except Exception:
             logging.exception("%s: berichten versturen mislukt", hotel_id)
+        if demo.available():  # testreservaties van de testpagina (alleen buiten PRD): geplande stappen uitvoeren
+            try:
+                demo.run_due(hotel_id)
+            except Exception:
+                logging.exception("%s: testreservaties opvolgen mislukt", hotel_id)
 
 
 @app.timer_trigger(schedule="0 */15 * * * *", arg_name="timer", run_on_startup=False, use_monitor=False)

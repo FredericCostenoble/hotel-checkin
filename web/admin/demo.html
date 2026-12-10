@@ -13,8 +13,8 @@
   .chip { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border:1px solid #CDD1D9; border-radius:999px; background:#fff; cursor:pointer; font-weight:600 }
   .chip input { margin:0 }
   .chip.on { background:#5C6478; color:#fff; border-color:#5C6478 }
-  .mock { scroll-margin-top:20px }
-  .mock.hl { box-shadow:0 0 0 3px #F2B544 }
+  #listview[hidden], #detail[hidden] { display:none !important }
+  .tl2 .w.real { color:#245A3A }
   .mhead2 { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start }
   .mhead2 h2 { font-family:"Source Serif 4",Georgia,serif; font-size:24px; font-weight:600; margin:0 }
   .facts { display:flex; flex-wrap:wrap; gap:6px 18px; color:#565B66; font-size:14px; margin-top:4px }
@@ -85,6 +85,12 @@
     <div class="note warn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg><div data-dh="note"></div></div>
     <div id="unavail" class="err-box" hidden data-dt="unavail"></div>
 
+    <div id="listview" style="display:flex;flex-direction:column;gap:18px">
+    <section class="card">
+      <div class="ch"><h2 class="ct" data-dt="list_h"></h2></div>
+      <div class="cb" id="list"></div>
+    </section>
+
     <section class="card" id="newcard">
       <div class="ch"><h2 class="ct" data-dt="new"></h2></div>
       <form class="cb" id="newform" autocomplete="off">
@@ -115,8 +121,9 @@
         <div><button class="btn" type="submit" id="newbtn" data-dt="create"></button></div>
       </form>
     </section>
+    </div>
 
-    <div id="list" style="display:flex;flex-direction:column;gap:18px"></div>
+    <div id="detail" hidden style="display:flex;flex-direction:column;gap:14px"></div>
 </section>
 </div>
 </div>

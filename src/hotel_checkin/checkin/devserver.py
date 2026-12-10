@@ -133,6 +133,8 @@ class Handler(BaseHTTPRequestHandler):
             from hotel_checkin.processes import demo
 
             raw = self.rfile.read(int(self.headers.get("Content-Length", 0) or 0)) if method == "POST" else b""
+            if method == "GET":
+                demo.run_due(parts[2])  # zoals de timer van de berichten in Azure
             status, data = demo.api(parts[2], method, self._params().get("action", ""), json.loads(raw) if raw else {}, "dev")
             self._json(status, data)
         elif method == "GET" and len(parts) == 4 and parts[3] == "guests":

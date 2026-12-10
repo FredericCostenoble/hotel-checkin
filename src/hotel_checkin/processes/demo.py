@@ -1,14 +1,20 @@
 """Testpagina met mock-reservaties (alleen buiten PRD): de hele flow van een gast tonen, stap voor stap.
 
 Op de testpagina (monitor, demo.html) maak je een mock-reservatie: kanaal (website, Booking.com, Expedia), datums,
-kamer, naam, e-mailadres en gsm-nummer. Per mock-reservatie een tijdlijn met alle automatische stappen; met een knop
-voer je de volgende stap meteen uit, altijd in volgorde. De gesimuleerde klok schuift dan mee naar het moment van die
-stap (bv. 2 dagen voor aankomst), ook in de gast-app van die reservatie.
+kamer, naam, e-mailadres en gsm-nummer. Per mock-reservatie een tijdlijn met alle automatische stappen, altijd in
+volgorde. Zoals bij een echte reservatie voert de robot (timer van de berichten, elke 2 minuten: run_due) elke stap
+zelf uit zodra het geplande tijdstip bereikt is. Met de knop voer je de volgende stap meteen uit (sneller gaan); de
+gesimuleerde klok schuift dan mee naar het moment van die stap (bv. 2 dagen voor aankomst), ook in de gast-app.
+Per stap bewaren we wanneer ze werkelijk uitgevoerd werd en door wie (de robot of de knop).
+
+Teksten: de tijdlijn bevat codes met parameters ({"k": ..., "p": {...}}); de testpagina vertaalt ze in de taal van
+de gebruiker (NL/EN). Berichten aan de gast blijven in de taal van de gast.
 
 Veiligheid:
 - Bestaat niet in PRD (available(); repository weigert mock-reservaties in PRD).
-- Mock-reservaties staan in een eigen tabel (MockReservations, id mock-...): de robot, de lijsten, de monitor en het
-  dagelijkse overzicht zien ze niet, en er wordt niets in Lighthouse gelezen of geschreven.
+- Mock-reservaties staan in een eigen tabel (MockReservations, id mock-...): de Lighthouse-robot, de lijsten en het
+  dagelijkse overzicht zien ze niet, en er wordt niets in Lighthouse gelezen of geschreven. De reservatielijst van de
+  monitor toont ze wel (badge TEST), en de timer van de berichten volgt ze op (run_due).
 - De berichten gaan wel naar het ingegeven adres en nummer (core/safety.py, direct_delivery), met [DEMO] in het
   onderwerp van de mail.
 - Salto: nog niet gekoppeld (gegevens volgende week). De pincode is een voorbeeld (DEMO); zodra Salto er is, kan deze
@@ -47,20 +53,20 @@ STEPS = (
 MESSAGE_STEPS = ("confirmation", "reminder", "access_code", "thank_you")
 STEP_KEYS = tuple(k for k, _ in STEPS)
 
-CONDITION_TEXT = {
-    "form_not_completed": "de gast vulde het check-in-formulier al in, dus geen herinnering nodig",
-    "form_completed": "de gast vulde het check-in-formulier nog niet in",
-    "not_cancelled": "de reservatie is geannuleerd",
-    "room_paid": "de kamer is nog niet betaald",
-    "paid": "nog niet volledig betaald",
-    "not_paid": "al betaald",
-    "has_email": "geen e-mailadres",
-    "has_phone": "geen gsm-nummer",
-}
+ROBOT = "robot"  # wie een stap uitvoerde als het de timer was (anders de gebruiker die op de knop drukte)
 
 
 class DemoError(Exception):
-    """Fout voor de testpagina (tekst voor de gebruiker)."""
+    """Fout voor de testpagina: code + parameters (vertaald op de testpagina), Nederlandse tekst als terugval."""
+
+    def __init__(self, code: str, text: str, **p: object) -> None:
+        super().__init__(text)
+        self.code, self.p = code, p
+
+
+def _ev(k: str, **p: object) -> dict:
+    """Gebeurtenis op de tijdlijn: code + parameters (vertaald op de testpagina)."""
+    return {"k": k, "p": p}
 
 
 def available() -> bool:
@@ -69,7 +75,7 @@ def available() -> bool:
 
 def _guard() -> None:
     if not available():
-        raise DemoError("De testpagina bestaat niet in PRD")
+        raise DemoError("not_prd", "De testpagina bestaat niet in PRD")
 
 
 # ---------------------------------------------------------------- toestand per mock-reservatie
@@ -132,27 +138,27 @@ def create(hotel_id: str, data: dict, user: str) -> dict:
 
     kind = str(data.get("source") or "website")
     if kind not in SOURCES:
-        raise DemoError("Kies website, Booking.com of Expedia")
+        raise DemoError("bad_source", "Kies website, Booking.com of Expedia")
     first, last = str(data.get("first_name") or "").strip(), str(data.get("last_name") or "").strip()
     if not last:
-        raise DemoError("Geef een naam in")
+        raise DemoError("no_name", "Geef een naam in")
     try:
         arrival = date.fromisoformat(str(data.get("arrival")))
         departure = date.fromisoformat(str(data.get("departure")))
     except ValueError as exc:
-        raise DemoError("Ongeldige datum") from exc
+        raise DemoError("bad_date", "Ongeldige datum") from exc
     if departure <= arrival:
-        raise DemoError("Vertrek moet na aankomst liggen")
+        raise DemoError("dep_before_arr", "Vertrek moet na aankomst liggen")
     email = str(data.get("email") or "").strip().lower()
     if email and not EMAIL_RE.match(email):
-        raise DemoError("Ongeldig e-mailadres")
+        raise DemoError("bad_email", "Ongeldig e-mailadres")
     phone = None
     if str(data.get("phone") or "").strip():
         phone = normalize_phone(str(data["phone"]))
         if not phone:
-            raise DemoError("Ongeldig gsm-nummer (met landcode, bv. +32...)")
+            raise DemoError("bad_phone", "Ongeldig gsm-nummer (met landcode, bv. +32...)")
     if not email and not phone:
-        raise DemoError("Geef minstens een e-mailadres of gsm-nummer in")
+        raise DemoError("need_contact", "Geef minstens een e-mailadres of gsm-nummer in")
     room = str(data.get("room") or "").strip() or (rooms(hotel_id) or ["16"])[0]
     persons = max(1, min(int(data.get("persons") or 2), 8))
     price = max(0.0, float(data.get("price") or 120))
@@ -192,8 +198,7 @@ def create(hotel_id: str, data: dict, user: str) -> dict:
     _save_state(hotel_id, rid, {
         "setup": setup, "by": user, "sim_now": now.isoformat(),
         "steps": {"booked": {"status": "done", "at": now.isoformat(), "real_at": now.isoformat(), "by": user,
-                             "events": [f"Testreservatie {r.booking_number} via {SOURCES[kind]} "
-                                        "(niet in Lighthouse; in het echt leest de robot ze uit Lighthouse)"]}},
+                             "events": [_ev("booked", booking=r.booking_number, source=SOURCES[kind])]}},
         "guest": [],
     })
     return view(hotel_id, repo.get_reservation(hotel_id, rid))
@@ -204,7 +209,7 @@ def restart(hotel_id: str, reservation_id: str, user: str) -> dict:
     _guard()
     st = load_state(hotel_id, reservation_id)
     if not st.get("setup"):
-        raise DemoError("Testreservatie niet gevonden")
+        raise DemoError("not_found", "Testreservatie niet gevonden")
     out = create(hotel_id, st["setup"], user)
     delete(hotel_id, reservation_id)
     return out
@@ -216,7 +221,7 @@ def delete(hotel_id: str, reservation_id: str) -> None:
     Echte reservaties kunnen hier nooit weg (alleen ids mock-...)."""
     _guard()
     if not repo.is_mock(reservation_id):
-        raise DemoError("Alleen mock-reservaties")
+        raise DemoError("only_mock", "Alleen mock-reservaties")
     repo.delete_reservation(hotel_id, reservation_id)
     repo.delete_state(_state_pk(hotel_id), reservation_id)
 
@@ -282,7 +287,7 @@ def next_step(state: dict) -> str | None:
 def view(hotel_id: str, r: Reservation | None) -> dict:
     """Alles voor de testpagina over één mock-reservatie: gegevens, gesimuleerde tijd, tijdlijn en berichten."""
     if r is None:
-        raise DemoError("Testreservatie niet gevonden")
+        raise DemoError("not_found", "Testreservatie niet gevonden")
     from hotel_checkin.messaging import templates
     from hotel_checkin.processes.send_messages import money
 
@@ -306,6 +311,7 @@ def view(hotel_id: str, r: Reservation | None) -> dict:
         steps.append({"key": key, "title": title, "planned": when[key].isoformat(),
                       "state": done["status"] if done else ("next" if key == nxt else "waiting"),
                       "at": (done or {}).get("at", ""), "real_at": (done or {}).get("real_at", ""),
+                      "by": (done or {}).get("by", ""),
                       "events": (done or {}).get("events", []), "messages": sent,
                       "info": _info(hotel_id, r, key, cfg)})
     lang = normalize_language(r.guest.language)
@@ -323,27 +329,19 @@ def view(hotel_id: str, r: Reservation | None) -> dict:
         "app_link": templates.checkin_link(hotel_id, r.token or "", lang),
         "pay_link": pay_url(r) if r.token else "",
         "sim_now": st.get("sim_now", ""), "next": nxt, "steps": steps, "guest": st.get("guest", []),
-        "created_by": st.get("by", ""),
+        "created_by": st.get("by", ""), "created_at": st.get("steps", {}).get("booked", {}).get("real_at", ""),
+        "blocked": st.get("blocked") or None, "robot_due": bool(nxt and when[nxt] <= datetime.now(clock.tz(hotel_id))),
     }
 
 
-def _info(hotel_id: str, r: Reservation, key: str, cfg: dict) -> str:
-    """Korte uitleg bij een stap: wat er in het echt gebeurt."""
+def _info(hotel_id: str, r: Reservation, key: str, cfg: dict) -> dict:
+    """Korte uitleg bij een stap (wat er in het echt gebeurt), als code + parameters."""
     if key in MESSAGE_STEPS:
         s = _workflow_step(hotel_id, r, key, cfg)
         if s is None or not s.enabled:
-            return "Staat uit in de workflow voor deze flow en dit tarief"
-        ch = " en ".join("mail" if c == "email" else "WhatsApp (sms als terugval)" for c in s.channels)
-        cond = ", ".join(CONDITION_TEXT.get(c, c).split(",")[0] for c in s.only_if if c != "not_cancelled")
-        return f"Via {ch}" + (f"; alleen als niet: {cond}" if cond else "")
-    return {
-        "booked": "Lighthouse meldt de boeking (mail van Cubilis), de robot leest ze en bewaart ze",
-        "pay_request": "De robot maakt een betaalverzoek in Lighthouse en haalt de betaallink (Saferpay) uit de mail",
-        "salto_pin": "Alleen als de kamer betaald is. Salto is nog niet gekoppeld: voorbeeldcode (DEMO)",
-        "pms_sync": "De robot zet de pincode bovenaan de opmerking in Lighthouse en de kamer op KLAAR OM IN TE CHECKEN",
-        "arrival": "De gast-app toont de pincode; deuren openen via de app volgt zodra Salto gekoppeld is",
-        "departure": "Check-out; de code van de voordeur werkt nog tot het einde van de dag (bagage)",
-    }.get(key, "")
+            return _ev("msg_off")
+        return _ev("msg_via", channels=list(s.channels), conds=[c for c in s.only_if if c != "not_cancelled"])
+    return _ev("info_" + key)
 
 
 def list_view(hotel_id: str) -> list[dict]:
@@ -360,32 +358,74 @@ def run_step(hotel_id: str, reservation_id: str, key: str, user: str) -> dict:
     _guard()
     r = repo.get_reservation(hotel_id, reservation_id) if repo.is_mock(reservation_id) else None
     if r is None:
-        raise DemoError("Testreservatie niet gevonden")
+        raise DemoError("not_found", "Testreservatie niet gevonden")
     st = load_state(hotel_id, reservation_id)
     nxt = next_step(st)
     if nxt is None:
-        raise DemoError("Alle stappen zijn al uitgevoerd")
+        raise DemoError("all_done", "Alle stappen zijn al uitgevoerd")
     if key != nxt:
-        title = dict(STEPS)[nxt]
-        raise DemoError(f"Eerst de volgende stap: {title}")
+        raise DemoError("next_first", f"Eerst de volgende stap: {dict(STEPS)[nxt]}", step=nxt)
+    started = datetime.now(clock.tz(hotel_id))
+    run = st.get("running") or {}
+    if run.get("at") and started - datetime.fromisoformat(run["at"]) < timedelta(minutes=3):
+        # de robot en de knop tegelijk: nooit twee keer dezelfde stap (bv. twee keer dezelfde mail)
+        raise DemoError("busy", "Deze stap wordt net uitgevoerd", step=run.get("step", key))
     cfg = workflow.config(hotel_id)
     moment = planned(hotel_id, r, cfg)[key]
     sim = datetime.fromisoformat(st["sim_now"]) if st.get("sim_now") else moment
     moment = max(moment, sim)
     # Gesimuleerde tijd eerst vooruit: de gast-app en de berichten zien dan het juiste moment
+    prev_sim = st.get("sim_now")
     st["sim_now"] = moment.isoformat()
+    st["running"] = {"step": key, "at": started.isoformat()}
     _save_state(hotel_id, reservation_id, st)
-    started = datetime.now(clock.tz(hotel_id))
     before = {m["RowKey"] for m in repo.messages_for(hotel_id, reservation_id)}
-    status, events = _HANDLERS[key](hotel_id, r, cfg, moment)
+    try:
+        status, events = _HANDLERS[key](hotel_id, r, cfg, moment)
+    except DemoError as exc:
+        st = load_state(hotel_id, reservation_id)
+        st.pop("running", None)
+        st["sim_now"] = prev_sim or st.get("sim_now")  # stap niet gebeurd: klok niet vooruit
+        st["blocked"] = {"step": key, "code": exc.code, "p": exc.p, "text": str(exc),
+                         "at": started.isoformat(), "by": user}
+        _save_state(hotel_id, reservation_id, st)
+        raise
     new = [m["RowKey"] for m in repo.messages_for(hotel_id, reservation_id) if m["RowKey"] not in before]
     st = load_state(hotel_id, reservation_id)
     st.setdefault("steps", {})[key] = {"status": status, "at": moment.isoformat(),
-                                        "real_at": started.isoformat(), "by": user,
+                                        "real_at": datetime.now(clock.tz(hotel_id)).isoformat(), "by": user,
                                         "events": events, "messages": new}
     st["sim_now"] = moment.isoformat()
+    st.pop("running", None)
+    st.pop("blocked", None)
     _save_state(hotel_id, reservation_id, st)
     return view(hotel_id, repo.get_reservation(hotel_id, reservation_id))
+
+
+def run_due(hotel_id: str) -> int:
+    """Door de robot (timer van de berichten, elke 2 minuten): voer bij elke mock-reservatie de stappen uit waarvan
+    het geplande tijdstip (in het echt) bereikt is, in volgorde. Zoals bij een echte reservatie; de knop op de
+    testpagina dient alleen om sneller te gaan. Een stap die (nog) niet kan, bv. de pincode als de kamer niet betaald
+    is, blijft staan (te zien op de testpagina) en wordt de volgende keer opnieuw geprobeerd. Geeft het aantal
+    uitgevoerde stappen terug."""
+    if not available():
+        return 0
+    done = 0
+    for r in repo.list_mock_reservations(hotel_id):
+        for _ in STEP_KEYS:
+            st = load_state(hotel_id, r.reservation_id)
+            nxt = next_step(st)
+            if nxt is None:
+                break
+            fresh = repo.get_reservation(hotel_id, r.reservation_id)
+            if fresh is None or planned(hotel_id, fresh)[nxt] > datetime.now(clock.tz(hotel_id)):
+                break
+            try:
+                run_step(hotel_id, r.reservation_id, nxt, ROBOT)
+                done += 1
+            except DemoError:
+                break  # staat in "blocked"; volgende keer opnieuw
+    return done
 
 
 def _message(name: str):
@@ -394,22 +434,23 @@ def _message(name: str):
 
         step = _workflow_step(hotel_id, r, name, cfg)
         if step is None or not step.enabled:
-            return "skipped", ["Overgeslagen: staat uit in de workflow voor deze flow en dit tarief"]
+            return "skipped", [_ev("skipped_off")]
         failed = [c for c in step.only_if if not workflow.CONDITIONS[c](r)]
         if name == "access_code" and "room_paid" in failed:
-            raise DemoError("De kamer is nog niet betaald: geen pincode en geen code-mail. "
+            raise DemoError("unpaid_code", "De kamer is nog niet betaald: geen pincode en geen code-mail. "
                             "Laat de gast betalen via de betaalknop, of klik op Betaling simuleren.")
         if failed:
-            return "skipped", ["Overgeslagen: " + "; ".join(CONDITION_TEXT.get(c, c) for c in failed)]
+            return "skipped", [_ev("skipped_cond", conds=failed)]
         try:
             with direct_delivery():
                 results = send_messages.deliver(hotel_id, step, r, cfg, note="testpagina (mock)")
         except Exception as exc:  # noqa: BLE001 - bv. een ontbrekende instelling van Twilio: tonen, stap niet afgevinkt
-            raise DemoError(f"Versturen mislukt: {type(exc).__name__}: {exc}") from exc
+            raise DemoError("send_failed", f"Versturen mislukt: {type(exc).__name__}: {exc}",
+                            detail=f"{type(exc).__name__}: {exc}") from exc
         # de berichten zelf (met de status van Twilio) toont de testpagina uit het berichtenlog
-        events = [] if results else ["Niets verstuurd: geen e-mailadres of gsm-nummer met toestemming voor dit kanaal"]
+        events = [] if results else [_ev("nothing_sent")]
         if name in ("reminder", "access_code") and "whatsapp" in step.channels and not send_messages.recipients(r, "phone"):
-            events.append("Geen WhatsApp of sms: geen gsm-nummer met toestemming (die komt uit het check-in-formulier)")
+            events.append(_ev("no_phone_consent"))
         return "done", events
     return handler
 
@@ -418,20 +459,17 @@ def _pay_request(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> 
     from hotel_checkin.processes.send_messages import money
 
     if r.paid is True or (r.open_amount or 0) <= 0.004:
-        return "skipped", ["Overgeslagen: er staat niets meer open"]
+        return "skipped", [_ev("skipped_nothing_open")]
     r.pay_link = pay_url(r)
     repo.save_reservation(r, fields=repo.PAY_LINK_FIELDS + repo.PAY_REQUEST_FIELDS)
-    what = "toeristenbelasting" if workflow.room_paid(r) else "kamer en toeristenbelasting"
-    return "done", [f"Betaallink klaar voor {money(r.open_amount)} ({what}). Mock: demo-betaalpagina in plaats van "
-                    "het betaalverzoek in Lighthouse; de link staat in de volgende mails en in de gast-app"]
+    return "done", [_ev("pay_ready", amount=money(r.open_amount), what="tax" if workflow.room_paid(r) else "all")]
 
 
 def _salto_pin(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> tuple[str, list[str]]:
-    from hotel_checkin.messaging import templates
     from hotel_checkin.processes import grant_access
 
     if not workflow.room_paid(r):
-        raise DemoError("De kamer is nog niet betaald: Salto maakt pas een code als de kamer betaald is "
+        raise DemoError("unpaid_pin", "De kamer is nog niet betaald: Salto maakt pas een code als de kamer betaald is "
                         "(de toeristenbelasting mag openstaan). Laat de gast betalen via de betaalknop, "
                         "of klik op Betaling simuleren.")
     length = grant_access.pin_length(hotel_id) or 4
@@ -444,24 +482,19 @@ def _salto_pin(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> tu
     start, end = grant_access.period(hotel_id, r)
     r.access_codes, r.access_valid_from, r.access_valid_until = codes, start, end
     repo.save_reservation(r, fields=repo.SALTO_FIELDS)
-    fmt = lambda d: templates.format_moment(d, "nl")  # noqa: E731
-    return "done", [f"Code {c['pin']} toegekend door het Salto-systeem voor kamer {c['room']}, "
-                    f"geldig van {fmt(start)} tot {fmt(end)}" for c in codes] + [
-        "DEMO: Salto is nog niet gekoppeld (gegevens volgende week); dit is een voorbeeldcode die geen deur opent"]
+    return "done", [_ev("pin_granted", pin=c["pin"], room=c["room"], start=start.isoformat(), end=end.isoformat())
+                    for c in codes] + [_ev("pin_demo")]
 
 
 def _pms_sync(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> tuple[str, list[str]]:
-    pins = ", ".join(f"kamer {c['room']}: {c['pin']}" for c in r.access_codes)
-    return "done", [f"In het echt: de robot zet 'Deur Pin code: {pins}' bovenaan de opmerking in Lighthouse en de "
-                    "kamer op KLAAR OM IN TE CHECKEN",
-                    "Mock: niets in Lighthouse geschreven"]
+    pins = [{"room": c["room"], "pin": c["pin"]} for c in r.access_codes]
+    return "done", [_ev("pms_real", pins=pins), _ev("pms_mock")]
 
 
 def _arrival(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> tuple[str, list[str]]:
-    events = ["De gast komt aan en gaat binnen met de pincode (of de knop in de gast-app, zodra Salto gekoppeld is)"]
+    events = [_ev("arrival_in")]
     if not r.checkin_completed_at:
-        events.append("Let op: de gast vulde het check-in-formulier niet in; de gast-app toont de pincode pas na het "
-                      "formulier (de code-mail had ze wel)")
+        events.append(_ev("arrival_no_form"))
     return "done", events
 
 
@@ -470,16 +503,16 @@ def _departure(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> tu
     from hotel_checkin.processes.send_messages import money
 
     co = load_hotel(hotel_id).get("checkout", {})
-    events = [f"Check-out tot {co.get('tot', '11:00')}; de kamerdeur werkt tot {co.get('kamer_tot') or co.get('tot')}, "
-              f"de voordeur tot {co.get('voordeur_tot', '23:59')} (bagage)",
-              "In het echt ruimt de robot de code bij Salto op na het verblijf"]
+    events = [_ev("departure_co", until=co.get("tot", "11:00"), room_until=co.get("kamer_tot") or co.get("tot", "11:00"),
+                  door_until=co.get("voordeur_tot", "23:59")),
+              _ev("departure_cleanup")]
     if (r.open_amount or 0) > 0.004 and r.paid is not True:
-        events.append(f"Er staat nog {money(r.open_amount)} open: de bedankmail krijgt een betaalknop")
+        events.append(_ev("departure_open", amount=money(r.open_amount)))
     return "done", events
 
 
 def _booked(hotel_id: str, r: Reservation, cfg: dict, moment: datetime) -> tuple[str, list[str]]:
-    return "done", ["Testreservatie aangemaakt"]
+    return "done", [_ev("created")]
 
 
 _HANDLERS = {
@@ -507,7 +540,7 @@ def api(hotel_id: str, method: str, action: str, body: dict, user: str) -> tuple
         if action == "step":
             return 200, run_step(hotel_id, rid, str(body.get("step") or ""), user)
         if action == "pay":
-            return 200, simulate_payment(hotel_id, rid, f"knop testpagina, {user}")
+            return 200, simulate_payment(hotel_id, rid, user, via="button")
         if action == "restart":
             return 200, restart(hotel_id, rid, user)
         if action == "delete":
@@ -517,7 +550,7 @@ def api(hotel_id: str, method: str, action: str, body: dict, user: str) -> tuple
             return 200, {"ok": True, "deleted": delete_all(hotel_id)}
         return 400, {"error": "action"}
     except DemoError as exc:
-        return 400, {"error": str(exc)}
+        return 400, {"error": str(exc), "code": exc.code, "p": exc.p}
 
 
 # ---------------------------------------------------------------- acties van de gast (los van de tijdlijn)
@@ -530,23 +563,24 @@ def pay_url(r: Reservation) -> str:
     return f"{scheme}://{host}/api/demo/pay/{r.token}"
 
 
-def simulate_payment(hotel_id: str, reservation_id: str, by: str) -> dict:
-    """De gast betaalt alles wat openstaat (demo-betaalpagina of knop op de testpagina)."""
+def simulate_payment(hotel_id: str, reservation_id: str, by: str, via: str = "page") -> dict:
+    """De gast betaalt alles wat openstaat (via: page = demo-betaalpagina, button = knop op de testpagina)."""
     _guard()
     from hotel_checkin.processes.send_messages import money
 
     r = repo.get_reservation(hotel_id, reservation_id) if repo.is_mock(reservation_id) else None
     if r is None:
-        raise DemoError("Testreservatie niet gevonden")
+        raise DemoError("not_found", "Testreservatie niet gevonden")
     amount = r.open_amount or 0.0
     if amount <= 0.004 and r.paid:
-        raise DemoError("Er staat niets meer open")
+        raise DemoError("nothing_open", "Er staat niets meer open")
     r.paid, r.open_amount = True, 0.0
     repo.save_reservation(r, fields=("paid", "open_amount"))
     st = load_state(hotel_id, reservation_id)
+    st.pop("blocked", None)  # bv. de pincode wachtte op de betaling: de robot probeert opnieuw
     st.setdefault("guest", []).append({"at": st.get("sim_now") or datetime.now(clock.tz(hotel_id)).isoformat(),
                                        "real_at": datetime.now(clock.tz(hotel_id)).isoformat(),
-                                       "text": f"Betaling ontvangen: {money(amount)} ({by}, gesimuleerd: geen echte betaling)"})
+                                       "k": "paid", "p": {"amount": money(amount), "via": via, "user": by}})
     _save_state(hotel_id, reservation_id, st)
     return view(hotel_id, repo.get_reservation(hotel_id, reservation_id))
 
