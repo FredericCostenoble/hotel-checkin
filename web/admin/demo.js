@@ -18,7 +18,9 @@ const DT = {
     persons: "Personen", price: "Prijs per nacht (€)", pay: "Betaling", pay_room: "Kamer betaald, toeristenbelasting open",
     pay_none: "Nog niets betaald", pay_all: "Alles betaald", pay_inv: "Factuur achteraf (zoals een firma)", nfr: "Niet annuleerbaar (NRF)", consent_hint: "Zoals in het echt: WhatsApp en sms pas nadat de gast zijn gsm-nummer in het check-in-formulier invulde (toestemming). Tot dan alleen mail.", create: "Testreservatie maken",
     busy: "Bezig", none: "Nog geen testreservaties. Maak er hierboven een.", sure: "Klik nogmaals om te bevestigen",
-    col_guest: "Gast", col_stay: "Verblijf", col_next: "Volgende stap", col_made: "Aangemaakt",
+    col_guest: "Gast", col_stay: "Verblijf", col_res: "Reservatie", col_room: "Kamer", col_channel: "Kanaal",
+    until_n: (d, n) => `tot ${d} · ${n} n.`, made_at: d => `aangemaakt ${d}`, pay_inv_short: "Factuur achteraf",
+    del_row_q: (n, b) => `Testreservatie ${n} (#${b}) verwijderen? De berichten, het formulier en de tijdlijn gaan mee weg.`, col_next: "Volgende stap", col_made: "Aangemaakt",
     open_btn: "Openen", back: "Alle testreservaties", not_found_list: "Deze testreservatie bestaat niet meer.",
     del_all_q: n => `Alle ${n} testreservaties verwijderen?`, del_all_ok: n => `${n} testreservaties verwijderd. Echte reservaties en gasten zijn niet aangeraakt.`,
     restart_q: "Opnieuw beginnen?", del_q: "Verwijderen?", sent: "verstuurd", failed: "mislukt", to: "naar", room_x: r => `kamer ${r}`,
@@ -48,7 +50,9 @@ const DT = {
     persons: "Persons", price: "Price per night (€)", pay: "Payment", pay_room: "Room paid, city tax open",
     pay_none: "Nothing paid yet", pay_all: "Fully paid", pay_inv: "Invoice afterwards (like a company)", nfr: "Non-refundable (NRF)", consent_hint: "As for real: WhatsApp and SMS only after the guest entered their mobile number in the check-in form (consent). Until then, mail only.", create: "Create test reservation",
     busy: "Working", none: "No test reservations yet. Create one above.", sure: "Click again to confirm",
-    col_guest: "Guest", col_stay: "Stay", col_next: "Next step", col_made: "Created",
+    col_guest: "Guest", col_stay: "Stay", col_res: "Reservation", col_room: "Room", col_channel: "Channel",
+    until_n: (d, n) => `to ${d} · ${n} n.`, made_at: d => `created ${d}`, pay_inv_short: "Invoice afterwards",
+    del_row_q: (n, b) => `Delete test reservation ${n} (#${b})? Its messages, form and timeline go too.`, col_next: "Next step", col_made: "Created",
     open_btn: "Open", back: "All test reservations", not_found_list: "This test reservation no longer exists.",
     del_all_q: n => `Delete all ${n} test reservations?`, del_all_ok: n => `${n} test reservations deleted. Real reservations and guests were not touched.`,
     restart_q: "Start over?", del_q: "Delete?", sent: "sent", failed: "failed", to: "to", room_x: r => `room ${r}`,
@@ -295,26 +299,57 @@ function render() {
     } catch (e) { $("#delall-msg").textContent = er(e); }
     $("#delall-msg").hidden = false;
   };
-  $("#list").innerHTML = items.length ? `<div class="tbox"><table><thead><tr>
-      <th>${esc(tt("col_guest"))}</th><th>${esc(tt("col_stay"))}</th>
-      <th>${esc(tt("col_next"))}</th><th>${esc(tt("col_made"))}</th><th></th></tr></thead>
-      <tbody>${items.map(row).join("")}</tbody></table></div>`
+  $("#list").innerHTML = items.length ? `<div class="tbox d-only"><table><thead><tr>
+      <th>${esc(tt("col_stay"))}</th><th>${esc(tt("col_res"))}</th><th>${esc(tt("col_guest"))}</th><th>${esc(tt("col_room"))}</th>
+      <th>${esc(tt("col_channel"))}</th><th>${esc(tt("col_next"))}</th><th></th></tr></thead>
+      <tbody>${items.map(row).join("")}</tbody></table></div>
+      <div class="m-only" style="display:flex;flex-direction:column;gap:12px">${items.map(mcard).join("")}</div>`
     : `<div class="muted">${esc(tt("none"))}</div>`;
+  // Hele rij klikbaar (zoals de reservatielijst), behalve het vuilbakje
+  $("#list").querySelectorAll("[data-mock]").forEach(el => el.onclick = e => {
+    if (e.target.closest("[data-rowdel]")) return;
+    e.preventDefault(); location.hash = el.dataset.mock;
+  });
+  $("#list").querySelectorAll("[data-rowdel]").forEach(b => b.onclick = async e => {
+    e.preventDefault(); e.stopPropagation();
+    const v = items.find(x => x.id === b.dataset.rowdel);
+    const q = tt("del_row_q", `${v.first_name} ${v.last_name}`.trim(), v.booking_number);
+    const ok = typeof ask === "function" ? await ask(q, { ok: tt("del"), danger: true }) : confirmInline(b, q);  // ask: dialoog van de monitor (admin.js)
+    if (!ok) return;
+    try { await api("POST", "delete", { id: v.id }); items = items.filter(x => x.id !== v.id); render(); }
+    catch (err) { $("#delall-msg").textContent = er(err); $("#delall-msg").hidden = false; }
+  });
+}
+
+const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const TRASH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>';
+const nightsOf = v => Math.round((new Date(v.departure) - new Date(v.arrival)) / 864e5);
+function nextLine(v) {
+  const nxt = v.steps.find(s => s.key === v.next);
+  if (!v.next) return `<span class="tag t-on">${esc(tt("all_done"))}</span>`;
+  const blocked = v.blocked && v.blocked.step === v.next;
+  return `<div class="small"><b>${esc(stepTitle(v.next))}</b></div>` + (blocked
+    ? `<div class="small" style="color:#8B2E2E">${esc(cap(er(v.blocked).split(":")[0]))}</div>`
+    : `<div class="small muted">${esc(tt("planned", fmt(nxt && nxt.planned)))}</div>`);
+}
+function mcard(v) {
+  return `<a href="#${esc(v.id)}" class="mcard" data-mock="${esc(v.id)}" style="text-decoration:none;color:#2B2F38">
+    <div class="mrow"><b style="font-size:16px">${esc(`${v.first_name} ${v.last_name}`.trim())} <span class="tag t-test">TEST</span></b>
+      <span class="row" style="gap:6px"><button type="button" class="rowdel" data-rowdel="${esc(v.id)}" aria-label="${esc(tt("del"))}">${TRASH}</button>${CHEV}</span></div>
+    <div class="small muted">${esc(`${fday(v.arrival)} ${tt("until")} ${fday(v.departure)} · ${tt("room_x", v.rooms.join(", "))}`)}</div>
+    <div class="small muted">${esc(["#" + v.booking_number, v.source].join(" · "))}</div>${nextLine(v)}</a>`;
 }
 
 function row(v) {
-  const nxt = v.steps.find(s => s.key === v.next);
-  const blocked = v.blocked && v.blocked.step === v.next;
-  const next = !v.next ? `<span class="tag t-on">${esc(tt("all_done"))}</span>`
-    : `<div>${esc(stepTitle(v.next))}</div>` + (blocked
-      ? `<div class="small" style="color:#8B2E2E">${esc(cap(er(v.blocked).split(":")[0]))}</div>`
-      : `<div class="small muted">${esc(tt("planned", fmt(nxt && nxt.planned)))}</div>`);
-  return `<tr><td><a class="nm" href="#${esc(v.id)}">${esc(`${v.first_name} ${v.last_name}`.trim())}</a> <span class="tag t-test">TEST</span>
-      <div class="small muted">${esc(v.source)}, #${esc(v.booking_number)}</div></td>
-    <td class="mono">${esc(fday(v.arrival))}<div class="small muted">${esc(tt("until"))} ${esc(fday(v.departure))}, ${esc(tt("room_x", v.rooms.join(", ")))}</div></td>
-    <td>${next}</td>
-    <td class="small muted">${esc(fmt(v.created_at))}<div>${esc(v.created_by || "")}</div></td>
-    <td style="text-align:right;white-space:nowrap"><a class="btn2" href="#${esc(v.id)}">${esc(tt("open_btn"))}</a></td></tr>`;
+  return `<tr data-mock="${esc(v.id)}">
+    <td class="mono"><b>${esc(fday(v.arrival))}</b><div class="small muted">${esc(tt("until_n", fday(v.departure), nightsOf(v)))}</div></td>
+    <td><b>#${esc(v.booking_number)}</b><div class="small muted">${esc(tt("made_at", fmt(v.created_at)))}</div></td>
+    <td><a class="nm" href="#${esc(v.id)}">${esc(`${v.first_name} ${v.last_name}`.trim())}</a><div class="row" style="gap:4px;margin-top:4px"><span class="tag t-test">TEST</span>${v.invoice_later ? `<span class="tag t-st">${esc(tt("pay_inv_short"))}</span>` : ""}</div></td>
+    <td><b>${esc(tt("room_l"))} ${esc(v.rooms.join(", "))}</b> <span class="small muted">${esc(tt("pers", v.persons))}</span></td>
+    <td>${esc(v.source)}<div class="small muted">${esc(tt("flow", SOURCE_LABEL[v.flow] || v.flow))}</div></td>
+    <td>${nextLine(v)}</td>
+    <td style="white-space:nowrap;text-align:right"><button type="button" class="rowdel" data-rowdel="${esc(v.id)}" title="${esc(tt("del"))}" aria-label="${esc(tt("del"))}">${TRASH}</button>
+      <a class="btn3" href="#${esc(v.id)}" aria-label="${esc(tt("open_btn"))}">${CHEV}</a></td></tr>`;
 }
 
 function renderDetail(id) {
