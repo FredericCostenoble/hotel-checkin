@@ -59,8 +59,9 @@ jobs:
           mkdir -p out
           # De log komt met vertraging binnen in Log Analytics: wachten tot de laatste regel ("Klaar" of een fout) er is
           for i in $(seq 1 30); do
-            az monitor log-analytics query -w "$wsid" --analytics-query "$q" -o json > out/log.json 2>/dev/null || echo "[]" > out/log.json
+            az monitor log-analytics query -w "$wsid" --analytics-query "$q" -o json > out/log.json 2>out/err.txt || { head -c 500 out/err.txt; echo "[]" > out/log.json; }
             echo "regels: $(jq length out/log.json)"
+            [ "$i" = 1 ] && az monitor log-analytics query -w "$wsid" -o tsv --analytics-query "ContainerAppConsoleLogs_CL | where TimeGenerated > ago(3h) | summarize n=count(), cm=countif(Log_s startswith 'CM|') by ContainerGroupName_s | order by n desc | take 15" || true
             jq -e '[.[].Log_s] | any(test("Klaar:|Traceback|Error"))' out/log.json >/dev/null && { sleep 45; az monitor log-analytics query -w "$wsid" --analytics-query "$q" -o json > out/log.json; break; }
             sleep 30
           done
