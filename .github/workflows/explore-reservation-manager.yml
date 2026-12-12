@@ -1,0 +1,85 @@
+# Verkenning (alleen lezen) van de Lighthouse Reservation Manager (planbord, instellingen, helpartikels), om er een eigen naast te bouwen
+# (pms/explore_reservation_manager.py). Draait in de robotcontainer van TST (Container Apps Job), want alleen die mag de
+# geheimen van de robotgebruiker (wachtwoord, TOTP) uit Key Vault lezen. De geplande robotruns veranderen niet:
+# deze uitvoering start de job eenmalig met een ander commando (zonder streepjes: az leest die als eigen opties).
+# Uitvoer zonder gastgegevens (koppen, kolomtitels, velden, linkpatronen, vorm van JSON-antwoorden, gemaskeerde opbouw),
+# via de opslag (tabel PmsEvidence): de containerlog komt niet altijd in Log Analytics.
+name: Verken Reservation Manager
+on:
+  workflow_dispatch:
+    inputs:
+      hotel:
+        default: lucca
+      execution:
+        description: Alleen de log ophalen van deze uitvoering (naam), niets starten
+        default: ""
+      args:
+        description: Extra pagina's (volledige adressen, spatie ertussen)
+        default: ""
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    environment: tst
+    timeout-minutes: 45
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Verkennen in de robotcontainer (alleen lezen)
+        if: inputs.execution == ''
+        run: |
+          rg="rg-checkin-tst"
+          az extension add -n containerapp -y >/dev/null 2>&1 || true
+          job=$(az resource list -g "$rg" --resource-type Microsoft.App/jobs --query "[0].name" -o tsv)
+          image=$(az containerapp job show -g "$rg" -n "$job" --query "properties.template.containers[0].image" -o tsv)
+          cname=$(az containerapp job show -g "$rg" -n "$job" --query "properties.template.containers[0].name" -o tsv)
+          # Bij een start met een ander commando moeten de omgevingsvariabelen (Key Vault, identiteit) mee
+          envs=$(az containerapp job show -g "$rg" -n "$job" --query "properties.template.containers[0].env[?value!=null].[name,value]" -o tsv | awk -F'\t' '{printf "%s=%s ", $1, $2}')
+          echo "Job: $job, image: $image"
+          ex=$(az containerapp job start -g "$rg" -n "$job" --image "$image" --container-name "$cname" \
+                 --command python --args /app/src/hotel_checkin/pms/explore_reservation_manager.py "${{ inputs.hotel }}" ${{ inputs.args }} \
+                 --env-vars $envs --cpu 1 --memory 2Gi --query name -o tsv)
+          echo "Gestart: $ex"
+          for i in $(seq 1 120); do
+            st=$(az containerapp job execution show -g "$rg" -n "$job" --job-execution-name "$ex" --query properties.status -o tsv)
+            echo "$st"; [ "$st" = "Running" ] || [ "$st" = "Processing" ] || break; sleep 15
+          done
+          echo "EX=$ex" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[storage]'
+      - name: Uitvoer uit de opslag (PmsEvidence, deel reservation-manager-explore)
+        run: |
+          export STORAGE_TABLE_ENDPOINT=$(az storage account list -g "rg-checkin-tst" --query "[0].primaryEndpoints.table" -o tsv)
+          mkdir -p out
+          python - <<'PY'
+          from hotel_checkin.guests import repository as g
+          rows = [e for e in g.evidence_list("${{ inputs.hotel }}") if e.get("part") == "reservation-manager-explore"]
+          if not rows:
+              raise SystemExit("Geen verkenning gevonden in de opslag")
+          print("Verkenning:", rows[0]["key"])
+          open("out/structuur.md", "w", encoding="utf-8").write(g.get_evidence("${{ inputs.hotel }}", rows[0]["key"]) or "")
+          PY
+          cat out/structuur.md
+      - name: Containerlog (fouten)
+        if: always()
+        run: |
+          [ -n "${{ inputs.execution }}" ] && EX="${{ inputs.execution }}"
+          ws=$(az resource list -g rg-checkin-tst --resource-type Microsoft.OperationalInsights/workspaces --query "[0].name" -o tsv)
+          wsid=$(az monitor log-analytics workspace show -g rg-checkin-tst -n "$ws" --query customerId -o tsv)
+          az monitor log-analytics query -w "$wsid" -o json --analytics-query \
+            "ContainerAppConsoleLogs_CL | where ContainerGroupName_s startswith '$EX' and not(Log_s startswith 'RM|') | order by TimeGenerated asc | project Log_s | take 80" \
+            | jq -r '.[].Log_s' | cut -c1-500 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reservation-manager-structuur
+          path: out/structuur.md
+          if-no-files-found: ignore
