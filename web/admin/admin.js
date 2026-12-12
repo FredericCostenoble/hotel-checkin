@@ -62,7 +62,7 @@ const T = {
     hs_default: "standaard", hs_env: "In deze omgeving vastgelegd in Key Vault of de Function App: die waarde gaat voor.",
     hs_add: "Toevoegen", hs_key: "naam", hs_value: "waarde", hs_reset_confirm: "Alle instellingen terug naar het hotelbestand? Alle wijzigingen gaan verloren.",
     hs_list: "komma's ertussen",
-    sec_schakelaars: "Hoofdschakelaars", sec_naar_lighthouse: "Naar Lighthouse kopiëren", sec_hotel: "Hotel", sec_test: "Testomgeving", sec_workflow_parameters: "Toeristenbelasting en munt", sec_reviews: "Reviews", sec_verzending: "Afzender van de mails", sec_receptie: "Receptie", sec_checkout: "Check-out", sec_ontbijt: "Ontbijt", sec_betaalverzoek: "Betaalverzoeken",
+    sec_schakelaars: "Hoofdschakelaars", sec_naar_lighthouse: "Naar Lighthouse kopiëren", sec_naar_channel_manager: "Naar de Channel Manager", sec_hotel: "Hotel", sec_test: "Testomgeving", sec_workflow_parameters: "Toeristenbelasting en munt", sec_reviews: "Reviews", sec_verzending: "Afzender van de mails", sec_receptie: "Receptie", sec_checkout: "Check-out", sec_ontbijt: "Ontbijt", sec_betaalverzoek: "Betaalverzoeken",
     sec_wifi: "Wifi", sec_parking: "Parking", sec_nood: "Noodnummer", sec_doorschakelen: "Oproepen doorschakelen", sec_twilio: "Twilio (sms en WhatsApp)", sec_robot: "Robot",
     sec_messaging: "Berichten", sec_whatsapp: "WhatsApp-sjablonen", sec_retention: "Bewaartermijnen", sec_salto: "Salto",
     sec_salto_rooms: "Salto: kamers en deuren", sec_lighthouse: "Lighthouse", sec_checkin: "Check-in-formulier", sec_kuislijst_label_tekst: "Schoonmaaklijst: tekst van de labels", sec_kuislijst_wensen: "Schoonmaaklijst: wensen in de teksten", unit_eerste_cijfer: "eerste cijfer van het kamernummer", unit_geen: "geen verdieping tonen", sec_bewaking: "Bewaking", sec_beheer: "Beheer",
@@ -157,7 +157,7 @@ const T = {
     hs_default: "default", hs_env: "Set for this environment in Key Vault or the Function App: that value takes precedence.",
     hs_add: "Add", hs_key: "name", hs_value: "value", hs_reset_confirm: "Reset all settings to the hotel file? All changes will be lost.",
     hs_list: "comma separated",
-    sec_schakelaars: "Main switches", sec_naar_lighthouse: "Copy to Lighthouse", sec_hotel: "Hotel", sec_test: "Test environment", sec_workflow_parameters: "City tax and currency", sec_reviews: "Reviews", sec_verzending: "Mail sender", sec_receptie: "Reception", sec_checkout: "Check-out", sec_ontbijt: "Breakfast", sec_betaalverzoek: "Payment requests",
+    sec_schakelaars: "Main switches", sec_naar_lighthouse: "Copy to Lighthouse", sec_naar_channel_manager: "To the Channel Manager", sec_hotel: "Hotel", sec_test: "Test environment", sec_workflow_parameters: "City tax and currency", sec_reviews: "Reviews", sec_verzending: "Mail sender", sec_receptie: "Reception", sec_checkout: "Check-out", sec_ontbijt: "Breakfast", sec_betaalverzoek: "Payment requests",
     sec_wifi: "Wi-Fi", sec_parking: "Parking", sec_nood: "Emergency number", sec_doorschakelen: "Call forwarding", sec_twilio: "Twilio (SMS and WhatsApp)", sec_robot: "Robot",
     sec_messaging: "Messages", sec_whatsapp: "WhatsApp templates", sec_retention: "Retention", sec_salto: "Salto",
     sec_salto_rooms: "Salto: rooms and doors", sec_lighthouse: "Lighthouse", sec_checkin: "Check-in form", sec_kuislijst_label_tekst: "Cleaning list: label text", sec_kuislijst_wensen: "Cleaning list: wishes in the texts", unit_eerste_cijfer: "first digit of the room number", unit_geen: "do not show a floor", sec_bewaking: "Monitoring", sec_beheer: "Administration",
@@ -2439,6 +2439,8 @@ const HS_TEXT = {
    "naar_lighthouse.pincode": ["Pincode", "De pincode bovenaan de opmerking van de reservatie zetten."],
    "naar_lighthouse.status": ["Status", "De kamers op KLAAR OM IN TE CHECKEN zetten zodra de gast zijn code heeft."],
    "naar_lighthouse.labels": ["Labels van het planbord", "Labels die op ons planbord gezet of weggehaald worden, ook in Lighthouse zetten of weghalen (bij de volgende run van de robot)."],
+   "naar_channel_manager.alles": ["Alles naar de Channel Manager", "Hoofdschakelaar. Uit: we schrijven nooit iets in de Channel Manager. Standaard uit, want vandaag stuurt Lighthouse Reservation Manager zelf de beschikbaarheid door."],
+   "naar_channel_manager.beschikbaarheid": ["Beschikbaarheid", "Na een eigen wijziging (andere datums, eigen reservatie) de beschikbaarheid opnieuw naar de Channel Manager sturen. Nog niet gebouwd."],
    "naar_lighthouse.kamer": ["Andere kamer", "Een reservatie die op ons planbord naar een andere kamer versleept is (altijd dezelfde periode), ook in Lighthouse verplaatsen. Voorlopig nog met de hand: de robot kan dat nog niet."],
    "naar_lighthouse.ontbijt_label": ["Label ONTBIJT", "Het label ONTBIJT zetten. Ook de hoofdschakelaar Ontbijt labels moet aan staan."],
    "naar_lighthouse.memo": ["Memo moeilijk ter been", "Een regel achteraan de interne memo en het label NIET VERPLAATSEN als de gast moeilijk ter been is."],
@@ -2581,6 +2583,7 @@ const HS_TEXT = {
    "twilio": "Het Twilio-account zelf staat in Key Vault.",
    "robot": "De robot leest Lighthouse (alleen lezen).",
    "schakelaars": "Hoofdschakelaars: wat het systeem echt mag doen. Standaard uit, per omgeving apart.",
+   "naar_channel_manager": "Wat we zelf naar de Lighthouse Channel Manager (kanalen) mogen schrijven, per soort aan of uit. Per omgeving apart.",
    "naar_lighthouse": "Wat we wijzigen, staat altijd eerst bij ons. Per soort kiezen of de robot het ook in Lighthouse zet, zodat je elke soort apart kunt testen. Per omgeving apart; buiten PRD alleen voor testgasten.",
    "ontbijtlijst": "Dagelijkse ontbijtlijst: per kamer het aantal personen met ontbijt. Aan of uit met de hoofdschakelaar Ontbijtlijst.",
    "kuislijst": "Dagelijkse schoonmaaklijst: per kamer vertrek, blijft of check in, met opmerkingen. Aan of uit met de hoofdschakelaar Schoonmaaklijst.",
@@ -2779,6 +2782,8 @@ const HS_TEXT = {
    "naar_lighthouse.pincode": ["PIN code", "Put the PIN code at the top of the reservation remark."],
    "naar_lighthouse.status": ["Status", "Set the rooms to READY FOR CHECK-IN once the guest has their code."],
    "naar_lighthouse.labels": ["Planboard labels", "Labels set or removed on our planboard are also set or removed in Lighthouse (at the robot's next run)."],
+   "naar_channel_manager.alles": ["Everything to the Channel Manager", "Main switch. Off: we never write anything in the Channel Manager. Off by default, because today Lighthouse Reservation Manager sends the availability itself."],
+   "naar_channel_manager.beschikbaarheid": ["Availability", "After a change of our own (other dates, own reservation) send the availability to the Channel Manager again. Not built yet."],
    "naar_lighthouse.kamer": ["Other room", "A reservation dragged to another room on our planboard (always the same period) is also moved in Lighthouse. For now by hand: the robot cannot do that yet."],
    "naar_lighthouse.ontbijt_label": ["ONTBIJT label", "Set the ONTBIJT (breakfast) label. The Breakfast labels main switch must be on too."],
    "naar_lighthouse.memo": ["Reduced mobility memo", "A line at the end of the internal memo and the NIET VERPLAATSEN label when the guest has reduced mobility."],
@@ -2922,6 +2927,7 @@ const HS_TEXT = {
    "twilio": "The Twilio account itself is in Key Vault.",
    "robot": "The robot reads Lighthouse (read only).",
    "schakelaars": "Main switches: what the system is really allowed to do. Off by default, per environment.",
+   "naar_channel_manager": "What we may write to the Lighthouse Channel Manager (channels) ourselves, per kind on or off. Per environment.",
    "naar_lighthouse": "What we change is always stored with us first. Choose per kind whether the robot also writes it in Lighthouse, so each kind can be tested separately. Per environment; outside PRD only for test guests.",
    "ontbijtlijst": "Daily breakfast list: per room the number of persons with breakfast. On or off with the main switch Breakfast list.",
    "kuislijst": "Daily cleaning list: per room departure, stay or check-in, with remarks. On or off with the main switch Cleaning list.",
@@ -3020,7 +3026,7 @@ function hsInput(sec, f, i) {
 
 // Instellingen op twee pagina's (menu Instellingen): Hotel (wat het hotel geregeld aanpast, in deze volgorde) en
 // Technisch (de rest)
-const HS_FUNCTIONAL = ["schakelaars", "naar_lighthouse", "hotel", "receptie", "checkout", "doorschakelen", "nood", "ontbijtlijst", "kuislijst",
+const HS_FUNCTIONAL = ["schakelaars", "naar_lighthouse", "naar_channel_manager", "hotel", "receptie", "checkout", "doorschakelen", "nood", "ontbijtlijst", "kuislijst",
   "kamers", "ontbijt", "wifi", "parking", "reviews", "workflow_parameters"];
 const HS_TABS = ["hotel", "tech"];
 let hsGroup = "func";  // pagina Hotel (func) of Technisch (tech)

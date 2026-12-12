@@ -55,3 +55,27 @@ def overview(hotel_id: str) -> dict:
     """Voor de monitor: {"alles": bool, "<soort>": bool} zoals ze nu gelden (zonder de hoofdschakelaar)."""
     s = settings(hotel_id)
     return {MASTER: _on(s.get(MASTER), True), **{k: _on(s.get(k), d) for k, d in KINDS.items()}}
+
+
+# ---------------------------------------------------------------- naar de Channel Manager
+
+CM_SECTION = "naar_channel_manager"
+# Soort -> standaard. Alles standaard uit: vandaag duwt Lighthouse RM zelf de beschikbaarheid naar de Channel Manager.
+CM_KINDS = {
+    "beschikbaarheid": False,  # beschikbaarheid opnieuw wegschrijven na een eigen wijziging (datums, nieuwe reservatie)
+}
+
+
+def cm_settings(hotel_id: str) -> dict:
+    try:
+        return hotels.load_hotel(hotel_id).get(CM_SECTION, {}) or {}
+    except KeyError:
+        return {}
+
+
+def cm_allowed(hotel_id: str, kind: str) -> bool:
+    """Mag deze soort naar de Channel Manager? Hoofdschakelaar "alles" (standaard uit) en de schakelaar van de soort."""
+    if kind not in CM_KINDS:
+        raise ValueError(f"onbekende soort voor de Channel Manager: {kind}")
+    s = cm_settings(hotel_id)
+    return _on(s.get(MASTER), False) and _on(s.get(kind), CM_KINDS[kind])

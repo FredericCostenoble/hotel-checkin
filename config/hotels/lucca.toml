@@ -39,6 +39,12 @@ memo = true  # regel in de interne memo en label NIET VERPLAATSEN als de gast mo
 overschrijving = true  # betaling van Booking.com als overschrijving (ook hoofdschakelaar Overschrijvingen)
 betaalverzoek = true  # online betaalverzoek voor de betaalknop
 
+[naar_channel_manager]
+# Wegschrijven naar de Lighthouse Channel Manager (pms/channel_manager.py), apart aan of uit (core/pms_copy.py).
+# Standaard uit: vandaag duwt Lighthouse Reservation Manager zelf de beschikbaarheid naar de Channel Manager.
+alles = false  # hoofdschakelaar: uit = nooit iets naar de Channel Manager
+beschikbaarheid = false  # beschikbaarheid opnieuw wegschrijven na een eigen wijziging (datums, nieuwe reservatie)
+
 [hotel]
 naam = "Hotel Lucca"
 tijdzone = "Europe/Brussels"   # kalender van de workflow (herinnering, code-mail, opruimen)

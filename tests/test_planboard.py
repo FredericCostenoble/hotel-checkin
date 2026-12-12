@@ -241,3 +241,11 @@ def test_move_only_to_free_room_same_period(monkeypatch):
     assert next(s for s in pb.view("lucca", "2026-12-12", 14)["stays"] if s["id"] == "acc-1")["unit"] == U2
     _copy(monkeypatch, kamer=True)
     assert pm.initial_state("lucca", "move") == "manual"
+
+
+def test_channel_manager_switch_off_by_default(monkeypatch):
+    assert not pms_copy.cm_allowed("lucca", "beschikbaarheid")
+    monkeypatch.setattr(pms_copy, "cm_settings", lambda h: {"alles": True, "beschikbaarheid": True})
+    assert pms_copy.cm_allowed("lucca", "beschikbaarheid")
+    monkeypatch.setattr(pms_copy, "cm_settings", lambda h: {"alles": False, "beschikbaarheid": True})
+    assert not pms_copy.cm_allowed("lucca", "beschikbaarheid")
