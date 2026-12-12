@@ -35,9 +35,12 @@ def view(hotel_id: str, start: str = "", days: int = 21) -> dict:
         item = {k: s[k] for k in ("id", "kind", "reservation", "unit", "room", "arrival", "departure", "persons",
                                   "guest_name")}
         item["labels"] = store.effective_labels(s, edits)
+        item["unit"] = store.effective_unit(s, edits)
+        item["moved_from"] = s["unit"] if item["unit"] != s["unit"] else ""
         item["own"] = s.get("source") == "monitor"  # eigen periode buiten dienst: weg te halen in de monitor
-        mine = [e for e in edits if e.get("stay") == s["id"] and e.get("kind") == "label"]
-        item["edits"] = [{k: e.get(k) for k in ("label", "on", "at", "by", "mirror", "mirror_note")} for e in mine[-5:]]
+        mine = [e for e in edits if e.get("stay") == s["id"] and e.get("kind") in ("label", "move")]
+        item["edits"] = [{k: e.get(k) for k in ("kind", "label", "on", "from_room", "to_room", "at", "by", "mirror",
+                                                "mirror_note")} for e in mine[-5:]]
         if r is not None:
             item.update({
                 "reservation": r.reservation_id, "guest": f"{r.guest.first_name} {r.guest.last_name}".strip(),
@@ -76,6 +79,8 @@ def edit(hotel_id: str, body: dict, user: str) -> dict:
         msg = ("bewaard; gaat bij de volgende run van de robot ook naar Lighthouse" if mirror == "pending"
                else "bewaard, alleen bij ons (Naar Lighthouse: labels staat uit)")
         return {"ok": True, "message": msg, "mirror": mirror}
+    if action == "move":
+        return _move(hotel_id, str(body.get("stay") or ""), str(body.get("unit") or ""), user)
     if action == "ooo":
         start, last = date.fromisoformat(str(body.get("start"))), date.fromisoformat(str(body.get("end")))
         if last < start or (last - start).days > 366:
@@ -99,3 +104,30 @@ def edit(hotel_id: str, body: dict, user: str) -> dict:
                                   "start": block["arrival"], "end": block["departure"], "by": user, "mirror": "manual"})
         return {"ok": True, "mirror": "manual", "message": "weggehaald; haal ze ook zelf weg in Lighthouse als ze daar staat"}
     raise ValueError("actie")
+
+
+
+def _move(hotel_id: str, stay_id: str, unit: str, user: str) -> dict:
+    """Een verblijf naar een andere kamer, voor exact dezelfde periode (de datums wijzigen kan alleen in het detail,
+    nooit door te verslepen). De nieuwe kamer moet die hele periode vrij zijn (ook niet buiten dienst)."""
+    stay = store.get_stay(hotel_id, stay_id)
+    if not stay or stay["kind"] != "stay":
+        raise ValueError("verblijf")
+    rooms = {r["unit"]: r for r in store.list_rooms(hotel_id)}
+    if unit not in rooms:
+        raise ValueError("kamer")
+    edits = store.list_edits(hotel_id)
+    current = store.effective_unit(stay, edits)
+    if unit == current:
+        return {"ok": True, "message": "staat al in die kamer", "mirror": ""}
+    for other in store.list_stays(hotel_id, stay["arrival"], stay["departure"]):
+        if other["id"] != stay["id"] and store.effective_unit(other, edits) == unit:
+            raise ValueError("kamer niet vrij in die periode")
+    mirror = planboard_mirror.initial_state(hotel_id, "move")
+    store.add_edit(hotel_id, {"kind": "move", "stay": stay["id"], "reservation": stay["reservation"],
+                              "from_unit": current, "to_unit": unit,
+                              "from_room": (rooms.get(current) or {}).get("room", ""),
+                              "to_room": rooms[unit].get("room", ""), "by": user, "mirror": mirror})
+    msg = ("bewaard; zet de reservatie voorlopig ook zelf in die kamer in Lighthouse" if mirror == "manual"
+           else "bewaard, alleen bij ons (Naar Lighthouse: kamer staat uit)")
+    return {"ok": True, "message": msg, "mirror": mirror}

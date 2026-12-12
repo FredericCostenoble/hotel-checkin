@@ -31,10 +31,12 @@ def enabled(hotel_id: str) -> bool:
 
 def initial_state(hotel_id: str, kind: str) -> str:
     """Toestand van een nieuwe wijziging: pending (de robot stuurt ze door), local (schakelaar uit) of manual
-    (buiten dienst: het hotel zet het zelf in Lighthouse)."""
-    if not enabled(hotel_id):
-        return "local"
-    return "pending" if kind == "label" else "manual"
+    (het hotel zet het zelf in Lighthouse: buiten dienst altijd, een andere kamer zolang de robot dat nog niet kan)."""
+    if kind == "label":
+        return "pending" if enabled(hotel_id) else "local"
+    if kind == "move":
+        return "manual" if pms_copy.allowed(hotel_id, "kamer") else "local"
+    return "manual"
 
 
 def pending(hotel_id: str) -> list[dict]:

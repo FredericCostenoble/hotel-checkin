@@ -186,6 +186,17 @@ def effective_labels(stay: dict, edits: list[dict]) -> list[str]:
     return sorted(labels)
 
 
+def effective_unit(stay: dict, edits: list[dict]) -> str:
+    """Kamer zoals wij ze kennen: de laatste verplaatsing in de monitor, zolang de bron nog op de kamer van voor die
+    verplaatsing staat. Staat de bron al op een andere kamer (doorgestuurd en overgenomen, of in Lighthouse zelf
+    verplaatst), dan geldt de bron."""
+    unit = stay.get("unit") or ""
+    for e in edits:
+        if e.get("kind") == "move" and e.get("stay") == stay.get("id") and e.get("from_unit") == unit:
+            unit = e.get("to_unit") or unit
+    return unit
+
+
 def prune_edits(hotel_id: str, before: str) -> int:
     """Afgehandelde wijzigingen ouder dan `before` (ISO) weghalen; wat nog doorgestuurd moet worden blijft."""
     t, n = _table(T_EDITS), 0

@@ -210,3 +210,34 @@ def test_out_of_order_own_block(monkeypatch):
         pb.edit("lucca", {"action": "ooo_remove", "id": "acc-1"}, "f")
     with pytest.raises(ValueError):
         pb.edit("lucca", {"action": "ooo", "unit": U1, "start": "2026-12-22", "end": "2026-12-20"}, "f")
+
+
+def test_move_only_to_free_room_same_period(monkeypatch):
+    _copy(monkeypatch)
+    _board()
+    store.save_rooms("lucca", [{"unit": U1, "room": "11", "name": "DOUBLE ROOM", "position": 0},
+                               {"unit": U2, "room": "20", "name": "FAMILY APARTMENT", "position": 1},
+                               {"unit": "unit-3", "room": "14", "name": "SMALL", "position": 2}])
+    store.replace_stays("lucca", "2026-12-01", "2027-01-31", [
+        {"id": "acc-1", "kind": "stay", "reservation": "res-1", "unit": U1, "room": "11", "arrival": "2026-12-13",
+         "departure": "2026-12-16", "persons": 2, "labels": [], "guest_name": "A"},
+        {"id": "acc-2", "kind": "stay", "reservation": "res-2", "unit": U2, "room": "20", "arrival": "2026-12-15",
+         "departure": "2026-12-17", "persons": 2, "labels": [], "guest_name": "B"},
+        {"id": "acc-3", "kind": "stay", "reservation": "res-3", "unit": "unit-3", "room": "14", "arrival": "2026-12-16",
+         "departure": "2026-12-18", "persons": 2, "labels": [], "guest_name": "C"}])
+    with pytest.raises(ValueError):  # kamer 20 is bezet op 15/12
+        pb.edit("lucca", {"action": "move", "stay": "acc-1", "unit": U2}, "f")
+    r = pb.edit("lucca", {"action": "move", "stay": "acc-1", "unit": "unit-3"}, "f")  # vertrek 16 = aankomst C: vrij
+    assert r["mirror"] == "local"
+    s1 = next(s for s in pb.view("lucca", "2026-12-12", 14)["stays"] if s["id"] == "acc-1")
+    assert s1["unit"] == "unit-3" and s1["moved_from"] == U1 and (s1["arrival"], s1["departure"]) == ("2026-12-13", "2026-12-16")
+    assert s1["edits"][-1]["from_room"] == "11" and s1["edits"][-1]["to_room"] == "14"
+    # kamer 11 is nu vrij voor B? Nee, B overlapt met niemand in 11 meer: mag
+    pb.edit("lucca", {"action": "move", "stay": "acc-2", "unit": U1}, "f")
+    # Lighthouse zelf verplaatst A naar kamer 20: de bron geldt weer
+    store.replace_stays("lucca", "2026-12-01", "2027-01-31", [
+        {"id": "acc-1", "kind": "stay", "reservation": "res-1", "unit": U2, "room": "20", "arrival": "2026-12-13",
+         "departure": "2026-12-16", "persons": 2, "labels": [], "guest_name": "A"}])
+    assert next(s for s in pb.view("lucca", "2026-12-12", 14)["stays"] if s["id"] == "acc-1")["unit"] == U2
+    _copy(monkeypatch, kamer=True)
+    assert pm.initial_state("lucca", "move") == "manual"

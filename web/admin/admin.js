@@ -211,7 +211,7 @@ Object.assign(T.nl, {
   rx_f_kort: ["Kort", "In de sms, na het kamernummer."],
   rx_f_toegang: ["Toegang", "Uitleg onder de code in de mail, bv. hoe de gast bij de eigen ingang komt."],
   rx_lang: { nl: "Nederlands", fr: "Frans", en: "Engels", de: "Duits" }, dlg_delete: "Verwijderen", dlg_reset: "Terugzetten", dlg_leave: "Niet bewaren en verder",
-  nav_lists: "Lijsten", nav_planboard: "Planbord", pb_sub: "Overgenomen uit Lighthouse. Klik op een verblijf voor de labels, op een lege dag om een kamer buiten dienst te zetten.", pb_today: "Vandaag", pb_week: "Week", pb_2weeks: "2 weken", pb_month: "Maand", pb_2months: "2 maanden", pb_3months: "3 maanden", pb_synced: (d, m) => `Laatst bijgewerkt ${d}, om de ${m} minuten.`, pb_never: "Nog niet overgenomen: de robot doet dit bij zijn volgende run.", pb_unplaced: "Niet geplaatst", pb_ooo: "Buiten dienst", pb_l_in: "ingecheckt", pb_l_out: "uitgecheckt", pb_l_paid: "betaald", pb_l_open: "nog te betalen", pb_l_unknown: "niet gekend in de monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, pb_free_tip: "Klik om deze kamer buiten dienst te zetten", pb_room: "Kamer", pb_on: "aan", pb_off: "uit", pb_history: "Wijzigingen", pb_open_res: "Reservatie openen", pb_no_labels: "Nog geen labels gekend: de robot neemt ze over bij zijn volgende run.", pb_to_lh_on: "Wordt eerst bij ons bewaard en gaat bij de volgende run van de robot ook naar Lighthouse.", pb_to_lh_off: "Wordt alleen bij ons bewaard (instellingen, Naar Lighthouse kopiëren: labels staat uit).", pb_m_pending: "wacht op de robot", pb_m_done: "in Lighthouse", pb_m_local: "alleen bij ons", pb_m_manual: "zelf in Lighthouse zetten", pb_m_error: "fout", pb_ooo_lh: "Deze periode buiten dienst komt uit Lighthouse. Wijzig ze daar; de robot neemt ze over.", pb_ooo_remove_q: (a, b) => `Periode buiten dienst van ${a} tot en met ${b} weghalen? Staat ze ook in Lighthouse, haal ze daar dan zelf weg.`, pb_ooo_remove: "Weghalen", pb_ooo_add_q: "Wordt bij ons bewaard. Zet deze periode voorlopig ook zelf in Lighthouse (buiten dienst): de robot doet dat nog niet.", pb_ooo_add: "Buiten dienst zetten", pb_from: "Van", pb_to: "Tot en met", pb_note: "Reden (optioneel)", nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
+  nav_lists: "Lijsten", nav_planboard: "Planbord", pb_sub: "Overgenomen uit Lighthouse. Klik op een verblijf voor de labels, versleep het naar een andere kamer (zelfde periode), of klik op een lege dag om een kamer buiten dienst te zetten.", pb_today: "Vandaag", pb_week: "Week", pb_2weeks: "2 weken", pb_month: "Maand", pb_2months: "2 maanden", pb_3months: "3 maanden", pb_synced: (d, m) => `Laatst bijgewerkt ${d}, om de ${m} minuten.`, pb_never: "Nog niet overgenomen: de robot doet dit bij zijn volgende run.", pb_unplaced: "Niet geplaatst", pb_ooo: "Buiten dienst", pb_l_in: "ingecheckt", pb_l_out: "uitgecheckt", pb_l_paid: "betaald", pb_l_open: "nog te betalen", pb_l_unknown: "niet gekend in de monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, pb_free_tip: "Klik om deze kamer buiten dienst te zetten", pb_room: "Kamer", pb_on: "aan", pb_off: "uit", pb_history: "Wijzigingen", pb_open_res: "Reservatie openen", pb_no_labels: "Nog geen labels gekend: de robot neemt ze over bij zijn volgende run.", pb_to_lh_on: "Wordt eerst bij ons bewaard en gaat bij de volgende run van de robot ook naar Lighthouse.", pb_to_lh_off: "Wordt alleen bij ons bewaard (instellingen, Naar Lighthouse kopiëren: labels staat uit).", pb_m_pending: "wacht op de robot", pb_m_done: "in Lighthouse", pb_m_local: "alleen bij ons", pb_m_manual: "zelf in Lighthouse zetten", pb_m_error: "fout", pb_ooo_lh: "Deze periode buiten dienst komt uit Lighthouse. Wijzig ze daar; de robot neemt ze over.", pb_ooo_remove_q: (a, b) => `Periode buiten dienst van ${a} tot en met ${b} weghalen? Staat ze ook in Lighthouse, haal ze daar dan zelf weg.`, pb_ooo_remove: "Weghalen", pb_ooo_add_q: "Wordt bij ons bewaard. Zet deze periode voorlopig ook zelf in Lighthouse (buiten dienst): de robot doet dat nog niet.", pb_ooo_add: "Buiten dienst zetten", pb_from: "Van", pb_to: "Tot en met", pb_note: "Reden (optioneel)", pb_move: "Verplaatsen", pb_move_title: "Andere kamer", pb_move_q: (g, a, b, f, to) => `${g} van kamer ${a} naar kamer ${b} verplaatsen, voor dezelfde periode (${f} tot ${to})? De datums wijzig je in het detail van de reservatie.`, pb_moved: (a, b) => `kamer ${a} naar ${b}`, pb_moved_tip: "Bij ons naar deze kamer verplaatst", nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
   tst_bar: "Testomgeving: berichten gaan alleen naar de testadressen", env_name_prd: "Productie", env_name_tst: "Testomgeving",
   r_invoice: "Factuur achteraf", r_invoice_tip: "Betaalt op factuur achteraf (instelling bij de gast): geen online betaling, pincode zonder betaling",
   gp_pay: "Betaling", gp_invoice: "Betaalt op factuur achteraf (kamer en toeristenbelasting)", gp_invoice_help: "Bv. een firma die achteraf op factuur betaalt. Voor al de reservaties van deze gast: geen betaalverzoek en geen betaalknop, de pincode komt zonder online betaling, en de gast leest dat er achteraf een factuur volgt.",
@@ -310,7 +310,7 @@ Object.assign(T.en, {
   rx_f_kort: ["Short", "In the SMS, after the room number."],
   rx_f_toegang: ["Access", "Explanation under the code in the mail, e.g. how the guest gets to the own entrance."],
   rx_lang: { nl: "Dutch", fr: "French", en: "English", de: "German" }, dlg_delete: "Delete", dlg_reset: "Reset", dlg_leave: "Leave without saving",
-  nav_lists: "Lists", nav_planboard: "Planboard", pb_sub: "Copied from Lighthouse. Click a stay for its labels, an empty day to put a room out of service.", pb_today: "Today", pb_week: "Week", pb_2weeks: "2 weeks", pb_month: "Month", pb_2months: "2 months", pb_3months: "3 months", pb_synced: (d, m) => `Last updated ${d}, every ${m} minutes.`, pb_never: "Not copied yet: the robot does this on its next run.", pb_unplaced: "Not placed", pb_ooo: "Out of order", pb_l_in: "checked in", pb_l_out: "checked out", pb_l_paid: "paid", pb_l_open: "to pay", pb_l_unknown: "not known in the monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, pb_free_tip: "Click to put this room out of service", pb_room: "Room", pb_on: "on", pb_off: "off", pb_history: "Changes", pb_open_res: "Open reservation", pb_no_labels: "No labels known yet: the robot copies them at its next run.", pb_to_lh_on: "Stored with us first, and also sent to Lighthouse at the robot's next run.", pb_to_lh_off: "Stored with us only (settings, Copy to Lighthouse: labels is off).", pb_m_pending: "waiting for the robot", pb_m_done: "in Lighthouse", pb_m_local: "with us only", pb_m_manual: "set it in Lighthouse yourself", pb_m_error: "error", pb_ooo_lh: "This out of service period comes from Lighthouse. Change it there; the robot copies it.", pb_ooo_remove_q: (a, b) => `Remove the out of service period from ${a} up to and including ${b}? If it is also in Lighthouse, remove it there yourself.`, pb_ooo_remove: "Remove", pb_ooo_add_q: "Stored with us. For now, also set this period in Lighthouse yourself (out of service): the robot does not do that yet.", pb_ooo_add: "Put out of service", pb_from: "From", pb_to: "Up to and including", pb_note: "Reason (optional)", nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
+  nav_lists: "Lists", nav_planboard: "Planboard", pb_sub: "Copied from Lighthouse. Click a stay for its labels, drag it to another room (same period), or click an empty day to put a room out of service.", pb_today: "Today", pb_week: "Week", pb_2weeks: "2 weeks", pb_month: "Month", pb_2months: "2 months", pb_3months: "3 months", pb_synced: (d, m) => `Last updated ${d}, every ${m} minutes.`, pb_never: "Not copied yet: the robot does this on its next run.", pb_unplaced: "Not placed", pb_ooo: "Out of order", pb_l_in: "checked in", pb_l_out: "checked out", pb_l_paid: "paid", pb_l_open: "to pay", pb_l_unknown: "not known in the monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, pb_free_tip: "Click to put this room out of service", pb_room: "Room", pb_on: "on", pb_off: "off", pb_history: "Changes", pb_open_res: "Open reservation", pb_no_labels: "No labels known yet: the robot copies them at its next run.", pb_to_lh_on: "Stored with us first, and also sent to Lighthouse at the robot's next run.", pb_to_lh_off: "Stored with us only (settings, Copy to Lighthouse: labels is off).", pb_m_pending: "waiting for the robot", pb_m_done: "in Lighthouse", pb_m_local: "with us only", pb_m_manual: "set it in Lighthouse yourself", pb_m_error: "error", pb_ooo_lh: "This out of service period comes from Lighthouse. Change it there; the robot copies it.", pb_ooo_remove_q: (a, b) => `Remove the out of service period from ${a} up to and including ${b}? If it is also in Lighthouse, remove it there yourself.`, pb_ooo_remove: "Remove", pb_ooo_add_q: "Stored with us. For now, also set this period in Lighthouse yourself (out of service): the robot does not do that yet.", pb_ooo_add: "Put out of service", pb_from: "From", pb_to: "Up to and including", pb_note: "Reason (optional)", pb_move: "Move", pb_move_title: "Other room", pb_move_q: (g, a, b, f, to) => `Move ${g} from room ${a} to room ${b}, for the same period (${f} to ${to})? Change the dates in the reservation detail.`, pb_moved: (a, b) => `room ${a} to ${b}`, pb_moved_tip: "Moved to this room by us", nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
   tst_bar: "Test environment: messages only go to the test addresses", env_name_prd: "Production", env_name_tst: "Test environment",
   r_invoice: "Invoice afterwards", r_invoice_tip: "Pays by invoice afterwards (guest setting): no online payment, PIN code without payment",
   gp_pay: "Payment", gp_invoice: "Pays by invoice afterwards (room and city tax)", gp_invoice_help: "E.g. a company that pays by invoice afterwards. For all reservations of this guest: no payment request and no pay button, the PIN code comes without online payment, and the guest reads that an invoice follows afterwards.",
@@ -2439,6 +2439,7 @@ const HS_TEXT = {
    "naar_lighthouse.pincode": ["Pincode", "De pincode bovenaan de opmerking van de reservatie zetten."],
    "naar_lighthouse.status": ["Status", "De kamers op KLAAR OM IN TE CHECKEN zetten zodra de gast zijn code heeft."],
    "naar_lighthouse.labels": ["Labels van het planbord", "Labels die op ons planbord gezet of weggehaald worden, ook in Lighthouse zetten of weghalen (bij de volgende run van de robot)."],
+   "naar_lighthouse.kamer": ["Andere kamer", "Een reservatie die op ons planbord naar een andere kamer versleept is (altijd dezelfde periode), ook in Lighthouse verplaatsen. Voorlopig nog met de hand: de robot kan dat nog niet."],
    "naar_lighthouse.ontbijt_label": ["Label ONTBIJT", "Het label ONTBIJT zetten. Ook de hoofdschakelaar Ontbijt labels moet aan staan."],
    "naar_lighthouse.memo": ["Memo moeilijk ter been", "Een regel achteraan de interne memo en het label NIET VERPLAATSEN als de gast moeilijk ter been is."],
    "naar_lighthouse.overschrijving": ["Overschrijving Booking.com", "De betaling van Booking.com als overschrijving registreren. Ook de hoofdschakelaar Overschrijvingen moet aan staan."],
@@ -2778,6 +2779,7 @@ const HS_TEXT = {
    "naar_lighthouse.pincode": ["PIN code", "Put the PIN code at the top of the reservation remark."],
    "naar_lighthouse.status": ["Status", "Set the rooms to READY FOR CHECK-IN once the guest has their code."],
    "naar_lighthouse.labels": ["Planboard labels", "Labels set or removed on our planboard are also set or removed in Lighthouse (at the robot's next run)."],
+   "naar_lighthouse.kamer": ["Other room", "A reservation dragged to another room on our planboard (always the same period) is also moved in Lighthouse. For now by hand: the robot cannot do that yet."],
    "naar_lighthouse.ontbijt_label": ["ONTBIJT label", "Set the ONTBIJT (breakfast) label. The Breakfast labels main switch must be on too."],
    "naar_lighthouse.memo": ["Reduced mobility memo", "A line at the end of the internal memo and the NIET VERPLAATSEN label when the guest has reduced mobility."],
    "naar_lighthouse.overschrijving": ["Booking.com bank transfer", "Register the Booking.com payment as a bank transfer. The Bank transfers main switch must be on too."],
@@ -3744,7 +3746,7 @@ async function pbOpenStay(s) {
   const all = [...new Set([...(pbData.labels || []), ...(s.labels || [])])].sort();
   const known = s.guest !== undefined;
   const info = [s.booking_number, s.source, `${s.arrival} → ${s.departure}`, s.persons ? t("pb_persons", s.persons) : "", s.rate_plan, s.open_amount ? t("pb_open", s.open_amount) : ""].filter(Boolean).join(" · ");
-  const hist = (s.edits || []).slice().reverse().map(e => `<li>${esc(e.label)} ${esc(e.on ? t("pb_on") : t("pb_off"))} · ${esc(stamp(e.at))}${e.by ? ` · ${esc(e.by)}` : ""} · <b>${esc(t(PB_MIRROR[e.mirror] || "pb_m_local"))}</b>${e.mirror_note ? ` (${esc(e.mirror_note)})` : ""}</li>`).join("");
+  const hist = (s.edits || []).slice().reverse().map(e => `<li>${e.kind === "move" ? esc(t("pb_moved", e.from_room || "?", e.to_room || "?")) : `${esc(e.label)} ${esc(e.on ? t("pb_on") : t("pb_off"))}`} · ${esc(stamp(e.at))}${e.by ? ` · ${esc(e.by)}` : ""} · <b>${esc(t(PB_MIRROR[e.mirror] || "pb_m_local"))}</b>${e.mirror_note ? ` (${esc(e.mirror_note)})` : ""}</li>`).join("");
   const html = `<p class="small muted">${esc(info)}</p>
     <div class="pb-labels">${all.map(l => `<label class="pb-lab"><input type="checkbox" data-pbl="${esc(l)}" ${(s.labels || []).includes(l) ? "checked" : ""}><i class="pb-dot" style="background:${pbColor(l)}"></i>${esc(l)}</label>`).join("") || `<span class="muted">${esc(t("pb_no_labels"))}</span>`}</div>
     <p class="small muted">${esc(pbData.to_lighthouse ? t("pb_to_lh_on") : t("pb_to_lh_off"))}</p>
@@ -3781,6 +3783,38 @@ async function pbAddOoo(unit, iso) {
   try { notice((await pbPost({ action: "ooo", unit, start: v.from, end: v.to, note: v.note })).message); }
   catch (e) { notice(`${t("load_error")} ${e.message}`); }
   loadPlanboard();
+}
+// Verslepen: alleen naar een andere kamer, voor exact dezelfde periode (de datums wijzig je in het detail, nooit
+// door te verslepen). Een kamer is alleen een doel als ze die hele periode vrij is.
+function pbFree(d, s, unit) {
+  return unit !== s.unit && !d.stays.some(o => o.id !== s.id && o.unit === unit && o.arrival < s.departure && o.departure > s.arrival);
+}
+function pbDrag(wrap, d) {
+  let cur = null;
+  const rows = [...wrap.querySelectorAll("tr[data-row]")];
+  const clear = () => rows.forEach(r => r.classList.remove("pb-drop-ok", "pb-drop-no", "pb-drop-on"));
+  wrap.querySelectorAll(".pb-bar[draggable]").forEach(b => {
+    b.ondragstart = e => {
+      cur = d.stays.find(x => x.id === b.dataset.stay);
+      e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", cur.id);
+      rows.forEach(r => r.classList.add(pbFree(d, cur, r.dataset.row) ? "pb-drop-ok" : "pb-drop-no"));
+    };
+    b.ondragend = () => { cur = null; clear(); };
+  });
+  rows.forEach(r => {
+    r.ondragover = e => { if (cur && pbFree(d, cur, r.dataset.row)) { e.preventDefault(); r.classList.add("pb-drop-on"); } };
+    r.ondragleave = () => r.classList.remove("pb-drop-on");
+    r.ondrop = async e => {
+      e.preventDefault();
+      const s = cur; cur = null; clear();
+      if (!s || !pbFree(d, s, r.dataset.row)) return;
+      const to = d.rooms.find(x => x.unit === r.dataset.row) || {}, from = d.rooms.find(x => x.unit === s.unit);
+      if (!await ask(t("pb_move_q", s.guest || s.guest_name || "?", from ? from.room : t("pb_unplaced"), to.room, s.arrival, s.departure), { ok: t("pb_move"), title: t("pb_move_title") })) return;
+      try { notice((await pbPost({ action: "move", stay: s.id, unit: r.dataset.row })).message); }
+      catch (err) { notice(`${t("load_error")} ${err.message}`); }
+      loadPlanboard();
+    };
+  });
 }
 async function loadPlanboard(start) {
   if (start !== undefined) pbStart = start;
@@ -3820,12 +3854,12 @@ async function loadPlanboard(start) {
         const chips = (s.labels || []).map(l => `<i class="pb-dot" style="background:${pbColor(l)}" title="${esc(l)}"></i>`).join("");
         (s.labels || []).forEach(l => seenLabels.add(l));
         const cut = (s.arrival < d.start ? " pb-cutl" : "") + (s.departure > end ? " pb-cutr" : "");
-        cells.push(`<td colspan="${n}" class="pb-cell"><div class="pb-bar ${pbClass(s)}${cut}" title="${esc(tip)}" data-stay="${esc(s.id)}"><b>${esc(label)}</b>${s.persons ? `<span>${s.persons}</span>` : ""}${chips}</div></td>`);
+        cells.push(`<td colspan="${n}" class="pb-cell"><div class="pb-bar ${pbClass(s)}${cut}" title="${esc(tip)}" data-stay="${esc(s.id)}"${s.kind === "stay" ? ' draggable="true"' : ""}>${s.moved_from ? `<em class="pb-moved" title="${esc(t("pb_moved_tip"))}">⇄</em>` : ""}<b>${esc(label)}</b>${s.persons ? `<span>${s.persons}</span>` : ""}${chips}</div></td>`);
         i = a + n;
       }
       while (i < days.length) { cells.push(pbEmpty(r.key, days[i], today)); i++; }
       const name = li ? "" : `<b>${esc(r.room)}</b> <span>${esc(r.name)}</span>`;
-      return `<tr><th class="pb-room">${name}</th>${cells.join("")}</tr>`;
+      return `<tr${r.key ? ` data-row="${esc(r.key)}"` : ""}><th class="pb-room">${name}</th>${cells.join("")}</tr>`;
     }).join("");
   }).join("");
   document.querySelectorAll("#pb-period label").forEach(l => { const on = Number(l.dataset.days) === pbDays; l.classList.toggle("on", on); l.querySelector("input").checked = on; });
@@ -3835,6 +3869,7 @@ async function loadPlanboard(start) {
   pbData = d;
   wrap.querySelectorAll("[data-stay]").forEach(b => b.onclick = () => pbOpenStay(d.stays.find(x => x.id === b.dataset.stay)));
   wrap.querySelectorAll("td[data-unit]").forEach(c => c.onclick = () => pbAddOoo(c.dataset.unit, c.dataset.day));
+  pbDrag(wrap, d);
   $("#pb-legend").innerHTML = [["pb-open", "pb_l_open"], ["pb-paid", "pb_l_paid"], ["pb-in", "pb_l_in"], ["pb-out", "pb_l_out"], ["pb-ooo", "pb_ooo"], ["pb-unknown", "pb_l_unknown"]]
     .map(([c, k]) => `<span class="pb-key"><i class="pb-bar ${c}"></i>${esc(t(k))}</span>`).join("")
     + [...seenLabels].sort().map(l => `<span class="pb-key"><i class="pb-dot" style="background:${pbColor(l)}"></i>${esc(l)}</span>`).join("");

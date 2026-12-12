@@ -33,6 +33,7 @@ alles = true  # hoofdschakelaar: uit = de robot schrijft niets meer in Lighthous
 pincode = true  # pincode bovenaan de opmerking van de reservatie
 status = true  # kamers op KLAAR OM IN TE CHECKEN zodra de gast zijn code heeft
 labels = false  # labels die op ons planbord gezet of weggehaald worden
+kamer = false  # reservatie op ons planbord naar een andere kamer verplaatst (alleen dezelfde periode)
 ontbijt_label = true  # label ONTBIJT (ook hoofdschakelaar Ontbijt labels)
 memo = true  # regel in de interne memo en label NIET VERPLAATSEN als de gast moeilijk ter been is
 overschrijving = true  # betaling van Booking.com als overschrijving (ook hoofdschakelaar Overschrijvingen)

@@ -24,6 +24,7 @@ KINDS = {
     "overschrijving": True,  # betaling Booking.com als overschrijving (processes/booking_payout.py)
     "betaalverzoek": True,   # online betaalverzoek (processes/pay_requests.py)
     "labels": False,         # labels gezet of weggehaald op ons planbord (processes/planboard_mirror.py)
+    "kamer": False,          # reservatie op ons planbord naar een andere kamer verplaatst (zelfde periode)
 }
 
 
