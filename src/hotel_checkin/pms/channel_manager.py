@@ -284,11 +284,34 @@ def get_calendar(hotel_id: str, start: date, end: date, session: ChannelManagerS
     return [CalendarDay(channel_id=str(channel_id), **r) for r in rows]
 
 
+# Bewaren in de Kalender (gevonden in de code van de pagina, 12/12/2026; nog nooit gebruikt door de robot):
+#   PUT /api/availability/savedaysetting/{channelId}
+#       {"accommodationId": <kamertype CM>, "rateId": <tarief CM, 0 = standaard>, "dates": [{"date": "2026-12-14",
+#        "availability", "price", "singleUsePrice", "minStay", "maxStay", "minStayOnArrival", "maxStayOnArrival",
+#        "isClosed", "canCheckin", "canCheckout", "occupancies": []}]}
+#       Zelfde velden als het antwoord van CHANNEL_API; de pagina stuurt telkens de volledige dag (alle velden).
+#   PUT /api/availability/reset/{channelId} {"date", "accommodationId", "rateId", "occupancyId": 0, "field": <veld>}
+#       Zet een met de hand gewijzigd veld terug (isAvailabilityManuallyChanged, isPriceManuallyChanged, ...).
+#   POST /api/availability/synchronize {"dateRanges", "accommodations", "channels", "settings", "channelDeviations"}
+#       Bulk: waarden van een bronkanaal naar andere kanalen kopiëren (pagina Synchroniseren / BulkUpdate).
+#   Sluiten: PUT .../ToggleCloseChannel {"channelId", "date", "isClosed", "rateId"} en
+#            PUT .../ToggleCloseAccommodationType {"channelId", "date", "accommodationTypeId", "isClosed", "rateId"}.
+# Let op: een waarde die zo bewaard wordt, staat in de Channel Manager als "met de hand gewijzigd". Zolang de
+# Lighthouse Reservation Manager de beschikbaarheid doorduwt, kan dat elkaar in de weg zitten; eerst nagaan of de
+# Reservation Manager zo'n veld nog overschrijft (of reset gebruiken) voor dit aangezet wordt.
+SAVE_DAY_API = "/api/availability/savedaysetting/{channel}"
+RESET_API = "/api/availability/reset/{channel}"
+
+
 def set_availability(hotel_id: str, room_type_id: str, days: dict[date, int],
-                     session: ChannelManagerSession) -> None:
-    """Aantal vrije kamers per dag zetten voor een kamertype in de Channel Manager. Nog niet gebouwd.
-    Komt er pas als de eigen Reservation Manager de Lighthouse Reservation Manager vervangt; alleen in PRD
-    (core/safety.py), en het proces beslist wanneer."""
+                     session: ChannelManagerSession, channel_id: str | int = 0, rate_plan_id: str | int = 0) -> None:
+    """Aantal vrije kamers per dag zetten voor een kamertype in de Channel Manager. NOG NIET GEBOUWD.
+
+    Plan: per dag eerst de huidige dag lezen (get_calendar voor dat kanaal, kamertype en tarief), alleen
+    availability aanpassen en de volledige dag terugsturen met SAVE_DAY_API (zie hierboven), want de pagina stuurt
+    altijd alle velden mee. Komt er pas als de eigen Reservation Manager de Lighthouse Reservation Manager vervangt,
+    achter de schakelaar [naar_channel_manager] (core/pms_copy.py, cm_allowed), alleen in PRD (core/safety.py).
+    Het proces beslist wanneer."""
     raise NotImplementedError("Channel Manager: beschikbaarheid schrijven is nog niet gebouwd")
 
 
