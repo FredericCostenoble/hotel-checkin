@@ -243,6 +243,9 @@ select.input {
   font-weight: 700; border: 2px solid #B7BCC7; color: #565B66; background: #fff; position: relative; z-index: 1;
 }
 .step .lbl { font-size: 13px; line-height: 1.2; text-align: center; color: #565B66; font-weight: 600; overflow-wrap: anywhere; }
+.step .when { font-size: 10.5px; line-height: 1.1; text-align: center; color: #6B707B; margin-top: -5px; }
+.step.now .when { color: var(--accd); font-weight: 600; }
+.step.done .when { color: #2E6B47; }
 .step.done .dot { background: #2E6B47; border-color: #2E6B47; color: #fff; }
 .step.now .dot { border-color: var(--accd); background: var(--accd); color: #fff; }
 .step.now .lbl { color: var(--text); font-weight: 700; }

@@ -352,10 +352,10 @@ const I18N = {
 // Vervangen ook enkele kortere labels van het formulier.
 Object.assign(I18N.nl, {
   s_details: "Gegevens", s_pay: "Betalen", s_code: "Pincode", s_doors: "Deuren", s_code_title: "Uw pincode",
-  steps_label: "Stappen", step_aria: (n, l, s) => `Stap ${n}, ${l}: ${s.toLowerCase()}`, step_n: n => `Stap ${n}`,
+  steps_label: "Stappen", step_aria: (l, s, w) => w ? `${l}: ${s.toLowerCase()}, ${w}` : `${l}: ${s.toLowerCase()}`, step_n: n => `Stap ${n}`,
   g_info: "Info", g_later: "Straks", g_done: "Klaar", collapse: "Inklappen",
   card_fasttrack: "Fast-track check-in",
-  lead_form: "Eén minuut nu, en bij aankomst gaat u meteen naar uw kamer. We sturen u op voorhand uw pincode en hoe u binnenkomt.",
+  lead_form: "Check nu al in en sla de receptie over: u krijgt uw pincode op voorhand en gaat bij aankomst meteen naar uw kamer.",
   why_ask: "Waarom vragen we dit?",
   email: "E-mail", phone: "Gsm", backup_toggle: "+ Extra e-mail of gsm", language: "Taal voor berichten",
   no_marketing: "Ik wil geen aanbiedingen of nieuws van {hotel}.",
@@ -383,13 +383,16 @@ Object.assign(I18N.nl, {
   card_address: "Adres en contact", sum_howto: "de cijfers, dan de pijltoets ↵",
   card_bye: "Tot ziens", review_ask: "Wilt u kort vertellen hoe het was?", review_button: "Schrijf een review",
   sum_contact: "iets vergeten? Bel of stuur een bericht",
+  submit_now: "Nu inchecken",
+  // Stappenbalk: wanneer per stap (ontwerp: geen nummers, wel wanneer)
+  w_done: "klaar", w_now: "nu", w_minute: "1 minuut", w_now_minute: "nu · 1 minuut", w_before: "vóór aankomst", w_soon: "binnenkort",
 });
 Object.assign(I18N.fr, {
   s_details: "Données", s_pay: "Paiement", s_code: "Code PIN", s_doors: "Portes", s_code_title: "Votre code PIN",
-  steps_label: "Étapes", step_aria: (n, l, s) => `Étape ${n}, ${l} : ${s.toLowerCase()}`, step_n: n => `Étape ${n}`,
+  steps_label: "Étapes", step_aria: (l, s, w) => w ? `${l}: ${s.toLowerCase()}, ${w}` : `${l}: ${s.toLowerCase()}`, step_n: n => `Étape ${n}`,
   g_info: "Infos", g_later: "Plus tard", g_done: "Fait", collapse: "Replier",
   card_fasttrack: "Check-in fast-track",
-  lead_form: "Une minute maintenant, et à votre arrivée vous allez directement à votre chambre. Nous vous envoyons à l'avance votre code PIN et comment entrer.",
+  lead_form: "Faites votre check-in dès maintenant et évitez la réception : vous recevez votre code PIN à l'avance et, à votre arrivée, vous allez directement à votre chambre.",
   why_ask: "Pourquoi cette question ?",
   email: "E-mail", phone: "Portable", backup_toggle: "+ E-mail ou portable supplémentaire", language: "Langue des messages",
   no_marketing: "Je ne souhaite pas recevoir d'offres ni de nouvelles de {hotel}.",
@@ -417,13 +420,16 @@ Object.assign(I18N.fr, {
   card_address: "Adresse et contact", sum_howto: "les chiffres, puis la touche flèche ↵",
   card_bye: "Au revoir", review_ask: "Voulez-vous nous dire brièvement comment c'était ?", review_button: "Écrire un avis",
   sum_contact: "un oubli ? Appelez ou envoyez un message",
+  submit_now: "Faire mon check-in",
+  // Stappenbalk: wanneer per stap (ontwerp: geen nummers, wel wanneer)
+  w_done: "fait", w_now: "maintenant", w_minute: "1 minute", w_now_minute: "1 minute", w_before: "avant l'arrivée", w_soon: "bientôt",
 });
 Object.assign(I18N.en, {
   s_details: "Details", s_pay: "Payment", s_code: "PIN code", s_doors: "Doors", s_code_title: "Your PIN code",
-  steps_label: "Steps", step_aria: (n, l, s) => `Step ${n}, ${l}: ${s.toLowerCase()}`, step_n: n => `Step ${n}`,
+  steps_label: "Steps", step_aria: (l, s, w) => w ? `${l}: ${s.toLowerCase()}, ${w}` : `${l}: ${s.toLowerCase()}`, step_n: n => `Step ${n}`,
   g_info: "Info", g_later: "Later", g_done: "Done", collapse: "Collapse",
   card_fasttrack: "Fast-track check-in",
-  lead_form: "One minute now, and straight to your room when you arrive. We send you your PIN code and how to get in beforehand.",
+  lead_form: "Check in now and skip the front desk: you get your PIN code in advance and go straight to your room when you arrive.",
   why_ask: "Why do we ask this?",
   email: "Email", phone: "Mobile", backup_toggle: "+ Extra email or mobile", language: "Language for messages",
   no_marketing: "I do not want offers or news from {hotel}.",
@@ -451,13 +457,16 @@ Object.assign(I18N.en, {
   card_address: "Address and contact", sum_howto: "the digits, then the arrow key ↵",
   card_bye: "Goodbye", review_ask: "Would you tell us briefly how it was?", review_button: "Write a review",
   sum_contact: "forgot something? Call or send a message",
+  submit_now: "Check in now",
+  // Stappenbalk: wanneer per stap (ontwerp: geen nummers, wel wanneer)
+  w_done: "done", w_now: "now", w_minute: "1 minute", w_now_minute: "now · 1 minute", w_before: "before arrival", w_soon: "soon",
 });
 Object.assign(I18N.de, {
   s_details: "Daten", s_pay: "Bezahlen", s_code: "PIN-Code", s_doors: "Türen", s_code_title: "Ihr PIN-Code",
-  steps_label: "Schritte", step_aria: (n, l, s) => `Schritt ${n}, ${l}: ${s.toLowerCase()}`, step_n: n => `Schritt ${n}`,
+  steps_label: "Schritte", step_aria: (l, s, w) => w ? `${l}: ${s.toLowerCase()}, ${w}` : `${l}: ${s.toLowerCase()}`, step_n: n => `Schritt ${n}`,
   g_info: "Info", g_later: "Später", g_done: "Erledigt", collapse: "Einklappen",
   card_fasttrack: "Fast-Track-Check-in",
-  lead_form: "Eine Minute jetzt, und bei der Ankunft gehen Sie direkt auf Ihr Zimmer. Wir senden Ihnen vorab Ihren PIN-Code und wie Sie hineinkommen.",
+  lead_form: "Checken Sie jetzt schon ein und sparen Sie sich die Rezeption: Sie erhalten Ihren PIN-Code vorab und gehen bei der Ankunft direkt auf Ihr Zimmer.",
   why_ask: "Warum fragen wir das?",
   email: "E-Mail", phone: "Handy", backup_toggle: "+ Weitere E-Mail oder Handynummer", language: "Sprache für Nachrichten",
   no_marketing: "Ich möchte keine Angebote oder Neuigkeiten von {hotel}.",
@@ -485,13 +494,16 @@ Object.assign(I18N.de, {
   card_address: "Adresse und Kontakt", sum_howto: "die Ziffern, dann die Pfeiltaste ↵",
   card_bye: "Auf Wiedersehen", review_ask: "Möchten Sie uns kurz erzählen, wie es war?", review_button: "Bewertung schreiben",
   sum_contact: "etwas vergessen? Rufen Sie an oder schreiben Sie uns",
+  submit_now: "Jetzt einchecken",
+  // Stappenbalk: wanneer per stap (ontwerp: geen nummers, wel wanneer)
+  w_done: "erledigt", w_now: "jetzt", w_minute: "1 Minute", w_now_minute: "jetzt · 1 Min.", w_before: "vor der Anreise", w_soon: "bald",
 });
 Object.assign(I18N.es, {
   s_details: "Datos", s_pay: "Pago", s_code: "Código PIN", s_doors: "Puertas", s_code_title: "Su código PIN",
-  steps_label: "Pasos", step_aria: (n, l, s) => `Paso ${n}, ${l}: ${s.toLowerCase()}`, step_n: n => `Paso ${n}`,
+  steps_label: "Pasos", step_aria: (l, s, w) => w ? `${l}: ${s.toLowerCase()}, ${w}` : `${l}: ${s.toLowerCase()}`, step_n: n => `Paso ${n}`,
   g_info: "Info", g_later: "Más tarde", g_done: "Hecho", collapse: "Plegar",
   card_fasttrack: "Check-in fast-track",
-  lead_form: "Un minuto ahora, y al llegar irá directamente a su habitación. Le enviamos por adelantado su código PIN y cómo entrar.",
+  lead_form: "Haga ya el check-in y evite la recepción: recibe su código PIN por adelantado y al llegar va directamente a su habitación.",
   why_ask: "¿Por qué lo preguntamos?",
   email: "Correo electrónico", phone: "Móvil", backup_toggle: "+ Correo o móvil adicional", language: "Idioma de los mensajes",
   no_marketing: "No deseo recibir ofertas ni novedades de {hotel}.",
@@ -519,4 +531,7 @@ Object.assign(I18N.es, {
   card_address: "Dirección y contacto", sum_howto: "los dígitos y luego la tecla de flecha ↵",
   card_bye: "Hasta pronto", review_ask: "¿Nos cuenta brevemente qué tal fue?", review_button: "Escribir una opinión",
   sum_contact: "¿olvidó algo? Llame o envíe un mensaje",
+  submit_now: "Hacer el check-in",
+  // Stappenbalk: wanneer per stap (ontwerp: geen nummers, wel wanneer)
+  w_done: "hecho", w_now: "ahora", w_minute: "1 minuto", w_now_minute: "ahora · 1 min", w_before: "antes de llegar", w_soon: "pronto",
 });

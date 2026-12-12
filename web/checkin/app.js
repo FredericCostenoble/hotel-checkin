@@ -135,16 +135,28 @@ const API = window.CHECKIN_API || "";
       ${roomLine ? `<div class="meta">${I.bed()}<span>${esc(roomLine)}</span></div>` : ""}`;
   }
 
-  // Stappenbalk: [stand, label, waar de stap op de pagina staat]; stand done, now of "" (later)
+  // Stappenbalk: [stand, label, waar de stap op de pagina staat, icoon, wanneer]; stand done, now of "" (later).
+  // Ontwerp: geen nummers, wel een icoon per stap (vinkje als klaar) en eronder wanneer (nu, vóór aankomst, een datum).
   function stepStates() {
+    const a = data.access || {};
     const s1 = data.completed ? "done" : "now";
     const s2 = !data.completed ? "" : roomPaid() ? "done" : "now";
     const s3 = data.phase === "stay" ? "done" : data.completed && s2 === "done" ? "now" : "";
-    return [[s1, t("s_details"), "details"], [s2, t("s_pay"), "pay"], [s3, t("s_code"), "code"], [data.phase === "stay" ? "now" : "", t("s_doors"), "doors"]];
+    const s4 = data.phase === "stay" ? "now" : "";
+    const codeDay = a.code_date && a.code_date > todayIso() ? fmtDay(a.code_date) : "";
+    const w1 = s1 === "done" ? t("w_done") : t("w_now_minute");
+    const w2 = s2 === "done" ? t("w_done") : s2 === "now" && data.pay && data.pay.url ? t("w_now") : t("w_before");
+    const w3 = s3 === "done" ? t("w_done") : s3 === "now" && hasCodes() ? t("w_now") : codeDay || t("w_soon");
+    const w4 = s4 === "now" ? t("w_now") : hasCodes() && a.unlock && a.unlock.front ? fmtMoment(a.unlock.front.from) : fmtDay(data.arrival);
+    return [[s1, t("s_details"), "details", I.person, w1], [s2, t("s_pay"), "pay", I.euro, w2],
+      [s3, t("s_code"), "code", I.key2, w3], [s4, t("s_doors"), "doors", I.door, w4]];
   }
   function stepsHtml() {
-    return stepStates().map(([st, label, target], i) =>
-      `<a class="step ${st}" href="#" data-step="${target}" aria-label="${esc(t("step_aria", i + 1, label, st === "done" ? t("st_done") : st === "now" ? t("st_todo") : t("st_later")))}"><span class="dot">${st === "done" ? svg('<path d="M5 12.5l4.5 4.5L19 7.5"></path>', 16, 3) : i + 1}</span><span class="lbl">${esc(label)}</span></a>`).join("");
+    return stepStates().map(([st, label, target, icon, when]) => {
+      const dot = st === "done" ? svg('<path d="M5 12.5l4.5 4.5L19 7.5"></path>', 16, 3) : icon(16).replace('stroke-width="2"', 'stroke-width="2.2"');
+      const state = st === "done" ? t("st_done") : st === "now" ? t("st_todo") : t("st_later");
+      return `<a class="step ${st}" href="#" data-step="${target}" aria-label="${esc(t("step_aria", label, state, when))}"><span class="dot">${dot}</span><span class="lbl">${esc(label)}</span><span class="when">${esc(when)}</span></a>`;
+    }).join("");
   }
 
   // Kaart Nu: kopband in de accentkleur met titel en badge
@@ -489,11 +501,11 @@ const API = window.CHECKIN_API || "";
     }
     if (ph === "stay") return nowCard(t("step_doors"), t("st_todo"), tilesHtml());
     if (!roomPaid() && data.pay && !data.pay.paid) {
-      return nowCard(t("s_pay"), t("step_n", 2), data.pay.amount ? payBody(true) : note(I.clock(), esc(t("pay_soon"))));
+      return nowCard(t("s_pay"), t("st_todo"), data.pay.amount ? payBody(true) : note(I.clock(), esc(t("pay_soon"))));
     }
-    if (hasCodes()) return nowCard(t("s_code_title"), t("step_n", 3), `<p class="lead">${esc(t(rooms().length > 1 ? "lead_code_rooms" : "lead_code"))}</p>${tilesHtml()}${howtoHtml()}${shareWarn()}`);
+    if (hasCodes()) return nowCard(t("s_code_title"), t("st_todo"), `<p class="lead">${esc(t(rooms().length > 1 ? "lead_code_rooms" : "lead_code"))}</p>${tilesHtml()}${howtoHtml()}${shareWarn()}`);
     const day = a.code_date && a.code_date > todayIso() ? fmtDay(a.code_date) : "";
-    return nowCard(t("s_code_title"), t("step_n", 3), `<div class="ok-note">${I.check(22)}<span>${day ? esc(t("ok_code_on", day)).replace(esc(day), `<b>${esc(day)}</b>`) : esc(t("ok_code_soon"))}</span></div>`);
+    return nowCard(t("s_code_title"), t("st_todo"), `<div class="ok-note">${I.check(22)}<span>${day ? esc(t("ok_code_on", day)).replace(esc(day), `<b>${esc(day)}</b>`) : esc(t("ok_code_soon"))}</span></div>`);
   }
 
   function renderCards() {
@@ -541,8 +553,9 @@ const API = window.CHECKIN_API || "";
     $("details-title").textContent = t(isNow ? "card_fasttrack" : "card_details");
     $("form").hidden = !open;
     $("details-summary").hidden = open;
-    $("details-head").innerHTML = isNow ? `<span class="badge b-now">${esc(t("step_n", 1))}</span>` : closeBtn("details");
+    $("details-head").innerHTML = isNow ? `<span class="badge b-now">${esc(t("w_minute"))}</span>` : closeBtn("details");
     $("form-intro").textContent = data.completed ? t("form_intro_again") : t("lead_form");
+    if (!$("submit").disabled) $("submit").textContent = t(isNow ? "submit_now" : "submit");
     $("details-rows").innerHTML = row(I.mail(), t("email"), esc(data.email)) + (data.phone ? row(I.phone(), t("phone"), esc(data.phone)) : "");
     const st = data.stairs && (data.stairs[lang] || data.stairs.en);
     $("stairs-box").hidden = !st;
@@ -715,7 +728,7 @@ const API = window.CHECKIN_API || "";
       $("err-general").hidden = false;
     } finally {
       btn.disabled = false;
-      btn.textContent = t("submit");
+      btn.textContent = t(data && !data.completed ? "submit_now" : "submit");
     }
   });
 
