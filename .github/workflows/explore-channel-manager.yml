@@ -1,0 +1,58 @@
+# Verkenning (alleen lezen) van de Lighthouse Channel Manager, om er een bouwblok voor te bouwen
+# (pms/explore_channel_manager.py). Meldt aan met de robotgebruiker van het hotel (geheimen uit Key Vault van de omgeving).
+# Uitvoer zonder gastgegevens: koppen, kolomtitels, velden, linkpatronen, vorm van JSON-antwoorden.
+name: Verken Channel Manager
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [tst, prd]
+        default: tst
+      hotel:
+        default: lucca
+      urls:
+        description: Extra pagina's (spatie ertussen), optioneel
+        default: ""
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -e '.[lighthouse]'
+          python -m playwright install --with-deps chromium
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Verkennen (alleen lezen)
+        run: |
+          rg="rg-checkin-${{ inputs.environment }}"
+          kv=$(az keyvault list -g "$rg" --query "[?!contains(name,'sess')].name | [0]" -o tsv)
+          h="${{ inputs.hotel }}"; H=$(echo "$h" | tr 'a-z-' 'A-Z_')
+          for s in username password totp-secret; do
+            v=$(az keyvault secret show --vault-name "$kv" -n "$h-lighthouse-$s" --query value -o tsv 2>/dev/null || true)
+            [ -n "$v" ] && echo "::add-mask::$v"
+            S=$(echo "$s" | tr 'a-z-' 'A-Z_')
+            export "${H}_LIGHTHOUSE_${S}=$v"
+            [ -n "$v" ] && echo "geheim $s: aanwezig" || echo "geheim $s: ONTBREEKT"
+          done
+          extra=""
+          for u in ${{ inputs.urls }}; do extra="$extra --url $u"; done
+          python -m hotel_checkin.pms.explore_channel_manager "$h" $extra
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: channel-manager-structuur
+          path: lighthouse-explore/channel-manager/structuur.md
+          if-no-files-found: ignore

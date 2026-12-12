@@ -1,0 +1,194 @@
+"""Verkenning van de Lighthouse Channel Manager (vroeger Cubilis), alleen lezen, om er een bouwblok voor te bouwen.
+
+    python -m hotel_checkin.pms.explore_channel_manager lucca
+    python -m hotel_checkin.pms.explore_channel_manager lucca --url https://.../pad   # extra pagina
+
+Meldt aan met dezelfde robotgebruiker als de Reservation Manager (LighthouseSession, met MFA-code),
+zoekt de weg naar de Channel Manager en beschrijft de pagina's over reservaties.
+Klikt niets aan behalve gewone links (navigeren), vult niets in en wijzigt niets.
+
+Schrijft naar lighthouse-explore/channel-manager/ (niet in git):
+- structuur.md: opbouw van de pagina's ZONDER gastgegevens (koppen, kolomtitels, velden, linkpatronen
+  met id's vervangen) en de achtergrondverzoeken (adres en sleutels van JSON-antwoorden, geen waarden).
+  Dit bestand mag gedeeld worden.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+from urllib.parse import urlparse
+
+from hotel_checkin.pms.explore import _JS, _md
+from hotel_checkin.pms.lighthouse_browser import LighthouseSession
+
+OUT = Path("lighthouse-explore/channel-manager")
+
+# Mogelijke ingangen: eerst wat de Reservation Manager zelf aanbiedt (links met channel/cubilis), dan deze.
+CANDIDATES = [
+    "https://channelmanager.mylighthouse.com/",
+    "https://app.mylighthouse.com/",
+    "https://cubilis.mylighthouse.com/",
+    "https://www.cubilis.eu/login",
+]
+# Links in de Channel Manager die we volgen (tekst of pad): alles rond reservaties
+FOLLOW = re.compile(r"reserv|booking|boeking|arriv|aankomst", re.IGNORECASE)
+NEVER = re.compile(r"logout|afmeld|delete|verwijder|cancel|annul|confirm|bevestig|new|nieuw|create|edit|save", re.IGNORECASE)
+MAX_FOLLOW = 10
+
+
+def _pattern(url: str) -> str:
+    u = urlparse(url)
+    path = re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27,}", "{uuid}", u.path, flags=re.IGNORECASE)
+    path = re.sub(r"\d{2,}", "{n}", path)
+    query = re.sub(r"=[^&]*", "=", u.query)
+    return f"{u.scheme}://{u.netloc}{path}" + (f"?{query}" if query else "")
+
+
+def _json_shape(value, depth: int = 0):
+    """Vorm van een JSON-antwoord: sleutels en types, geen waarden."""
+    if depth > 4:
+        return "..."
+    if isinstance(value, dict):
+        return {k: _json_shape(v, depth + 1) for k, v in list(value.items())[:40]}
+    if isinstance(value, list):
+        return [_json_shape(value[0], depth + 1)] if value else []
+    return type(value).__name__
+
+
+class _Recorder:
+    """Houdt de achtergrondverzoeken (XHR/fetch) bij: methode, adrespatroon, status, vorm van het JSON-antwoord."""
+
+    def __init__(self):
+        self.seen: dict[str, dict] = {}
+
+    def __call__(self, response) -> None:
+        req = response.request
+        if req.resource_type not in ("xhr", "fetch"):
+            return
+        key = f"{req.method} {_pattern(response.url)}"
+        if key in self.seen:
+            return
+        entry = {"status": response.status, "type": response.headers.get("content-type", "")}
+        if "json" in entry["type"]:
+            try:
+                entry["shape"] = _json_shape(response.json())
+            except Exception:  # noqa: BLE001 - leeg of geen geldige JSON
+                pass
+        self.seen[key] = entry
+
+    def md(self) -> str:
+        lines = ["## Achtergrondverzoeken (XHR/fetch)", ""]
+        for key, e in sorted(self.seen.items()):
+            lines.append(f"- {key} -> {e['status']} {e['type'].split(';')[0]}")
+            if "shape" in e:
+                lines.append("  vorm: " + json.dumps(e["shape"], ensure_ascii=False)[:1500])
+        return "\n".join(lines) + "\n\n"
+
+
+def _describe(page) -> str:
+    try:
+        info = page.evaluate(_JS)
+    except Exception as exc:  # noqa: BLE001
+        return f"## {_pattern(page.url)}\n(niet gelezen: {type(exc).__name__})\n\n"
+    info["url"] = _pattern(page.url)
+    return _md(info)
+
+
+def _nav_links(page) -> list[tuple[str, str]]:
+    """Links op de pagina als (tekst, volledig adres); alleen tekst van menu's en knoppen, geen celinhoud."""
+    return page.evaluate(r"""() => [...document.querySelectorAll('nav a[href], header a[href], aside a[href], .menu a[href],
+        .nav a[href], .navbar a[href], .sidebar a[href], [role=navigation] a[href], a[href]')]
+      .filter(a => !a.closest('td'))
+      .map(a => [(a.innerText || a.title || a.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40),
+                 new URL(a.getAttribute('href'), location.href).href])""")
+
+
+def _settle(page) -> None:
+    page.wait_for_load_state("load")
+    try:
+        page.wait_for_load_state("networkidle", timeout=8_000)
+    except Exception:  # noqa: BLE001 - verkenning: dan verder met wat er is
+        pass
+
+
+def explore(lh: LighthouseSession, extra: list[str]) -> str:
+    page = lh.page
+    rec = _Recorder()
+    page.on("response", rec)
+    report = ["# Lighthouse Channel Manager: verkenning (alleen gelezen, geen gastgegevens)", ""]
+
+    # 1. Wat biedt de Reservation Manager aan als link naar de Channel Manager?
+    lh.goto("/Customer/Dashboard")
+    _settle(page)
+    rm_links = [(t, h) for t, h in _nav_links(page) if re.search(r"channel|cubilis|kanaal", t + h, re.IGNORECASE)]
+    report += ["## Links in de Reservation Manager naar channel/cubilis", ""]
+    report += [f"- {t!r}: {_pattern(h)}" for t, h in dict.fromkeys(rm_links)] or ["- geen"]
+    report.append("")
+
+    # 2. Ingangen proberen: waar komen we terecht (met de aangemelde Lighthouse-sessie)?
+    entries = [h for _, h in rm_links] + CANDIDATES + extra
+    reached: list[str] = []
+    report += ["## Ingangen", ""]
+    for url in dict.fromkeys(entries):
+        try:
+            resp = page.goto(url)
+            _settle(page)
+            status = resp.status if resp else "?"
+        except Exception as exc:  # noqa: BLE001
+            report.append(f"- {_pattern(url)}: fout {type(exc).__name__}")
+            continue
+        login = page.locator("input[type=password]").count() > 0
+        report.append(f"- {_pattern(url)} -> {_pattern(page.url)} ({status}){' AANMELDPAGINA' if login else ''}"
+                      f" titel={page.title()[:60]!r}")
+        if not login and status != "?" and int(status) < 400:
+            reached.append(page.url)
+            report.append(_describe(page))
+            # Apps/hotels in het menu (bv. app.mylighthouse.com): tekst + patroon
+            links = [(t, _pattern(h)) for t, h in _nav_links(page) if t]
+            report.append("Menulinks: " + "; ".join(f"{t} = {h}" for t, h in dict.fromkeys(links))[:3000])
+            report.append("")
+
+    # 3. In wat bereikt werd: links rond reservaties volgen (alleen lezen)
+    report += ["## Pagina's rond reservaties", ""]
+    queue: list[str] = []
+    for start in reached:
+        if "reservationmanager" in start:
+            continue
+        page.goto(start)
+        _settle(page)
+        for text, href in _nav_links(page):
+            same_site = urlparse(href).netloc.endswith("mylighthouse.com") or "cubilis" in href
+            if (same_site and FOLLOW.search(text + " " + urlparse(href).path) and not NEVER.search(text + href)
+                    and "reservationmanager" not in href):
+                queue.append(href)
+    for href in list(dict.fromkeys(queue))[:MAX_FOLLOW]:
+        try:
+            page.goto(href)
+            _settle(page)
+            report.append(_describe(page))
+        except Exception as exc:  # noqa: BLE001
+            report.append(f"## {_pattern(href)}\n(fout {type(exc).__name__})\n")
+
+    report.append(rec.md())
+    return "\n".join(report)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Channel Manager verkennen (alleen lezen, geen gastgegevens)")
+    p.add_argument("hotel_id")
+    p.add_argument("--url", action="append", default=[], help="extra pagina om te beschrijven")
+    p.add_argument("--show", action="store_true", help="zichtbare browser")
+    args = p.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    with LighthouseSession(args.hotel_id, headless=not args.show) as lh:
+        text = explore(lh, args.url)
+    (OUT / "structuur.md").write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Klaar: {OUT}/structuur.md (niets gewijzigd).")
+
+
+if __name__ == "__main__":
+    main()
