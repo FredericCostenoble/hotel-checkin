@@ -102,8 +102,8 @@ class _Recorder:
 # Opbouw van het hoofdgedeelte (tabel of lijst) met alle inhoud gemaskeerd: letters worden x, cijfers 9.
 # Alleen kolomtitels, labels en knoppen blijven leesbaar. Zo zien we klassen, structuur en datumformaat, geen gastgegevens.
 _SKELETON_JS = r"""() => {
-  const root = document.querySelector('table') ? document.querySelector('table').closest('section, main, .content, .container, body')
-             : (document.querySelector('main, [role=main], .content, #content') || document.body);
+  const root = document.querySelector('#content, main, [role=main], .main-content, .content')
+             || document.querySelector('.main-container') || document.body;
   const c = root.cloneNode(true);
   c.querySelectorAll('script, style, svg, img, noscript').forEach(e => e.remove());
   c.querySelectorAll('tbody').forEach(tb => [...tb.children].slice(3).forEach(r => r.remove()));
@@ -122,6 +122,30 @@ _SKELETON_JS = r"""() => {
   walk(c, false);
   return c.outerHTML.replace(/\s+/g, ' ').slice(0, 12000);
 }"""
+
+
+# Instellingen > Distributie in de Reservation Manager: koppeling van kamertypes, tarieven en extra's met de Channel
+# Manager. Alleen instellingen van het hotel (geen gastgegevens): tabellen tblConnections onverkort (eerste rijen).
+_CONNECTIONS_JS = r"""() => [...document.querySelectorAll('table.tblConnections')].map(t => {
+  const c = t.cloneNode(true);
+  const rows = c.querySelectorAll('tbody > tr, :scope > tr');
+  [...rows].slice(8).forEach(r => r.remove());
+  const box = t.closest('.panel, .card, .jarviswidget, section, .col-md-6, .col-lg-6') || t.parentElement;
+  const title = [...box.querySelectorAll('h1,h2,h3,h4,h5,legend,strong')].map(e => e.innerText.trim()).filter(Boolean).slice(0, 3).join(' / ');
+  return { cls: t.className, rows: t.querySelectorAll('tr').length, title,
+           html: c.outerHTML.replace(/\s+/g, ' ').slice(0, 6000) };
+})"""
+
+
+def _connections(page) -> str:
+    try:
+        tables = page.evaluate(_CONNECTIONS_JS)
+    except Exception as exc:  # noqa: BLE001
+        return f"Koppeltabellen niet gelezen ({type(exc).__name__})\n\n"
+    out = ["### Koppeltabellen (instellingen, eerste 8 rijen)", ""]
+    for t in tables:
+        out += [f"- {t['cls']} ({t['rows']} rijen) titel={t['title']!r}", t["html"], ""]
+    return "\n".join(out) + "\n"
 
 
 def _skeleton(page) -> str:
@@ -193,7 +217,10 @@ def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
         if not login and status != "?" and int(status) < 400:
             reached.append(page.url)
             report.append(_describe(page))
-            report.append(_skeleton(page))
+            if "/Settings/Cubilis" in page.url:
+                report.append(_connections(page))
+            else:
+                report.append(_skeleton(page))
             # Apps/hotels in het menu (bv. app.mylighthouse.com): tekst + patroon
             links = [(t, _pattern(h)) for t, h in _nav_links(page) if t]
             report.append("Menulinks: " + "; ".join(f"{t} = {h}" for t, h in dict.fromkeys(links))[:3000])
