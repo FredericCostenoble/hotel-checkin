@@ -102,3 +102,14 @@ def test_view_joins_reservation(monkeypatch):
     assert len(v["stays"]) == 1
     s = v["stays"][0]
     assert s["guest"] == "Ann Brand" and s["paid"] is True and s["reservation"] == "ABC-1" and s["labels"] == ["ONTBIJT"]
+
+
+def test_guest_name_kept_and_old_stays_pruned():
+    _, stays = ps.merge([{"units": {}, "stays": [{"reservation": "r", "accommodation": "a", "unit": U1, "room": "11",
+                                                  "arrival": "2026-12-13", "departure": "2026-12-14", "persons": 1,
+                                                  "labels": [], "guest": "Ann Brand"}], "out_of_order": []}])
+    assert stays[0]["guest_name"] == "Ann Brand"
+    store.replace_stays("lucca", "2026-01-01", "2027-01-01", stays + [
+        {"id": "old", "reservation": "x", "unit": U1, "room": "11", "arrival": "2026-09-01", "departure": "2026-09-03"}])
+    assert store.prune_stays("lucca", "2026-10-13") == 1
+    assert [s["guest_name"] for s in store.list_stays("lucca")] == ["Ann Brand"]

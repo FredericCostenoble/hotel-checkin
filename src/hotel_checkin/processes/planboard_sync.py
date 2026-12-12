@@ -66,7 +66,7 @@ def merge(parts: list[dict]) -> tuple[list[dict], list[dict]]:
                 "id": s["accommodation"], "kind": "stay", "reservation": s["reservation"],
                 "unit": "" if s.get("unit") == _NO_UNIT else s.get("unit", ""), "room": s.get("room", ""),
                 "arrival": s["arrival"][:10], "departure": s["departure"][:10], "persons": s.get("persons"),
-                "labels": sorted(s.get("labels") or [])})
+                "labels": sorted(s.get("labels") or []), "guest_name": s.get("guest", "")})
         for o in part.get("out_of_order", []):
             ooo.setdefault(o["unit"], set()).add(o["date"][:10])
     blocks = []
@@ -104,6 +104,7 @@ def run(hotel_id: str, lh=None) -> dict:
         rooms, stays = merge(parts)
         store.save_rooms(hotel_id, rooms)
         result = store.replace_stays(hotel_id, start.isoformat(), end.isoformat(), stays)
+        store.prune_stays(hotel_id, (today - timedelta(days=store.KEEP_DAYS)).isoformat())
         note = (f"planbord {start:%d/%m} tot {end:%d/%m} overgenomen: {len(rooms)} kamers, "
                 f"{sum(1 for s in stays if s['kind'] == 'stay')} verblijven, "
                 f"{result['changed']} nieuw of gewijzigd, {result['removed']} weg")

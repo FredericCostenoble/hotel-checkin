@@ -27,7 +27,8 @@ def view(hotel_id: str, start: str = "", days: int = 21) -> dict:
     out = []
     for s in stays:
         r = res.get((s.get("reservation") or "").lower())
-        item = {k: s[k] for k in ("id", "kind", "reservation", "unit", "room", "arrival", "departure", "persons", "labels")}
+        item = {k: s[k] for k in ("id", "kind", "reservation", "unit", "room", "arrival", "departure", "persons", "labels",
+                                  "guest_name")}
         if r is not None:
             item.update({
                 "reservation": r.reservation_id, "guest": f"{r.guest.first_name} {r.guest.last_name}".strip(),

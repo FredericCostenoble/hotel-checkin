@@ -563,7 +563,8 @@ def parse_planboard_stays(text: str) -> dict:
     """HTML van het planbord: alle kamers en per kamer wie er wanneer verblijft. Elke kamer van een reservatie is
     een eigen blok met eigen data (een groep kan kamers met andere data hebben). Geen gastnamen.
     {"units": {unit: {"room": "20", "name": "FAMILY APARTMENT"}},
-     "stays": [{"reservation", "accommodation", "unit", "room", "arrival", "departure", "persons", "labels": [naam]}],
+     "stays": [{"reservation", "accommodation", "unit", "room", "arrival", "departure", "persons", "labels": [naam],
+                "guest": naam op het blok (data-guestname), voor de eigen Reservation Manager}],
      "out_of_order": [{"unit", "room", "date"}]}
     room = kamernummer (leeg voor een kamer zonder nummer, bv. DUMMY); persons = het getal voor "×" in het blok.
     out_of_order = elke dag dat een kamer Out of order (Buiten dienst) staat: een cel td per dag, met data-unit en
@@ -602,7 +603,8 @@ def parse_planboard_stays(text: str) -> dict:
                 stays.setdefault(acc, {
                     "reservation": a["data-reservation"].lower(), "accommodation": acc, "unit": a.get("data-unit", ""),
                     "arrival": a.get("data-arrival", ""), "departure": a.get("data-departure", ""), "persons": None,
-                    "labels": [x for x in (a.get("data-labelids") or "").split(",") if x], "_text": []})
+                    "labels": [x for x in (a.get("data-labelids") or "").split(",") if x],
+                    "guest": (a.get("data-guestname") or "").strip(), "_text": []})
                 if tag == "div" and self.block is None:
                     self.block, self.depth = stays[acc], 1
 

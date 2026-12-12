@@ -3730,8 +3730,8 @@ async function loadPlanboard(start) {
         const a = days.indexOf(from), n = Math.max(1, days.indexOf(to) === -1 ? days.length - a : days.indexOf(to) - a);
         if (a < i || a === -1) continue;  // overlapt met het vorige (zou niet mogen): overslaan
         while (i < a) { cells.push(`<td class="${days[i] === today ? "pb-now" : ""}"></td>`); i++; }
-        const tip = s.kind === "out_of_order" ? t("pb_ooo") : [s.guest || s.reservation, s.booking_number, s.source, `${s.arrival} → ${s.departure}`, s.persons ? t("pb_persons", s.persons) : "", s.rate_plan, (s.labels || []).join(", "), s.open_amount ? t("pb_open", s.open_amount) : ""].filter(Boolean).join(" · ");
-        const label = s.kind === "out_of_order" ? t("pb_ooo") : (s.guest || "?");
+        const tip = s.kind === "out_of_order" ? t("pb_ooo") : [s.guest || s.guest_name || s.reservation, s.booking_number, s.source, `${s.arrival} → ${s.departure}`, s.persons ? t("pb_persons", s.persons) : "", s.rate_plan, (s.labels || []).join(", "), s.open_amount ? t("pb_open", s.open_amount) : ""].filter(Boolean).join(" · ");
+        const label = s.kind === "out_of_order" ? t("pb_ooo") : (s.guest || s.guest_name || "?");
         const chips = (s.labels || []).map(l => `<i class="pb-lbl">${esc(l)}</i>`).join("");
         const cut = (s.arrival < d.start ? " pb-cutl" : "") + (s.departure > end ? " pb-cutr" : "");
         cells.push(`<td colspan="${n}" class="pb-cell"><div class="pb-bar ${pbClass(s)}${cut}" title="${esc(tip)}"${s.guest !== undefined ? ` data-res="${esc(s.reservation)}"` : ""}><b>${esc(label)}</b>${s.persons ? `<span>${s.persons}</span>` : ""}${chips}</div></td>`);

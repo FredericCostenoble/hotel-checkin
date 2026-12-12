@@ -5,9 +5,9 @@ Tabellen:
   name (kamertype zoals in de bron, bv. SUPERIOR DOUBLE ROOM), position (volgorde op het planbord), source, seen_at.
 - Stays: een rij per kamer van een reservatie (RowKey = id van de accommodatie in de bron), of een periode buiten
   dienst (RowKey ooo-<unit>-<van>). Velden: kind (stay of out_of_order), reservation, unit, room, arrival,
-  departure (ISO-datums; departure = dag van vertrek, bij buiten dienst de dag erna), persons, labels (JSON-lijst), source, seen_at.
-
-Geen gastgegevens: wie de gast is, staat in de reservatie (tabel Reservations) via het reservatie-id.
+  departure (ISO-datums; departure = dag van vertrek, bij buiten dienst de dag erna), persons, labels (JSON-lijst),
+  guest_name (naam op het planbord, voor reservaties die de robot nog niet in Reservations bewaarde), source, seen_at.
+Verblijven worden opgeruimd KEEP_DAYS na vertrek (prune_stays).
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from hotel_checkin.guests.repository import _key, _q, _table
 
 T_ROOMS = "Rooms"
 T_STAYS = "Stays"
+KEEP_DAYS = 60
 
 
 def _now() -> str:
@@ -46,11 +47,13 @@ def _stay_entity(hotel_id: str, s: dict, source: str, now: str) -> dict:
             "reservation": s.get("reservation", ""), "unit": s.get("unit", ""), "room": s.get("room", ""),
             "arrival": s["arrival"], "departure": s["departure"],
             "persons": s.get("persons") if s.get("persons") is not None else -1,
-            "labels": json.dumps(s.get("labels") or []), "source": source, "seen_at": now}
+            "labels": json.dumps(s.get("labels") or []), "guest_name": s.get("guest_name") or "",
+            "source": source, "seen_at": now}
 
 
 def _stay_dict(e) -> dict:
     s = {k: e.get(k) for k in ("id", "kind", "reservation", "unit", "room", "arrival", "departure", "seen_at")}
+    s["guest_name"] = e.get("guest_name") or ""
     p = e.get("persons")
     s["persons"] = None if p is None or int(p) < 0 else int(p)
     s["labels"] = json.loads(e.get("labels") or "[]")
@@ -76,11 +79,12 @@ def replace_stays(hotel_id: str, start: str, end: str, stays: list[dict], source
     t, now = _table(T_STAYS), _now()
     old = {s["id"]: s for s in list_stays(hotel_id, start, end)}
     changed = 0
-    keys = ("kind", "reservation", "unit", "room", "arrival", "departure", "persons", "labels")
+    keys = ("kind", "reservation", "unit", "room", "arrival", "departure", "persons", "labels", "guest_name")
     for s in stays:
         prev = old.get(s["id"])
-        if prev is None or any(prev.get(k) != (s.get(k) if k != "labels" else sorted(s.get(k) or []))
-                               for k in keys if k != "kind") or prev["kind"] != s.get("kind", "stay"):
+        new = {**{k: s.get(k) for k in keys}, "kind": s.get("kind", "stay"), "labels": sorted(s.get("labels") or []),
+               "guest_name": s.get("guest_name") or ""}
+        if prev is None or any(prev.get(k) != new[k] for k in keys):
             changed += 1
         t.upsert_entity(_stay_entity(hotel_id, {**s, "labels": sorted(s.get("labels") or [])}, source, now))
     seen = {s["id"] for s in stays}
@@ -90,3 +94,13 @@ def replace_stays(hotel_id: str, start: str, end: str, stays: list[dict], source
             t.delete_entity(_key(hotel_id), _key(sid))
             removed += 1
     return {"saved": len(stays), "changed": changed, "removed": removed}
+
+
+def prune_stays(hotel_id: str, before: str) -> int:
+    """Verblijven die voor `before` (ISO-datum) vertrokken, weghalen (gastgegevens niet langer dan nodig)."""
+    t, n = _table(T_STAYS), 0
+    for s in list_stays(hotel_id):
+        if s["departure"] < before:
+            t.delete_entity(_key(hotel_id), _key(s["id"]))
+            n += 1
+    return n
