@@ -471,9 +471,9 @@ input[type="checkbox"]:not(.switch):focus-visible{outline:2px solid #5C6478;outl
 .v2 table.pb th.pb-day{font-weight:700;text-align:center;line-height:1.25;color:#2B2F38;padding:4px 0;font-size:14px;letter-spacing:0;text-transform:none;height:46px;background:#FAFAFB;border-bottom-color:#E1E4EA}
 .v2 table.pb th.pb-day span,.v2 table.pb th.pb-day small{display:block;font-weight:400;font-size:11.5px;color:#454953}
 .v2 table.pb th.pb-we{background:#F3F4F7}
-.v2 table.pb th.pb-now{background:#2B2F38;color:#fff}
-.v2 table.pb th.pb-now span,.v2 table.pb th.pb-now small{color:#fff}
-.v2 table.pb td.pb-now{background:rgba(43,47,56,.05);box-shadow:inset 2px 0 0 #2B2F38}
+.v2 table.pb th.pb-now{background:#E6EAF2;color:#23262E;box-shadow:inset 0 3px 0 #5C6478}
+.v2 table.pb th.pb-now span,.v2 table.pb th.pb-now small{color:#4E5669;font-weight:600}
+.v2 table.pb td.pb-now{background:rgba(230,234,242,.45);box-shadow:inset 1px 0 0 #B4BCCC}
 .v2 table.pb td.pb-cell{padding:0 2px}
 .pb-bar{display:flex;align-items:center;gap:5px;height:32px;border-radius:7px;padding:0 8px;overflow:hidden;white-space:nowrap;cursor:default;border:1px solid transparent;font-size:12.5px;font-weight:700}
 .pb-bar[data-stay]{cursor:pointer}
@@ -512,11 +512,11 @@ td.pb-free:hover{background:#EEF3FB}
 .v2 table.pb.pb-narrow .pb-dot{width:6px;height:6px}
 
 /* Planbord met reservatiepaneel (canvas schermen 10 en 11): gekozen reservatie blauw, paneel rechts met sleepbalk */
-.v2 table.pb tr.pb-selrow > th,.v2 table.pb tr.pb-selrow > td{background:#EAF1FC}
-.v2 table.pb tr.pb-selrow > th.pb-room{color:#1F5FBF}
-.v2 .pb-bar.pb-sel,.v2 .pb-bar.pb-sel:hover{background:#1F5FBF;color:#fff;border-color:#1F5FBF;outline:3px solid #1F5FBF;outline-offset:2px;box-shadow:0 4px 14px rgba(31,95,191,.35);filter:none;position:relative;z-index:1}
-.v2 .pb-bar.pb-sel span,.v2 .pb-bar.pb-sel .pb-moved{color:#fff;opacity:1}
-.pb-key .pb-bar.pb-sel{outline:0;box-shadow:none;background:#1F5FBF;border-color:#1F5FBF}
+/* Gekozen reservatie: eigen statuskleur houden, donkere ring in de kleur van de app, rij licht getint (zoals de lijsten) */
+.v2 table.pb tr.pb-selrow > th,.v2 table.pb tr.pb-selrow > td{background:#EEF0F4}
+.v2 table.pb tr.pb-selrow > th.pb-room{box-shadow:inset 3px 0 0 #23262E}
+.v2 .pb-bar.pb-sel,.v2 .pb-bar.pb-sel:hover{border-color:#23262E;outline:2px solid #23262E;outline-offset:2px;box-shadow:0 3px 10px rgba(35,38,46,.18);filter:none;position:relative;z-index:1}
+.pb-key .pb-bar.pb-sel{background:#fff;border:1px solid #23262E;outline:2px solid #23262E;outline-offset:1px;box-shadow:none}
 html body #tab-planboard.content{padding:0;gap:0}
 .pbwork{display:flex;align-items:flex-start;min-width:0;width:100%}
 .pbboard{flex:1 1 auto;min-width:0;padding:16px 18px 40px;display:flex;flex-direction:column;gap:12px}
@@ -547,8 +547,8 @@ html body #tab-planboard.content{padding:0;gap:0}
 .v2 .rp .nr{font-family:Georgia,serif;color:#565B66;font-size:15px;font-weight:400}
 .v2 .rp .muted{color:#565B66}.v2 .rp .small{font-size:12.5px}
 .v2 .rp .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.v2 .rp .selmark{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#1F5FBF}
-.v2 .rp .selmark i{width:10px;height:10px;border-radius:3px;background:#1F5FBF;display:inline-block}
+.v2 .rp .selmark{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#4E5669}
+.v2 .rp .selmark i{width:10px;height:10px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #23262E;display:inline-block}
 .v2 .rp .badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 8px 2px 6px;border-radius:999px;white-space:nowrap}
 .v2 .rp .b-ok{background:#E2EFE6;color:#245A3A}.v2 .rp .b-no,.v2 .rp .b-wait{background:#E9EAED;color:#454953}.v2 .rp .b-warn{background:#FBE9D4;color:#7F420A}.v2 .rp .b-err{background:#F6E3E3;color:#8B2E2E}.v2 .rp .b-info{background:#E6E9F0;color:#3E4558}
 .v2 .rp .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 12px;border-radius:8px;font-weight:700;border:0;background:#2B2F38;color:#fff;cursor:pointer;text-decoration:none;white-space:nowrap}
