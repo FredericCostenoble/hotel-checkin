@@ -54,7 +54,10 @@ def _pattern(url: str) -> str:
     u = urlparse(url)
     path = re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27,}", "{uuid}", u.path, flags=re.IGNORECASE)
     path = re.sub(r"\d{2,}", "{n}", path)
-    query = re.sub(r"=[^&]*", "=", u.query)
+    if "channelmanager." in u.netloc and u.path.startswith("/api/"):  # parameters van de API tonen (geen vrije tekst)
+        query = re.sub(r"(^|&)(query|searchQuery)=[^&]*", r"\1\2=", u.query)
+    else:
+        query = re.sub(r"=[^&]*", "=", u.query)
     return f"{u.scheme}://{u.netloc}{path}" + (f"?{query}" if query else "")
 
 
@@ -153,6 +156,50 @@ def _skeleton(page) -> str:
         return "Opbouw (gemaskeerd):\n" + page.evaluate(_SKELETON_JS) + "\n\n"
     except Exception as exc:  # noqa: BLE001
         return f"Opbouw niet gelezen ({type(exc).__name__})\n\n"
+
+
+def _api(page, path: str, report: list[str]):
+    """GET op de API van de Channel Manager; schrijft adres, status en vorm (sleutels en types) in het verslag.
+    Geeft (sleutel, waarde) terug van een reservatie-id als het antwoord een lijst reservaties bevat."""
+    try:
+        resp = page.request.get(CM_BASE + path, headers={"Accept": "application/json"})
+        body = resp.json() if "json" in resp.headers.get("content-type", "") else None
+    except Exception as exc:  # noqa: BLE001
+        report.append(f"- GET {_pattern(CM_BASE + path)}: fout {type(exc).__name__}")
+        return None
+    report.append(f"- GET {_pattern(CM_BASE + path)} -> {resp.status} {resp.headers.get('content-type', '').split(';')[0]}")
+    if body is not None:
+        report.append("  vorm: " + json.dumps(_json_shape(body), ensure_ascii=False)[:4000])
+    if "Reservations/search" in path and body is not None:
+        items = body if isinstance(body, list) else next((v for v in body.values() if isinstance(v, list)), []) \
+            if isinstance(body, dict) else []
+        if items and isinstance(items[0], dict):
+            for key in ("id", "reservationId", "ReservationId", "Id", "cmId", "channelManagerId"):
+                if key in items[0]:
+                    return key, str(items[0][key])
+    return None
+
+
+def _api_ids(page, path: str) -> list[str]:
+    """Nummers van groepen (kamertypes) uit een antwoord van de beschikbaarheid, om verder op te vragen."""
+    try:
+        body = page.request.get(CM_BASE + path, headers={"Accept": "application/json"}).json()
+    except Exception:  # noqa: BLE001
+        return []
+    found: list[str] = []
+
+    def walk(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k.lower() in ("groupid", "accommodationgroupid", "accommodationtypeid", "id") and isinstance(x, int):
+                    found.append(str(x))
+                walk(x)
+        elif isinstance(v, list):
+            for x in v[:10]:
+                walk(x)
+
+    walk(body)
+    return list(dict.fromkeys(found))
 
 
 def _describe(page) -> str:
@@ -274,6 +321,48 @@ def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
             report.append(_skeleton(page))
     except Exception as exc:  # noqa: BLE001
         report.append(f"Detail niet gelezen ({type(exc).__name__}: {str(exc)[:200]})")
+
+    # 5. De API van de Channel Manager rechtstreeks (alleen GET): vorm van de antwoorden, geen waarden
+    report += ["## API van de Channel Manager (vorm van de antwoorden)", ""]
+    from datetime import date, timedelta
+
+    start = date.today()
+    end = start + timedelta(days=13)
+    paths = [
+        "/api/Reservations/search?query=&viewState=0&reservationStateFilter=0&take=5&pageIndex=0",
+        f"/api/Availability/master/{start}/{end}",
+        "/api/Availability/state",
+        "/api/Accommodations/checkboxes?languageId=1",
+        "/api/Channels/checkboxes",
+        "/api/PmsOverview/pmsConnections?includeInactive=false",
+        "/api/Payment/propertyVccSupport",
+        f"/api/seasons/date/{start}/{end}",
+        "/api/RatePlans",
+        "/api/Accommodations",
+    ]
+    rid = None
+    for path in paths:
+        rid = _api(page, path, report) or rid
+    groups = _api_ids(page, f"/api/Availability/master/{start}/{end}")
+    for g in groups[:2]:
+        _api(page, f"/api/Availability/v2/{start}/{end}/group/{g}", report)
+    for ch in (4, 5):
+        _api(page, f"/api/Availability/v2/{start}/{end}/channel/{ch}", report)
+    if rid:
+        report.append(f"Eerste reservatie-id gevonden (sleutel {rid[0]!r}), detail proberen:")
+        for path in (f"/api/Reservations/{rid[1]}", f"/api/Reservations/detail/{rid[1]}", f"/api/Reservation/{rid[1]}",
+                     f"/api/Reservations/{rid[1]}/details"):
+            _api(page, path, report)
+        try:
+            page.goto(f"{CM_BASE}/Customer/Reservations/Print/{rid[1]}")
+            _settle(page)
+            info = page.evaluate(_JS)
+            info["url"] = _pattern(page.url)
+            info["headings"] = []
+            report.append(_md(info))
+            report.append(_skeleton(page))
+        except Exception as exc:  # noqa: BLE001
+            report.append(f"Print-pagina niet gelezen ({type(exc).__name__})")
 
     report.append(rec.md())
     return "\n".join(report)
