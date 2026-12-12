@@ -1,8 +1,10 @@
 """Browsersessie voor Lighthouse (Reservation Manager), per hotel.
 
-Aanmelden met een eigen robotgebruiker per hotel (zonder MFA):
+Aanmelden met een eigen robotgebruiker per hotel:
     gebruikersnaam: instelling <HOTEL>_LIGHTHOUSE_USERNAME  (Key Vault: <hotel>-lighthouse-username)
     wachtwoord:     instelling <HOTEL>_LIGHTHOUSE_PASSWORD  (Key Vault: <hotel>-lighthouse-password)
+    MFA (als Lighthouse het vraagt): geheim van de authenticator-app,
+                    instelling <HOTEL>_LIGHTHOUSE_TOTP_SECRET (Key Vault: <hotel>-lighthouse-totp-secret)
     adres:          config/hotels/<hotel_id>.toml, [lighthouse] base_url
 
 Afspraken:
@@ -42,6 +44,27 @@ def credentials(hotel_id: str) -> tuple[str, str]:
         hotel_setting(hotel_id, "LIGHTHOUSE_USERNAME", shared=False),
         hotel_setting(hotel_id, "LIGHTHOUSE_PASSWORD", shared=False),
     )
+
+
+class LighthouseMfaRequired(RuntimeError):
+    """Lighthouse vraagt een tweede stap (MFA) die de robot niet kan geven."""
+
+
+def totp(secret: str, at: float | None = None, digits: int = 6, step: int = 30) -> str:
+    """Code van een authenticator-app (RFC 6238, SHA1), uit het base32-geheim van de robotgebruiker."""
+    import base64
+    import hashlib
+    import hmac
+    import struct
+    import time
+
+    key = secret.replace(" ", "").replace("-", "").upper()
+    key = base64.b32decode(key + "=" * (-len(key) % 8))
+    counter = int((time.time() if at is None else at) // step)
+    mac = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = mac[-1] & 0x0F
+    value = struct.unpack(">I", mac[offset:offset + 4])[0] & 0x7FFFFFFF
+    return str(value % 10 ** digits).zfill(digits)
 
 
 def base_url(hotel_id: str) -> str:
@@ -163,7 +186,44 @@ class LighthouseSession:
         password_field.fill(password)
         page.keyboard.press("Enter")
 
-        page.wait_for_url("**/Customer/**")  # aangemeld zodra Lighthouse de klantpagina geladen heeft
+        # Aangemeld zodra Lighthouse de klantpagina geladen heeft. Sinds 11/12/2026 kan Lighthouse eerst een
+        # tweede stap vragen (app.mylighthouse.com/mfa): dan met de authenticator-code (TOTP) verder.
+        page.wait_for_url(lambda url: "/Customer/" in url or "/mfa" in url)
+        if "/mfa" in page.url:
+            self._mfa()
+            page.wait_for_url("**/Customer/**")
+
+    def _mfa(self) -> None:
+        """Tweede stap van de aanmelding: de code van de authenticator-app van de robotgebruiker.
+        Het geheim (de tekst onder de QR-code bij het instellen) staat in Key Vault als
+        <hotel>-lighthouse-totp-secret. Zonder geheim of zonder codeveld: duidelijke fout met wat de pagina vraagt."""
+        page = self.page
+        page.wait_for_load_state("load")
+        field = page.locator(
+            "input[autocomplete=one-time-code]:visible, input[inputmode=numeric]:visible, "
+            "input[name*=code i]:visible, input[id*=code i]:visible, input[type=tel]:visible, "
+            "input[type=number]:visible, input[type=text]:visible"
+        )
+        try:
+            field.first.wait_for(state="visible", timeout=15_000)
+        except Exception:  # noqa: BLE001 - geen codeveld: zeggen wat de pagina wel vraagt
+            pass
+        self._snap("05-mfa")
+        secret = hotel_setting(self.hotel_id, "LIGHTHOUSE_TOTP_SECRET", required=False, shared=False)
+        if not secret or not field.count():
+            text = " ".join(page.locator("body").inner_text(timeout=5_000).split())[:400]
+            raise LighthouseMfaRequired(
+                "Lighthouse vraagt een tweede stap bij het aanmelden (MFA) en "
+                + ("er is geen geheim lighthouse-totp-secret ingesteld." if not secret else "er is geen codeveld.")
+                + f" Pagina: {text}")
+        boxes = field.count()
+        code = totp(secret)
+        if boxes >= 6:  # een vakje per cijfer
+            for i, digit in enumerate(code):
+                field.nth(i).fill(digit)
+        else:
+            field.first.fill(code)
+        page.keyboard.press("Enter")
 
     def close_popups(self) -> None:
         """Sluit pop-ups die Lighthouse vanzelf opent (bv. de interne memo). Wijzigt niets."""

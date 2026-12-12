@@ -10,6 +10,10 @@ on:
         default: prd
       hours:
         default: "24"
+      start:
+        description: Eerst de robot starten en wachten tot hij klaar is (alleen tst; de robot leest daar alleen)
+        type: boolean
+        default: false
 permissions:
   id-token: write
   contents: read
@@ -28,6 +32,18 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Robot starten (alleen tst)
+        if: inputs.start && inputs.environment == 'tst'
+        run: |
+          rg="rg-checkin-tst"
+          az extension add -n containerapp -y >/dev/null 2>&1 || true
+          job=$(az resource list -g "$rg" --resource-type Microsoft.App/jobs --query "[0].name" -o tsv)
+          ex=$(az containerapp job start -g "$rg" -n "$job" --query name -o tsv)
+          echo "Gestart: $ex"
+          for i in $(seq 1 40); do
+            st=$(az containerapp job execution show -g "$rg" -n "$job" --job-execution-name "$ex" --query properties.status -o tsv)
+            echo "$st"; [ "$st" = "Running" ] || [ "$st" = "Processing" ] || break; sleep 15
+          done
       - name: Runs in RobotRuns
         run: |
           export STORAGE_TABLE_ENDPOINT=$(az storage account list -g "rg-checkin-${{ inputs.environment }}" --query "[0].primaryEndpoints.table" -o tsv)
