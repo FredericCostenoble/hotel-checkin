@@ -298,7 +298,7 @@ def _scripts(lh: LighthouseSession, report: list[str]) -> None:
                 hits.append(snippet)
         # Wat er gebeurt bij loslaten na verslepen: het hele stuk na droppable( en draggable( (lang venster)
         for m in re.finditer(r"droppable\(\{|draggable\(\{|AccommodationChange|ChangeUnit|MoveReservation", body):
-            hits.append("LANG: " + _mask(re.sub(r"\s+", " ", body[max(0, m.start() - 200):m.end() + 3500]), name))
+            hits.insert(0, "LANG: " + _mask(re.sub(r"\s+", " ", body[max(0, m.start() - 200):m.end() + 3500]), name))
         report.append(f"### {name} ({len(body)} tekens, {len(hits)} plaatsen)")
         report += [f"- `{h}`" for h in hits[:80]]
         report.append("")
