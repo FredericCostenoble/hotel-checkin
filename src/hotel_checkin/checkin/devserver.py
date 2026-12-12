@@ -29,8 +29,32 @@ ADMIN_WEB = ROOT_WEB / "admin"
 PORT = 8080
 
 
+def seed_planboard(today: date) -> None:
+    """Voorbeeldplanbord (eigen Reservation Manager): enkele kamers met verblijven, labels en buiten dienst."""
+    from hotel_checkin.rm import store
+
+    rooms = [("u20", "20", "FAMILY APARTMENT"), ("u2", "2", "HISTORICAL SUITE"), ("u11", "11", "SUPERIOR DOUBLE ROOM"),
+             ("u14", "14", "SMALL DOUBLE ROOM"), ("u16", "16", "TWIN ROOM"), ("u17", "17", "DOUBLE ROOM")]
+    store.save_rooms("lucca", [{"unit": u, "room": r, "name": n, "position": i} for i, (u, r, n) in enumerate(rooms)])
+    d = lambda n: (today + timedelta(days=n)).isoformat()  # noqa: E731
+    stays = [("a1", "DEMO-1", "u20", -2, 2, 4, ["BABY BED", "ONTBIJT"], "Walsh Julie"),
+             ("a2", "x2", "u20", 2, 6, 3, ["SPECIAAL VERZOEK"], "Duell Deon"),
+             ("a3", "x3", "u2", -1, 1, 1, ["ONTBIJT"], "Buckley Ann"),
+             ("a4", "x4", "u2", 1, 2, 2, ["ONTBIJT", "SPECIAAL VERZOEK"], "Hanegreefs Talitha"),
+             ("a5", "x5", "u11", 0, 3, 2, [], "Morris Chris"),
+             ("a6", "x6", "u14", 3, 4, 2, ["LATE ARRIVAL", "NIET VERPLAATSEN"], "Dyess Janet"),
+             ("a7", "x7", "u16", 0, 1, 2, ["DOUBLE OPMAKEN"], "Doswell David"),
+             ("a8", "x8", "", 5, 7, 2, [], "Niet Geplaatst")]
+    rows = [{"id": a, "reservation": r, "unit": u, "room": "", "arrival": d(f), "departure": d(t), "persons": p,
+             "labels": lb, "guest_name": g} for a, r, u, f, t, p, lb, g in stays]
+    rows.append({"id": "ooo-u17", "kind": "out_of_order", "reservation": "", "unit": "u17", "room": "17",
+                 "arrival": d(-3), "departure": d(40)})
+    store.replace_stays("lucca", d(-30), d(60), rows)
+
+
 def seed() -> None:
     today = date.today()
+    seed_planboard(today)
     repo.save_reservation(Reservation(
         hotel_id="lucca", reservation_id="DEMO-1", token="demo",
         guest=Guest("Anna", "Peeters", "anna@example.com", None, "nl", country="BE"),
@@ -85,6 +109,11 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, admin.hotels())
         elif method == "GET" and len(parts) == 4 and parts[3] == "reservations":
             self._json(200, admin.list_request(parts[2], "reservations", self._params()))
+        elif method == "GET" and len(parts) == 4 and parts[3] == "planboard":
+            from hotel_checkin.admin import planboard
+
+            q = self._params()
+            self._json(200, planboard.view(parts[2], q.get("start", ""), int(q.get("days") or 14)))
         elif method == "POST" and len(parts) == 4 and parts[3] == "preview":
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             self._json(200, admin.workflow_preview(parts[2], body))

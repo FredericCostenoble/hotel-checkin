@@ -3698,6 +3698,9 @@ function pbClass(s) {
   if (s.status === "checked_in" || st.includes("checkin")) return "pb-in";
   return s.paid ? "pb-paid" : "pb-open";
 }
+// Vaste kleur per label (zelfde naam = zelfde kleur), als bolletje op het blok; de naam staat in de legende en bij hover
+const PB_COLORS = ["#E0A800", "#0FA3B1", "#D64545", "#2E9E44", "#8E5BD9", "#2F6FD6", "#B5651D", "#D6409F", "#6B7A8F", "#7A9A01"];
+function pbColor(label) { let h = 0; for (const c of label) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PB_COLORS[h % PB_COLORS.length]; }
 async function loadPlanboard(start) {
   if (start !== undefined) pbStart = start;
   const wrap = $("#pb-wrap");
@@ -3710,6 +3713,7 @@ async function loadPlanboard(start) {
   $("#pb-sync").textContent = d.synced_at ? t("pb_synced", new Date(d.synced_at).toLocaleString(lang === "en" ? "en-GB" : "nl-BE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }), d.interval) : t("pb_never");
   const days = Array.from({ length: d.days }, (_, i) => pbAdd(d.start, i));
   const end = pbAdd(d.start, d.days), today = new Date().toISOString().slice(0, 10);
+  const seenLabels = new Set();
   const rows = d.rooms.map(r => ({ key: r.unit, room: r.room, name: r.name, stays: [] }));
   const byUnit = Object.fromEntries(rows.map(r => [r.key, r]));
   const unplaced = { key: "", room: "", name: t("pb_unplaced"), stays: [] };
@@ -3732,7 +3736,8 @@ async function loadPlanboard(start) {
         while (i < a) { cells.push(`<td class="${days[i] === today ? "pb-now" : ""}"></td>`); i++; }
         const tip = s.kind === "out_of_order" ? t("pb_ooo") : [s.guest || s.guest_name || s.reservation, s.booking_number, s.source, `${s.arrival} → ${s.departure}`, s.persons ? t("pb_persons", s.persons) : "", s.rate_plan, (s.labels || []).join(", "), s.open_amount ? t("pb_open", s.open_amount) : ""].filter(Boolean).join(" · ");
         const label = s.kind === "out_of_order" ? t("pb_ooo") : (s.guest || s.guest_name || "?");
-        const chips = (s.labels || []).map(l => `<i class="pb-lbl">${esc(l)}</i>`).join("");
+        const chips = (s.labels || []).map(l => `<i class="pb-dot" style="background:${pbColor(l)}" title="${esc(l)}"></i>`).join("");
+        (s.labels || []).forEach(l => seenLabels.add(l));
         const cut = (s.arrival < d.start ? " pb-cutl" : "") + (s.departure > end ? " pb-cutr" : "");
         cells.push(`<td colspan="${n}" class="pb-cell"><div class="pb-bar ${pbClass(s)}${cut}" title="${esc(tip)}"${s.guest !== undefined ? ` data-res="${esc(s.reservation)}"` : ""}><b>${esc(label)}</b>${s.persons ? `<span>${s.persons}</span>` : ""}${chips}</div></td>`);
         i = a + n;
@@ -3743,10 +3748,13 @@ async function loadPlanboard(start) {
     }).join("");
   }).join("");
   document.querySelectorAll("#pb-period label").forEach(l => { const on = Number(l.dataset.days) === pbDays; l.classList.toggle("on", on); l.querySelector("input").checked = on; });
-  wrap.innerHTML = `<table class="pb${d.days > 31 ? " pb-narrow" : ""}"><thead><tr><th class="pb-room"></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  // Kamerkolom vast en smal, de dagen delen de rest van de breedte; bij lange periodes scrollen
+  const dayMin = d.days > 31 ? 26 : 36;
+  wrap.innerHTML = `<table class="pb${d.days > 31 ? " pb-narrow" : ""}" style="min-width:${150 + d.days * dayMin}px"><colgroup><col style="width:150px">${days.map(() => "<col>").join("")}</colgroup><thead><tr><th class="pb-room"></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
   wrap.querySelectorAll("[data-res]").forEach(b => b.onclick = () => openDetail(b.dataset.res));
   $("#pb-legend").innerHTML = [["pb-open", "pb_l_open"], ["pb-paid", "pb_l_paid"], ["pb-in", "pb_l_in"], ["pb-out", "pb_l_out"], ["pb-ooo", "pb_ooo"], ["pb-unknown", "pb_l_unknown"]]
-    .map(([c, k]) => `<span class="pb-key"><i class="pb-bar ${c}"></i>${esc(t(k))}</span>`).join("");
+    .map(([c, k]) => `<span class="pb-key"><i class="pb-bar ${c}"></i>${esc(t(k))}</span>`).join("")
+    + [...seenLabels].sort().map(l => `<span class="pb-key"><i class="pb-dot" style="background:${pbColor(l)}"></i>${esc(l)}</span>`).join("");
 }
 if ($("#pb-start")) {
   $("#pb-start").onchange = () => loadPlanboard($("#pb-start").value);

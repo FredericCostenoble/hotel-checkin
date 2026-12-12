@@ -463,20 +463,21 @@ input[type="checkbox"]:not(.switch):focus-visible{outline:2px solid #5C6478;outl
 
 /* Planbord (eigen Reservation Manager, alleen lezen) */
 .pb-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table.pb{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%;table-layout:fixed}
-table.pb th,table.pb td{border-bottom:1px solid #ECEDEF;border-right:1px solid #F3F4F6;height:34px;padding:0}
-table.pb .pb-room{position:sticky;left:0;z-index:2;background:#fff;text-align:left;padding:0 10px;width:190px;min-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
-table.pb .pb-room b{font-weight:700;margin-right:4px}
-table.pb .pb-room span{color:#565B66;font-size:11.5px}
-table.pb th.pb-day{width:44px;min-width:44px;font-weight:600;text-align:center;line-height:1.1;color:#2B2F38}
-table.pb th.pb-day span,table.pb th.pb-day small{display:block;font-weight:400;font-size:10.5px;color:#565B66}
-table.pb .pb-we{background:#FAFAFB}
-table.pb .pb-now{background:#EEF4FB}
-table.pb td.pb-cell{padding:3px 2px}
+.v2 table.pb{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%;table-layout:fixed}
+.v2 table.pb th,.v2 table.pb td{border-bottom:1px solid #ECEDEF;border-right:1px solid #F3F4F6;height:32px;padding:0}
+.v2 table.pb .pb-room{position:sticky;left:0;z-index:2;background:#fff;text-align:left;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400;text-transform:none;letter-spacing:0;font-size:12px;color:#2B2F38}
+.v2 table.pb .pb-room b{font-weight:700;margin-right:4px}
+.v2 table.pb .pb-room span{color:#7A808E;font-size:10.5px}
+.v2 table.pb th.pb-day{font-weight:600;text-align:center;line-height:1.1;color:#2B2F38;padding:4px 0;font-size:12px;letter-spacing:0}
+.v2 table.pb th.pb-day span,.v2 table.pb th.pb-day small{display:block;font-weight:400;font-size:10px;color:#7A808E}
+.v2 table.pb .pb-we{background:#FAFAFB}
+.v2 table.pb .pb-now{background:#EEF4FB}
+.v2 table.pb td.pb-cell{padding:2px 1px}
 .pb-bar{display:flex;align-items:center;gap:4px;height:26px;border-radius:6px;padding:0 6px;overflow:hidden;white-space:nowrap;cursor:default;border:1px solid transparent}
 .pb-bar[data-res]{cursor:pointer}
-.pb-bar b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.pb-bar span{font-size:11px;opacity:.75}
+.pb-bar b{font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.pb-bar span{font-size:11px;opacity:.75;flex:none}
+.pb-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;font-style:normal}
 .pb-cutl{border-top-left-radius:0;border-bottom-left-radius:0}
 .pb-cutr{border-top-right-radius:0;border-bottom-right-radius:0}
 .pb-open{background:#FBE9D4;color:#7F420A;border-color:#F1CFA6}
@@ -485,10 +486,13 @@ table.pb td.pb-cell{padding:3px 2px}
 .pb-out{background:#EDEEF0;color:#565B66;border-color:#DADCE0}
 .pb-ooo{background:repeating-linear-gradient(135deg,#EDEEF0 0 6px,#F7F7F8 6px 12px);color:#565B66;border-color:#DADCE0}
 .pb-unknown{background:#fff;color:#2B2F38;border:1px dashed #B5B9C1}
-.pb-lbl{font-style:normal;font-size:10px;font-weight:700;background:rgba(255,255,255,.7);border-radius:4px;padding:0 4px}
-.pb-key{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
+.pb-key{display:inline-flex;align-items:center;gap:6px;margin:0 14px 4px 0}
 .pb-key .pb-bar{width:22px;height:12px;padding:0;display:inline-block}
-table.pb.pb-narrow th.pb-day{width:30px;min-width:30px;font-size:11px}
-table.pb.pb-narrow th.pb-day span{display:none}
-table.pb.pb-narrow .pb-bar b{font-size:11px}
-#pb-period label.on{font-weight:700}
+.v2 table.pb.pb-narrow th.pb-day{font-size:10.5px}
+.v2 table.pb.pb-narrow th.pb-day span{display:none}
+.v2 table.pb.pb-narrow .pb-bar{padding:0 3px}
+.v2 table.pb.pb-narrow .pb-bar b{font-size:11px}
+.v2 #pb-legend.cb{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;padding-top:10px;text-align:left}
+.v2 #pb-legend .pb-key{display:inline-flex;width:auto}
+.v2 table.pb.pb-narrow .pb-bar span{display:none}
+.v2 table.pb.pb-narrow .pb-dot{width:6px;height:6px}
