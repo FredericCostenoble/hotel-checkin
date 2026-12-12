@@ -10,6 +10,9 @@ Tabellen:
 Verblijven worden opgeruimd KEEP_DAYS na vertrek (prune_stays).
   Eigen periodes buiten dienst (gezet in de monitor) staan er ook, met source = "monitor": het overnemen uit
   Lighthouse laat ze staan.
+  Boekingen die alleen in de Channel Manager staan (geen reservatie in de Reservation Manager) staan er ook, met
+  source = "channel_manager" en id cm-<nummer>-<kamer>: niet geplaatst tot iemand ze op ons planbord naar een kamer
+  sleept (processes/cm_import.py, sync_stays).
 - ChannelBookings: reservaties zoals de Channel Manager ze kent (processes/cm_import.py), per nummer van de
   Channel Manager, met de gevonden reservatie uit de Reservation Manager (match) en de verschillen (diffs).
 - PlanboardEdits: elke wijziging in de monitor (label aan of uit, buiten dienst), met wie, wanneer en of ze al naar
@@ -100,7 +103,7 @@ def replace_stays(hotel_id: str, start: str, end: str, stays: list[dict], source
     seen = {s["id"] for s in stays}
     removed = 0
     for sid, s in old.items():
-        if sid not in seen and s["arrival"] >= start and s["departure"] <= end and s.get("source") != "monitor":
+        if sid not in seen and s["arrival"] >= start and s["departure"] <= end and s.get("source", source) == source:
             t.delete_entity(_key(hotel_id), _key(sid))
             removed += 1
     return {"saved": len(stays), "changed": changed, "removed": removed}
@@ -281,3 +284,8 @@ def prune_channel_bookings(hotel_id: str, before: str) -> int:
             t.delete_entity(_key(hotel_id), _key(str(b["number"])))
             n += 1
     return n
+
+
+def replace_channel_stays(hotel_id: str, stays: list[dict]) -> dict:
+    """Alle verblijven uit de Channel Manager (source channel_manager) vervangen door deze lijst."""
+    return replace_stays(hotel_id, "0000-01-01", "9999-12-31", stays, source="channel_manager")

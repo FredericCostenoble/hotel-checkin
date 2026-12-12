@@ -77,6 +77,10 @@ def run(hotel_id: str, lh=None) -> dict:
                 store.set_mirror(hotel_id, e["id"], "error", "verblijf niet meer op het planbord")
                 result["errors"] += 1
                 continue
+            if stay.get("source") == "channel_manager":  # nog niet in de Reservation Manager: niets om te zetten
+                store.set_mirror(hotel_id, e["id"], "local", "boeking staat nog niet in de Reservation Manager")
+                result["local"] += 1
+                continue
             first, last = _names(hotel_id, stay["reservation"], stay)
             if not safety.may_write_pms(hotel_id, first, last):
                 store.set_mirror(hotel_id, e["id"], "local", "niet naar Lighthouse: buiten PRD alleen voor testgasten,"

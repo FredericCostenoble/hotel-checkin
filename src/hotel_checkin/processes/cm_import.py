@@ -151,9 +151,12 @@ def run(hotel_id: str, lh=None, now: datetime | None = None) -> dict:
     if asked:
         guests.set_state(hotel_id, NUMBERS_STATE, json.dumps(sorted(_requested(hotel_id) - asked)))
     store.prune_channel_bookings(hotel_id, (now - timedelta(days=store.KEEP_DAYS)).date().isoformat())
+    placed = sync_stays(hotel_id)
     note = (f"{result['read']} boeking(en) gelezen uit de Channel Manager, {result['new']} nieuw"
             + (f", {result['differences']} met verschillen" if result["differences"] else "")
-            + (f", {result['unmatched']} niet gevonden in de Reservation Manager" if result["unmatched"] else ""))
+            + (f", {result['unmatched']} niet gevonden in de Reservation Manager" if result["unmatched"] else "")
+            + (f"; {placed['saved']} kamer(s) op het planbord bij Niet geplaatst of al door ons geplaatst" if placed["saved"]
+               else ""))
     guests.log_robot_run(hotel_id, TASK, started, True, result["read"], result["new"], note)
     return result
 
@@ -164,3 +167,27 @@ def overview(hotel_id: str) -> dict:
     for b in items:
         b.pop("remarks", None)
     return {"source": source(hotel_id), "last_run": guests.get_state(hotel_id, STATE), "bookings": items}
+
+
+def stay_id(number: str, index: int) -> str:
+    return f"cm-{number}-{index}"
+
+
+def sync_stays(hotel_id: str) -> dict:
+    """Boekingen die alleen in de Channel Manager staan (geen reservatie in de Reservation Manager, niet geannuleerd)
+    als verblijven op ons planbord, één per kamer, zonder kamer (Niet geplaatst). Het personeel sleept ze naar een
+    kamer (een verplaatsing in de monitor, alleen bij ons). Zodra de boeking in de Reservation Manager gevonden wordt
+    of geannuleerd is, verdwijnen ze weer (de Reservation Manager toont ze dan zelf)."""
+    stays = []
+    for b in store.list_channel_bookings(hotel_id):
+        if b.get("match") or b.get("status") == "cancelled" or not b.get("arrival") or not b.get("departure"):
+            continue
+        rooms = b.get("rooms") or [{}]
+        for i, room in enumerate(rooms, start=1):
+            persons = sum(int(room.get(k) or 0) for k in ("adults", "children", "babies")) or (
+                b.get("guests") if len(rooms) == 1 else None)
+            stays.append({"id": stay_id(b["number"], i), "kind": "stay", "reservation": f"cm-{b['number']}",
+                          "unit": "", "room": "", "arrival": b["arrival"], "departure": b["departure"],
+                          "persons": persons, "labels": [],
+                          "guest_name": f"{b.get('last_name') or ''} {b.get('first_name') or ''}".strip()})
+    return store.replace_channel_stays(hotel_id, stays)

@@ -615,3 +615,6 @@ html body #tab-planboard.content{padding:0;gap:0}
 .v2 .rp .tls .tb.err{border:0;background:none}
 .pb-bar .pb-dots{display:inline-flex;gap:3px;margin-left:auto;font-style:normal;flex:none}
 .v2 table.pb th.pb-room{vertical-align:middle}
+
+/* Boeking alleen in de Channel Manager (nog niet in de Reservation Manager): te plaatsen */
+.pb-cm{background:#F3ECFB;border:1px dashed #8E5BD9;color:#4B2A7B}

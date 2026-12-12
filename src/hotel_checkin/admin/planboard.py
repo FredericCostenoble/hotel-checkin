@@ -34,6 +34,8 @@ def view(hotel_id: str, start: str = "", days: int = 21) -> dict:
                                           "source_departure": s["departure"]} for s in store.list_stays(hotel_id)]
     stays = sorted((s for s in stays if s["departure"] > first.isoformat() and s["arrival"] < end.isoformat()),
                    key=lambda s: (s["arrival"], s["room"] or ""))
+    cm = {b["number"]: b for b in store.list_channel_bookings(hotel_id)} if any(
+        s.get("source") == "channel_manager" for s in stays) else {}
     out = []
     for s in stays:
         r = res.get((s.get("reservation") or "").lower())
@@ -47,6 +49,8 @@ def view(hotel_id: str, start: str = "", days: int = 21) -> dict:
         item["edits"] = [{k: e.get(k) for k in ("kind", "label", "on", "from_room", "to_room", "from_arrival",
                                                 "from_departure", "to_arrival", "to_departure", "at", "by", "mirror",
                                                 "mirror_note")} for e in mine[-5:]]
+        if s.get("source") == "channel_manager":
+            item.update(_cm_info(s, cm))
         if r is not None:
             item.update({
                 "reservation": r.reservation_id, "guest": f"{r.guest.first_name} {r.guest.last_name}".strip(),
@@ -116,6 +120,28 @@ def edit(hotel_id: str, body: dict, user: str) -> dict:
 
 
 
+def _cm_booking(stay: dict) -> tuple[str, int]:
+    """Nummer in de Channel Manager en volgnummer van de kamer, uit de id cm-<nummer>-<kamer>."""
+    _, number, index = stay["id"].split("-", 2)
+    return number, int(index)
+
+
+def _cm_info(stay: dict, bookings: dict) -> dict:
+    """Wat de monitor toont bij een boeking die alleen in de Channel Manager staat."""
+    number, index = _cm_booking(stay)
+    b = bookings.get(number) or {}
+    rooms = b.get("rooms") or []
+    room = rooms[index - 1] if 0 < index <= len(rooms) else {}
+    return {"cm_only": True, "cm_number": number, "guest": stay.get("guest_name") or "", "source": b.get("channel") or "",
+            "booking_number": b.get("channel_reference") or number, "rate_plan": room.get("rate_plan") or "",
+            "room_type": room.get("room_type") or "", "status": b.get("status") or "", "open_amount": None,
+            "paid": None, "total": b.get("total"), "virtual_card": b.get("virtual_card")}
+
+
+def _norm_type(text: str) -> str:
+    return " ".join("".join(c for c in (text or "").upper() if c.isalnum() or c == " ").split())
+
+
 def _move(hotel_id: str, stay_id: str, unit: str, user: str) -> dict:
     """Een verblijf naar een andere kamer, voor exact dezelfde periode (de datums wijzigen kan alleen in het detail,
     nooit door te verslepen). De nieuwe kamer moet die hele periode vrij zijn (ook niet buiten dienst)."""
@@ -132,14 +158,26 @@ def _move(hotel_id: str, stay_id: str, unit: str, user: str) -> dict:
     arrival, departure = store.effective_dates(stay, edits)
     if store.occupied(hotel_id, unit, arrival, departure, stay["id"], edits):
         raise ValueError("kamer niet vrij in die periode")
-    mirror = planboard_mirror.initial_state(hotel_id, "move")
+    cm_only = stay.get("source") == "channel_manager"
+    # Uit de Channel Manager: nog niet in de Reservation Manager, dus alleen bij ons (plaatsen)
+    mirror = "local" if cm_only else planboard_mirror.initial_state(hotel_id, "move")
+    warning = ""
+    if cm_only:
+        number, index = _cm_booking(stay)
+        b = store.get_channel_booking(hotel_id, number) or {}
+        rooms_b = b.get("rooms") or []
+        want = (rooms_b[index - 1] if 0 < index <= len(rooms_b) else {}).get("room_type") or ""
+        if want and _norm_type(want) not in _norm_type(rooms[unit].get("name", "")) \
+                and _norm_type(rooms[unit].get("name", "")) not in _norm_type(want):
+            warning = f" Let op: geboekt als {want}, geplaatst in {rooms[unit].get('name', '')}."
     store.add_edit(hotel_id, {"kind": "move", "stay": stay["id"], "reservation": stay["reservation"],
                               "from_unit": current, "to_unit": unit,
                               "from_room": (rooms.get(current) or {}).get("room", ""),
                               "to_room": rooms[unit].get("room", ""), "by": user, "mirror": mirror})
-    msg = ("bewaard; gaat bij de volgende run van de robot ook naar Lighthouse" if mirror == "pending"
+    msg = ("geplaatst, alleen bij ons (de boeking staat nog niet in de Reservation Manager)" if cm_only else
+           "bewaard; gaat bij de volgende run van de robot ook naar Lighthouse" if mirror == "pending"
            else "bewaard, alleen bij ons (Naar Lighthouse: andere kamer staat uit)")
-    return {"ok": True, "message": msg, "mirror": mirror}
+    return {"ok": True, "message": msg + warning, "mirror": mirror, "warning": warning.strip()}
 
 
 MAX_NIGHTS = 60
@@ -163,7 +201,7 @@ def _dates(hotel_id: str, stay_id: str, arrival: str, departure: str, user: str)
         return {"ok": True, "message": "zelfde datums: niets te wijzigen", "mirror": ""}
     if cur["unit"] and store.occupied(hotel_id, cur["unit"], a.isoformat(), d.isoformat(), stay["id"], edits):
         raise ValueError("kamer niet vrij in de nieuwe periode")
-    mirror = planboard_mirror.initial_state(hotel_id, "dates")
+    mirror = "local" if stay.get("source") == "channel_manager" else planboard_mirror.initial_state(hotel_id, "dates")
     cm = "pending" if pms_copy.cm_allowed(hotel_id, "beschikbaarheid") else "off"
     store.add_edit(hotel_id, {"kind": "dates", "stay": stay["id"], "reservation": stay["reservation"],
                               "unit": cur["unit"], "from_arrival": cur["arrival"], "from_departure": cur["departure"],

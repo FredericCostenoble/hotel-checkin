@@ -84,3 +84,34 @@ def test_run_failure_logged_and_retried(monkeypatch):
     assert cm_import.run("lucca", now=NOW)["read"] == 0
     assert repo.get_state("lucca", cm_import.STATE) is None  # volgende run vanaf hetzelfde moment
     assert not repo.robot_runs("lucca", limit=5, task=cm_import.TASK)[0]["ok"]
+
+
+def test_cm_only_bookings_unplaced_on_planboard_and_placed_by_drag(monkeypatch):
+    from hotel_checkin.admin import planboard as pb
+
+    store.save_rooms("lucca", [{"unit": "u11", "room": "11", "name": "SUPERIOR DOUBLE ROOM", "position": 0},
+                               {"unit": "u20", "room": "20", "name": "FAMILY APARTMENT", "position": 1}])
+    _rm("rm-1", "Peeters", date(2026, 12, 20), date(2026, 12, 22))
+    found = {"100": _cm("100", "Peeters", date(2026, 12, 20), date(2026, 12, 22)),
+             "102": _cm("102", "Nieuw", date(2026, 12, 21), date(2026, 12, 23))}
+    found["102"].rooms = [ChannelRoom(room_type_id="1", room_type="Superior Double Room", adults=2)]
+    monkeypatch.setattr("hotel_checkin.pms.channel_manager.get_reservations", lambda h, since, cm: list(found.values()))
+    monkeypatch.setattr("hotel_checkin.pms.channel_manager.get_reservation", lambda h, n, cm: found[n])
+    cm_import.run("lucca", now=NOW)
+    stays = store.list_stays("lucca")
+    assert [(s["id"], s["unit"], s["source"]) for s in stays] == [("cm-102-1", "", "channel_manager")]
+    v = pb.view("lucca", "2026-12-19", 7)["stays"][0]
+    assert v["cm_only"] and v["guest"] == "Nieuw Jan" and v["room_type"] == "Superior Double Room" and v["persons"] == 2
+    # plaatsen: alleen bij ons, waarschuwing bij een ander kamertype
+    r = pb.edit("lucca", {"action": "move", "stay": "cm-102-1", "unit": "u20"}, "f")
+    assert r["mirror"] == "local" and "geboekt als Superior Double Room" in r["warning"]
+    r = pb.edit("lucca", {"action": "move", "stay": "cm-102-1", "unit": "u11"}, "f")
+    assert r["warning"] == ""
+    assert pb.view("lucca", "2026-12-19", 7)["stays"][0]["unit"] == "u11"
+    # het planbord van Lighthouse overnemen laat de boeking uit de Channel Manager staan
+    store.replace_stays("lucca", "2026-12-01", "2027-01-31", [])
+    assert [s["id"] for s in store.list_stays("lucca")] == ["cm-102-1"]
+    # zodra de boeking in de Reservation Manager staat, verdwijnt ze van Niet geplaatst
+    _rm("rm-2", "Nieuw", date(2026, 12, 21), date(2026, 12, 23))
+    cm_import.run("lucca", now=NOW)
+    assert store.list_stays("lucca") == []
