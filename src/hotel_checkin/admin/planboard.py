@@ -12,7 +12,7 @@ from hotel_checkin.guests import repository as guests
 from hotel_checkin.processes import planboard_sync
 from hotel_checkin.rm import store
 
-MAX_DAYS = 62
+MAX_DAYS = 92
 
 
 def view(hotel_id: str, start: str = "", days: int = 21) -> dict:

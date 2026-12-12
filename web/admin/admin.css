@@ -488,3 +488,7 @@ table.pb td.pb-cell{padding:3px 2px}
 .pb-lbl{font-style:normal;font-size:10px;font-weight:700;background:rgba(255,255,255,.7);border-radius:4px;padding:0 4px}
 .pb-key{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
 .pb-key .pb-bar{width:22px;height:12px;padding:0;display:inline-block}
+table.pb.pb-narrow th.pb-day{width:30px;min-width:30px;font-size:11px}
+table.pb.pb-narrow th.pb-day span{display:none}
+table.pb.pb-narrow .pb-bar b{font-size:11px}
+#pb-period label.on{font-weight:700}

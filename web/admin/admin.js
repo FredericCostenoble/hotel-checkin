@@ -211,7 +211,7 @@ Object.assign(T.nl, {
   rx_f_kort: ["Kort", "In de sms, na het kamernummer."],
   rx_f_toegang: ["Toegang", "Uitleg onder de code in de mail, bv. hoe de gast bij de eigen ingang komt."],
   rx_lang: { nl: "Nederlands", fr: "Frans", en: "Engels", de: "Duits" }, dlg_delete: "Verwijderen", dlg_reset: "Terugzetten", dlg_leave: "Niet bewaren en verder",
-  nav_lists: "Lijsten", nav_planboard: "Planbord", pb_sub: "Overgenomen uit Lighthouse, alleen lezen.", pb_today: "Vandaag", pb_synced: (d, m) => `Laatst bijgewerkt ${d}, om de ${m} minuten.`, pb_never: "Nog niet overgenomen: de robot doet dit bij zijn volgende run.", pb_unplaced: "Niet geplaatst", pb_ooo: "Buiten dienst", pb_l_in: "ingecheckt", pb_l_out: "uitgecheckt", pb_l_paid: "betaald", pb_l_open: "nog te betalen", pb_l_unknown: "niet gekend in de monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
+  nav_lists: "Lijsten", nav_planboard: "Planbord", pb_sub: "Overgenomen uit Lighthouse, alleen lezen.", pb_today: "Vandaag", pb_week: "Week", pb_2weeks: "2 weken", pb_month: "Maand", pb_2months: "2 maanden", pb_3months: "3 maanden", pb_synced: (d, m) => `Laatst bijgewerkt ${d}, om de ${m} minuten.`, pb_never: "Nog niet overgenomen: de robot doet dit bij zijn volgende run.", pb_unplaced: "Niet geplaatst", pb_ooo: "Buiten dienst", pb_l_in: "ingecheckt", pb_l_out: "uitgecheckt", pb_l_paid: "betaald", pb_l_open: "nog te betalen", pb_l_unknown: "niet gekend in de monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
   tst_bar: "Testomgeving: berichten gaan alleen naar de testadressen", env_name_prd: "Productie", env_name_tst: "Testomgeving",
   r_invoice: "Factuur achteraf", r_invoice_tip: "Betaalt op factuur achteraf (instelling bij de gast): geen online betaling, pincode zonder betaling",
   gp_pay: "Betaling", gp_invoice: "Betaalt op factuur achteraf (kamer en toeristenbelasting)", gp_invoice_help: "Bv. een firma die achteraf op factuur betaalt. Voor al de reservaties van deze gast: geen betaalverzoek en geen betaalknop, de pincode komt zonder online betaling, en de gast leest dat er achteraf een factuur volgt.",
@@ -310,7 +310,7 @@ Object.assign(T.en, {
   rx_f_kort: ["Short", "In the SMS, after the room number."],
   rx_f_toegang: ["Access", "Explanation under the code in the mail, e.g. how the guest gets to the own entrance."],
   rx_lang: { nl: "Dutch", fr: "French", en: "English", de: "German" }, dlg_delete: "Delete", dlg_reset: "Reset", dlg_leave: "Leave without saving",
-  nav_lists: "Lists", nav_planboard: "Planboard", pb_sub: "Copied from Lighthouse, read only.", pb_today: "Today", pb_synced: (d, m) => `Last updated ${d}, every ${m} minutes.`, pb_never: "Not copied yet: the robot does this on its next run.", pb_unplaced: "Not placed", pb_ooo: "Out of order", pb_l_in: "checked in", pb_l_out: "checked out", pb_l_paid: "paid", pb_l_open: "to pay", pb_l_unknown: "not known in the monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
+  nav_lists: "Lists", nav_planboard: "Planboard", pb_sub: "Copied from Lighthouse, read only.", pb_today: "Today", pb_week: "Week", pb_2weeks: "2 weeks", pb_month: "Month", pb_2months: "2 months", pb_3months: "3 months", pb_synced: (d, m) => `Last updated ${d}, every ${m} minutes.`, pb_never: "Not copied yet: the robot does this on its next run.", pb_unplaced: "Not placed", pb_ooo: "Out of order", pb_l_in: "checked in", pb_l_out: "checked out", pb_l_paid: "paid", pb_l_open: "to pay", pb_l_unknown: "not known in the monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
   tst_bar: "Test environment: messages only go to the test addresses", env_name_prd: "Production", env_name_tst: "Test environment",
   r_invoice: "Invoice afterwards", r_invoice_tip: "Pays by invoice afterwards (guest setting): no online payment, PIN code without payment",
   gp_pay: "Payment", gp_invoice: "Pays by invoice afterwards (room and city tax)", gp_invoice_help: "E.g. a company that pays by invoice afterwards. For all reservations of this guest: no payment request and no pay button, the PIN code comes without online payment, and the guest reads that an invoice follows afterwards.",
@@ -743,7 +743,7 @@ const PAGE = document.body.dataset.page || "main";
 // De browser zet de scrollpositie niet terug bij wisselen van tabblad (vorige/volgende): dat doet showTab zelf
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 // demo: de testpagina (demo.html, alleen TST), één tabblad; de inhoud komt van demo.js
-const TABS = PAGE === "settings" ? ["hotel", "tech", "workflow", "whatsapp", "robot"] : PAGE === "demo" ? ["demo"] : ["today", "res", "guests", "planboard", "breakfast", "cleaning"];
+const TABS = PAGE === "settings" ? ["hotel", "tech", "workflow", "whatsapp", "robot"] : PAGE === "demo" ? ["demo"] : ["planboard", "today", "res", "guests", "breakfast", "cleaning"];
 let current = TABS[0];
 function showTab(name, initial = false, leave = false) {
   if (!leave && ((wfDirty && current === "workflow") || (hsDirty && HS_TABS.includes(current)) || (waDirty() && current === "whatsapp")) && name !== current) {
@@ -3688,7 +3688,7 @@ init().catch(e => { document.body.insertAdjacentHTML("beforeend", `<p class="err
 // Kamers onder elkaar, dagen naast elkaar; elk verblijf is een balk van de aankomstdag tot de dag voor vertrek.
 // Alleen lezen: overgenomen uit Lighthouse door de robot (processes/planboard_sync.py).
 let pbStart = "";
-const PB_DAYS = 21;
+let pbDays = Number(store("pb-days")) || 14;  // gekozen periode (dagen), onthouden in de browser
 function pbAdd(iso, n) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function pbClass(s) {
   if (s.kind === "out_of_order") return "pb-ooo";
@@ -3703,7 +3703,7 @@ async function loadPlanboard(start) {
   const wrap = $("#pb-wrap");
   if (!wrap) return;
   let d;
-  try { d = await get(`/api/monitor/${$("#hotel").value}/planboard?` + new URLSearchParams({ start: pbStart, days: PB_DAYS })); }
+  try { d = await get(`/api/monitor/${$("#hotel").value}/planboard?` + new URLSearchParams({ start: pbStart, days: pbDays })); }
   catch (e) { wrap.innerHTML = `<div class="cb muted">${esc(e.message)}</div>`; return; }
   pbStart = d.start;
   $("#pb-start").value = d.start;
@@ -3742,14 +3742,18 @@ async function loadPlanboard(start) {
       return `<tr><th class="pb-room">${name}</th>${cells.join("")}</tr>`;
     }).join("");
   }).join("");
-  wrap.innerHTML = `<table class="pb"><thead><tr><th class="pb-room"></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  document.querySelectorAll("#pb-period label").forEach(l => { const on = Number(l.dataset.days) === pbDays; l.classList.toggle("on", on); l.querySelector("input").checked = on; });
+  wrap.innerHTML = `<table class="pb${d.days > 31 ? " pb-narrow" : ""}"><thead><tr><th class="pb-room"></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
   wrap.querySelectorAll("[data-res]").forEach(b => b.onclick = () => openDetail(b.dataset.res));
   $("#pb-legend").innerHTML = [["pb-open", "pb_l_open"], ["pb-paid", "pb_l_paid"], ["pb-in", "pb_l_in"], ["pb-out", "pb_l_out"], ["pb-ooo", "pb_ooo"], ["pb-unknown", "pb_l_unknown"]]
     .map(([c, k]) => `<span class="pb-key"><i class="pb-bar ${c}"></i>${esc(t(k))}</span>`).join("");
 }
 if ($("#pb-start")) {
   $("#pb-start").onchange = () => loadPlanboard($("#pb-start").value);
-  $("#pb-prev").onclick = () => loadPlanboard(pbAdd(pbStart, -7));
-  $("#pb-next").onclick = () => loadPlanboard(pbAdd(pbStart, 7));
+  // Vorige/volgende: een hele periode (bij een week of 2 weken), anders per maand verder
+  const pbStep = () => pbDays <= 14 ? pbDays : Math.round(pbDays / 31) * 30;
+  $("#pb-prev").onclick = () => loadPlanboard(pbAdd(pbStart, -pbStep()));
+  $("#pb-next").onclick = () => loadPlanboard(pbAdd(pbStart, pbStep()));
+  document.querySelectorAll("#pb-period label").forEach(l => l.onclick = e => { e.preventDefault(); pbDays = Number(l.dataset.days); store("pb-days", String(pbDays)); loadPlanboard(); });
   $("#pb-today").onclick = () => loadPlanboard("");
 }
