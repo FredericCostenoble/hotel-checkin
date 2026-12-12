@@ -263,13 +263,19 @@ def _scripts(lh: LighthouseSession, report: list[str]) -> None:
     start = date.today()
     lh.goto(f"/Customer/Planboard/{start.isoformat()}/{(start + timedelta(days=14)).isoformat()}")
     _settle(page)
+    try:  # Cloudflare-controle ("Just a moment"): wachten tot het planbord er echt staat
+        page.wait_for_selector(".planned-accommodation, [data-unit]", timeout=60000)
+    except Exception:  # noqa: BLE001 - toch tonen wat er is
+        report.append(f"Planbord niet geladen (titel: {page.title()[:80]})")
+    _settle(page)
     host = urlparse(lh.base).netloc
     srcs = page.evaluate("() => [...document.querySelectorAll('script[src]')].map(s => s.src)")
     inline = page.evaluate("() => [...document.querySelectorAll('script:not([src])')].map(s => s.textContent)")
     report += ["## Scripts van het planbord (adressen en velden)", ""]
     bodies = [("inline", "\n".join(inline))]
     for src in srcs:
-        if urlparse(src).netloc != host or re.search(r"jquery|bootstrap|moment|vendor|polyfill", src, re.I):
+        if (urlparse(src).netloc != host and "lighthouse" not in urlparse(src).netloc and "stardekk" not in src) \
+                or re.search(r"jquery|bootstrap|moment|vendor|polyfill|cdn-cgi|challenge", src, re.I):
             continue
         try:
             bodies.append((urlparse(src).path, page.request.get(src).text()))
