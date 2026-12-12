@@ -261,6 +261,14 @@ def _calendar_code(page) -> list[str]:
         # een client met baseURL (bv. "/api/Availability"): ruime uitsnede vanaf de oproep
         saves = list(re.finditer(r'(?:\.(?:post|put|patch)\(\s*|method:\s*"(?:post|put|patch)"\s*,\s*url:\s*)'
                                  r'"(/api/[Aa]vailability[^"]*|/(?!api)[A-Za-z][^"]{0,60})"', code))
+        # Ook oproepen met een sjabloon (`...${x}`) of variabele, als er in de buurt over beschikbaarheid/prijs/minStay
+        # gesproken wordt: de cel bewerken in de Kalender
+        extra = [m for m in re.finditer(r"\.(?:post|put|patch)\(\s*[`'\"\w]", code)
+                 if re.search(r"minStay|isClosed|canCheckin|singleUsePrice|isAvailabilityManuallyChanged",
+                              code[max(0, m.start() - 2500):m.start() + 1500])]
+        out.append(f"  oproepen bij beschikbaarheid/prijs: {len(extra)}")
+        for m in extra[:30]:
+            out.append("  ### ..." + re.sub(r"\s+", " ", code[max(0, m.start() - 1200):m.start() + 900]) + "...")
         saves.sort(key=lambda m: "vailab" not in code[max(0, m.start() - 400):m.start() + 400].lower())
         out.append(f"  bewaar-oproepen: {len(saves)}")
         for m in saves[:25]:
