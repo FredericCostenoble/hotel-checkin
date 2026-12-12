@@ -352,6 +352,14 @@ def admin_api(req: func.HttpRequest) -> func.HttpResponse:
             return _json(200, planboard.view(hotel, req.params.get("start", ""), int(req.params.get("days") or 21)))
         except ValueError:
             return _json(400, {"error": "start"})
+    if req.method == "POST" and what == "planboard":
+        # Planbord wijzigen: label aan/uit, buiten dienst (admin/planboard.py edit)
+        from hotel_checkin.admin import planboard
+
+        try:
+            return _json(200, planboard.edit(hotel, req.get_json(), _admin_user(req) or ""))
+        except ValueError as exc:
+            return _json(400, {"error": str(exc)})
     if what == "preview" and req.method == "POST":
         # Voorbeeldmail voor een stap (tabblad Workflow)
         try:

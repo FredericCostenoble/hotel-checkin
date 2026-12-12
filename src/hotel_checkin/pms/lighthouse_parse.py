@@ -565,7 +565,7 @@ def parse_planboard_stays(text: str) -> dict:
     {"units": {unit: {"room": "20", "name": "FAMILY APARTMENT"}},
      "stays": [{"reservation", "accommodation", "unit", "room", "arrival", "departure", "persons", "labels": [naam],
                 "guest": naam op het blok (data-guestname), voor de eigen Reservation Manager}],
-     "out_of_order": [{"unit", "room", "date"}]}
+     "out_of_order": [{"unit", "room", "date"}], "labels": [alle labelnamen die Lighthouse kent]}
     room = kamernummer (leeg voor een kamer zonder nummer, bv. DUMMY); persons = het getal voor "×" in het blok.
     out_of_order = elke dag dat een kamer Out of order (Buiten dienst) staat: een cel td per dag, met data-unit en
     data-date, zonder reservatie (data-accommodation is 00000000-0000-0000-0000-000000000000)."""
@@ -638,7 +638,7 @@ def parse_planboard_stays(text: str) -> dict:
         s["room"] = (units.get(s["unit"]) or {}).get("room", "")
         out.append(s)
     out_of_order = [{"unit": u, "room": (units.get(u) or {}).get("room", ""), "date": d} for u, d in sorted(ooo)]
-    return {"units": units, "stays": out, "out_of_order": out_of_order}
+    return {"units": units, "stays": out, "out_of_order": out_of_order, "labels": sorted(set(names.values()))}
 
 
 def parse_planboard(text: str, reservation_id: str) -> dict:

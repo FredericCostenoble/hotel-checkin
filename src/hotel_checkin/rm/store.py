@@ -8,6 +8,11 @@ Tabellen:
   departure (ISO-datums; departure = dag van vertrek, bij buiten dienst de dag erna), persons, labels (JSON-lijst),
   guest_name (naam op het planbord, voor reservaties die de robot nog niet in Reservations bewaarde), source, seen_at.
 Verblijven worden opgeruimd KEEP_DAYS na vertrek (prune_stays).
+  Eigen periodes buiten dienst (gezet in de monitor) staan er ook, met source = "monitor": het overnemen uit
+  Lighthouse laat ze staan.
+- PlanboardEdits: elke wijziging in de monitor (label aan of uit, buiten dienst), met wie, wanneer en of ze al naar
+  Lighthouse gestuurd is (mirror: pending, done, local, manual, error). Zo is onze opslag de bron: een label dat nog
+  niet in Lighthouse staat, blijft zichtbaar (effective_labels).
 """
 
 from __future__ import annotations
@@ -19,6 +24,7 @@ from hotel_checkin.guests.repository import _key, _q, _table
 
 T_ROOMS = "Rooms"
 T_STAYS = "Stays"
+T_EDITS = "PlanboardEdits"
 KEEP_DAYS = 60
 
 
@@ -54,6 +60,7 @@ def _stay_entity(hotel_id: str, s: dict, source: str, now: str) -> dict:
 def _stay_dict(e) -> dict:
     s = {k: e.get(k) for k in ("id", "kind", "reservation", "unit", "room", "arrival", "departure", "seen_at")}
     s["guest_name"] = e.get("guest_name") or ""
+    s["source"] = e.get("source") or ""
     p = e.get("persons")
     s["persons"] = None if p is None or int(p) < 0 else int(p)
     s["labels"] = json.loads(e.get("labels") or "[]")
@@ -90,7 +97,7 @@ def replace_stays(hotel_id: str, start: str, end: str, stays: list[dict], source
     seen = {s["id"] for s in stays}
     removed = 0
     for sid, s in old.items():
-        if sid not in seen and s["arrival"] >= start and s["departure"] <= end:
+        if sid not in seen and s["arrival"] >= start and s["departure"] <= end and s.get("source") != "monitor":
             t.delete_entity(_key(hotel_id), _key(sid))
             removed += 1
     return {"saved": len(stays), "changed": changed, "removed": removed}
@@ -102,5 +109,88 @@ def prune_stays(hotel_id: str, before: str) -> int:
     for s in list_stays(hotel_id):
         if s["departure"] < before:
             t.delete_entity(_key(hotel_id), _key(s["id"]))
+            n += 1
+    return n
+
+
+def get_stay(hotel_id: str, stay_id: str) -> dict | None:
+    try:
+        return _stay_dict(_table(T_STAYS).get_entity(_key(hotel_id), _key(stay_id)))
+    except Exception:  # noqa: BLE001 - niet gevonden
+        return None
+
+
+def add_block(hotel_id: str, unit: str, room: str, start: str, end: str, note: str = "") -> dict:
+    """Eigen periode buiten dienst [start, end) (end = de dag erna), gezet in de monitor."""
+    import uuid
+
+    block = {"id": f"own-ooo-{uuid.uuid4().hex[:12]}", "kind": "out_of_order", "reservation": "", "unit": unit,
+             "room": room, "arrival": start, "departure": end, "persons": None, "labels": [], "guest_name": note}
+    _table(T_STAYS).upsert_entity(_stay_entity(hotel_id, block, "monitor", _now()))
+    return block
+
+
+def remove_block(hotel_id: str, block_id: str) -> bool:
+    s = get_stay(hotel_id, block_id)
+    if not s or s.get("source") != "monitor" or s["kind"] != "out_of_order":
+        return False
+    _table(T_STAYS).delete_entity(_key(hotel_id), _key(block_id))
+    return True
+
+
+# ---------------------------------------------------------------- wijzigingen in de monitor
+
+def add_edit(hotel_id: str, edit: dict) -> dict:
+    """Een wijziging bewaren: {"kind": "label" | "out_of_order" | "out_of_order_remove", "stay", "reservation",
+    "label", "on", "unit", "start", "end", "by", "mirror"}. Geeft de bewaarde wijziging terug (met id en at)."""
+    import uuid
+
+    now = datetime.now(UTC)
+    e = {**edit, "id": f"{now:%Y%m%d%H%M%S%f}-{uuid.uuid4().hex[:6]}", "at": now.isoformat(timespec="seconds")}
+    entity = {"PartitionKey": _key(hotel_id), "RowKey": _key(e["id"])}
+    entity.update({k: (json.dumps(v) if isinstance(v, (list, dict)) else v) for k, v in e.items()
+                   if v is not None})
+    _table(T_EDITS).upsert_entity(entity)
+    return e
+
+
+def list_edits(hotel_id: str, mirror: str | None = None) -> list[dict]:
+    rows = _table(T_EDITS).query_entities(f"PartitionKey eq '{_q(_key(hotel_id))}'")
+    out = [{k: v for k, v in e.items() if k not in ("PartitionKey", "RowKey") and not k.startswith("_")
+            and not hasattr(v, "tzinfo")} for e in rows]
+    if mirror:
+        out = [e for e in out if e.get("mirror") == mirror]
+    return sorted(out, key=lambda e: e["id"])
+
+
+def set_mirror(hotel_id: str, edit_id: str, state: str, note: str = "") -> None:
+    t = _table(T_EDITS)
+    e = t.get_entity(_key(hotel_id), _key(edit_id))
+    e["mirror"], e["mirror_note"], e["mirrored_at"] = state, note[:500], _now()
+    t.upsert_entity(e)
+
+
+def effective_labels(stay: dict, edits: list[dict]) -> list[str]:
+    """Labels zoals wij ze kennen: die van de bron, plus de wijzigingen in de monitor die de bron nog niet kan tonen
+    (nog niet doorgestuurd, alleen bij ons, of doorgestuurd na het laatste overnemen)."""
+    labels = list(stay.get("labels") or [])
+    for e in edits:
+        if e.get("kind") != "label" or e.get("stay") != stay.get("id"):
+            continue
+        if e.get("mirror") == "done" and (e.get("mirrored_at") or "") <= (stay.get("seen_at") or ""):
+            continue  # al in Lighthouse en sindsdien overgenomen: de bron toont het zelf
+        if e.get("on") in (True, "true", 1) and e["label"] not in labels:
+            labels.append(e["label"])
+        elif e.get("on") in (False, "false", 0) and e["label"] in labels:
+            labels.remove(e["label"])
+    return sorted(labels)
+
+
+def prune_edits(hotel_id: str, before: str) -> int:
+    """Afgehandelde wijzigingen ouder dan `before` (ISO) weghalen; wat nog doorgestuurd moet worden blijft."""
+    t, n = _table(T_EDITS), 0
+    for e in list_edits(hotel_id):
+        if e.get("at", "") < before and e.get("mirror") != "pending":
+            t.delete_entity(_key(hotel_id), _key(e["id"]))
             n += 1
     return n

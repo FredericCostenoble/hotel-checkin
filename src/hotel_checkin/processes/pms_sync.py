@@ -7,7 +7,8 @@ Zodra er voor de reservatie een pincode bij Salto is (de gast krijgt ze in de co
   staan (bv. de betaalinfo van Booking.com); een vorige regel van ons wordt vervangen;
 - elke kamer op KLAAR OM IN TE CHECKEN (bruin), als ze nog niet verder staat (ingecheckt of uitgecheckt).
 INGECHECKT (geel) zet de receptie, of later de robot als Salto meldt dat de gast met zijn code binnen was.
-Schrijven in Lighthouse alleen in PRD, of op reservaties van een testgast ([test] guest_names).
+Schrijven in Lighthouse alleen in PRD, of op reservaties van een testgast ([test] guest_names), en alleen wat
+[naar_lighthouse] toelaat (pincode, status; core/pms_copy.py).
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime
 
-from hotel_checkin.core import safety
+from hotel_checkin.core import pms_copy, safety
 from hotel_checkin.core.models import Channel, Reservation, ReservationStatus, SendResult
 from hotel_checkin.guests import repository as guests
 from hotel_checkin.pms import lighthouse
@@ -36,19 +37,30 @@ def candidate(r: Reservation) -> bool:
         return False
     if not safety.may_write_pms(r.hotel_id, r.guest.first_name, r.guest.last_name):
         return False
-    return r.pms_codes_line != wanted_line(r) or any(s not in ("readyforcheckin", *_FURTHER) for s in r.room_statuses or ["none"])
+    return need_code(r) or need_status(r)
+
+
+def need_code(r: Reservation) -> bool:
+    """Pincode nog niet (of een andere) in de opmerking, en de pincode mag naar Lighthouse ([naar_lighthouse])."""
+    return r.pms_codes_line != wanted_line(r) and pms_copy.allowed(r.hotel_id, "pincode")
+
+
+def need_status(r: Reservation) -> bool:
+    """Een kamer nog niet op bruin, en de status mag naar Lighthouse ([naar_lighthouse])."""
+    return (any(s not in ("readyforcheckin", *_FURTHER) for s in r.room_statuses or ["none"])
+            and pms_copy.allowed(r.hotel_id, "status"))
 
 
 def handle(hotel_id: str, r: Reservation, lh) -> str | None:
     line = wanted_line(r)
     label = r.booking_number or r.reservation_id[:8]
     done = []
-    if r.pms_codes_line != line:
+    if need_code(r):
         lighthouse.set_comments(hotel_id, r.reservation_id, lambda current: with_door_codes(current, line), lh)
         r.pms_codes_line = line
         r.pms_codes_at = datetime.now(UTC)
         done.append("code in de opmerking")
-    if any(s not in ("readyforcheckin", *_FURTHER) for s in r.room_statuses or ["none"]):
+    if need_status(r):
         detail = lighthouse.get_reservation(hotel_id, r.reservation_id, lh)  # huidige status per kamer
         if any(s not in ("readyforcheckin", *_FURTHER) for s in detail.room_statuses):
             r.room_statuses = lighthouse.set_room_status(hotel_id, r.reservation_id, "readyforcheckin", lh)

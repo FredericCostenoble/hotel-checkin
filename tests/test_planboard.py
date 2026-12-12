@@ -113,3 +113,100 @@ def test_guest_name_kept_and_old_stays_pruned():
         {"id": "old", "reservation": "x", "unit": U1, "room": "11", "arrival": "2026-09-01", "departure": "2026-09-03"}])
     assert store.prune_stays("lucca", "2026-10-13") == 1
     assert [s["guest_name"] for s in store.list_stays("lucca")] == ["Ann Brand"]
+
+
+# ---------------------------------------------------------------- wijzigen op het planbord en naar Lighthouse
+
+from hotel_checkin.admin import planboard as pb  # noqa: E402
+from hotel_checkin.core import pms_copy  # noqa: E402
+from hotel_checkin.processes import planboard_mirror as pm  # noqa: E402
+
+
+def _copy(monkeypatch, **values):
+    base = pms_copy.hotels.load_hotel_file("lucca").get("naar_lighthouse", {})
+    monkeypatch.setattr(pms_copy, "settings", lambda hotel_id: {**base, **values})
+
+
+def _board(guest="Meersseman Seppe", labels=("ONTBIJT",)):
+    store.save_rooms("lucca", [{"unit": U1, "room": "11", "name": "DOUBLE ROOM", "position": 0}])
+    store.replace_stays("lucca", "2026-12-01", "2027-01-31", [
+        {"id": "acc-1", "kind": "stay", "reservation": "res-1", "unit": U1, "room": "11", "arrival": "2026-12-13",
+         "departure": "2026-12-16", "persons": 2, "labels": list(labels), "guest_name": guest}])
+    repo.set_state("lucca", ps.LABELS_STATE, '["BABY BED", "ONTBIJT", "UPGRADE"]')
+
+
+def test_pms_copy_master_and_kinds(monkeypatch):
+    _copy(monkeypatch)
+    assert pms_copy.allowed("lucca", "pincode") and not pms_copy.allowed("lucca", "labels")
+    _copy(monkeypatch, labels=True)
+    assert pms_copy.allowed("lucca", "labels")
+    _copy(monkeypatch, alles=False, labels=True)
+    assert not pms_copy.allowed("lucca", "labels") and not pms_copy.allowed("lucca", "pincode")
+    _copy(monkeypatch, pincode="false")
+    assert not pms_copy.allowed("lucca", "pincode") and pms_copy.allowed("lucca", "status")
+    with pytest.raises(ValueError):
+        pms_copy.allowed("lucca", "iets")
+
+
+def test_label_edit_local_when_copy_off(monkeypatch):
+    _copy(monkeypatch, labels=False)
+    _board()
+    r = pb.edit("lucca", {"action": "label", "stay": "acc-1", "label": "BABY BED", "on": True}, "frederic")
+    assert r["mirror"] == "local"
+    v = pb.view("lucca", "2026-12-12", 7)
+    assert v["stays"][0]["labels"] == ["BABY BED", "ONTBIJT"] and not v["to_lighthouse"]
+    assert v["stays"][0]["edits"][0]["by"] == "frederic"
+    # opnieuw overnemen uit Lighthouse (zonder BABY BED) laat ons label staan
+    _board()
+    assert pb.view("lucca", "2026-12-12", 7)["stays"][0]["labels"] == ["BABY BED", "ONTBIJT"]
+    assert pm.pending("lucca") == []
+    with pytest.raises(ValueError):
+        pb.edit("lucca", {"action": "label", "stay": "acc-1", "label": "ONBEKEND", "on": True}, "x")
+
+
+def test_label_edit_sent_to_lighthouse(monkeypatch):
+    _copy(monkeypatch, labels=True)
+    _board()
+    pb.edit("lucca", {"action": "label", "stay": "acc-1", "label": "ONTBIJT", "on": False}, "frederic")
+    pb.edit("lucca", {"action": "label", "stay": "acc-1", "label": "UPGRADE", "on": True}, "frederic")
+    assert len(pm.pending("lucca")) == 2
+    sent = []
+    monkeypatch.setattr("hotel_checkin.pms.lighthouse.reservation_labels", lambda h, rid, a, d, lh: {
+        "rooms": [{"accommodation_id": "ACC-1", "unit": U1, "labels": ["id-ontbijt", "id-x"]}],
+        "names": {"ONTBIJT": "id-ontbijt", "UPGRADE": "id-up"}})
+    monkeypatch.setattr("hotel_checkin.pms.lighthouse.set_labels",
+                        lambda h, rid, acc, ids, lh: sent.append(list(ids)))
+    res = pm.run("lucca", lh=object())
+    assert res == {"done": 2, "local": 0, "errors": 0}
+    assert sent == [["id-x"], ["id-ontbijt", "id-x", "id-up"]]  # telkens gelezen wat er staat (nep: hetzelfde)
+    assert pm.pending("lucca") == []
+    assert {e["mirror"] for e in store.list_edits("lucca")} == {"done"}
+
+
+def test_mirror_only_for_test_guest_outside_prd(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "tst")
+    _copy(monkeypatch, labels=True)
+    _board(guest="Janssens Jan")
+    pb.edit("lucca", {"action": "label", "stay": "acc-1", "label": "UPGRADE", "on": True}, "frederic")
+    monkeypatch.setattr("hotel_checkin.pms.lighthouse.set_labels", lambda *a: pytest.fail("mag niet schrijven"))
+    res = pm.run("lucca", lh=object())
+    assert res["local"] == 1 and store.list_edits("lucca")[0]["mirror"] == "local"
+    # het label blijft bij ons zichtbaar
+    assert "UPGRADE" in pb.view("lucca", "2026-12-12", 7)["stays"][0]["labels"]
+
+
+def test_out_of_order_own_block(monkeypatch):
+    _board()
+    r = pb.edit("lucca", {"action": "ooo", "unit": U1, "start": "2026-12-20", "end": "2026-12-22", "note": "verf"}, "f")
+    assert r["mirror"] == "manual"
+    own = [s for s in pb.view("lucca", "2026-12-12", 14)["stays"] if s["kind"] == "out_of_order"]
+    assert len(own) == 1 and own[0]["own"] and own[0]["departure"] == "2026-12-23"
+    _board()  # overnemen uit Lighthouse haalt onze periode niet weg
+    own = [s for s in pb.view("lucca", "2026-12-12", 14)["stays"] if s["kind"] == "out_of_order"]
+    assert len(own) == 1
+    pb.edit("lucca", {"action": "ooo_remove", "id": own[0]["id"]}, "f")
+    assert not [s for s in pb.view("lucca", "2026-12-12", 14)["stays"] if s["kind"] == "out_of_order"]
+    with pytest.raises(ValueError):
+        pb.edit("lucca", {"action": "ooo_remove", "id": "acc-1"}, "f")
+    with pytest.raises(ValueError):
+        pb.edit("lucca", {"action": "ooo", "unit": U1, "start": "2026-12-22", "end": "2026-12-20"}, "f")

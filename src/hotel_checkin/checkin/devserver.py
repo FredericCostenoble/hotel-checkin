@@ -50,6 +50,10 @@ def seed_planboard(today: date) -> None:
     rows.append({"id": "ooo-u17", "kind": "out_of_order", "reservation": "", "unit": "u17", "room": "17",
                  "arrival": d(-3), "departure": d(40)})
     store.replace_stays("lucca", d(-30), d(60), rows)
+    from hotel_checkin.processes import planboard_sync
+
+    repo.set_state("lucca", planboard_sync.LABELS_STATE, json.dumps(
+        ["BABY BED", "DOUBLE OPMAKEN", "LATE ARRIVAL", "NIET VERPLAATSEN", "ONTBIJT", "SPECIAAL VERZOEK", "UPGRADE"]))
 
 
 def seed() -> None:
@@ -114,6 +118,14 @@ class Handler(BaseHTTPRequestHandler):
 
             q = self._params()
             self._json(200, planboard.view(parts[2], q.get("start", ""), int(q.get("days") or 14)))
+        elif method == "POST" and len(parts) == 4 and parts[3] == "planboard":
+            from hotel_checkin.admin import planboard
+
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            try:
+                self._json(200, planboard.edit(parts[2], body, "dev"))
+            except ValueError as exc:
+                self._json(400, {"error": str(exc)})
         elif method == "POST" and len(parts) == 4 and parts[3] == "preview":
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             self._json(200, admin.workflow_preview(parts[2], body))

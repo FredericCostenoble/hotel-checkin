@@ -16,7 +16,7 @@ from __future__ import annotations
 import time
 from datetime import UTC, date, datetime
 
-from hotel_checkin.core import clock, safety
+from hotel_checkin.core import clock, pms_copy, safety
 from hotel_checkin.core.hotels import load_hotel
 from hotel_checkin.core.models import Reservation, ReservationStatus
 from hotel_checkin.guests import repository as guests
@@ -50,7 +50,8 @@ def todo_for(r: Reservation, cfg: dict) -> dict:
 
 def candidate(r: Reservation, today: date, cfg: dict | None = None) -> bool:
     if not (r.stairs_help and r.status != ReservationStatus.CANCELLED and r.departure >= today
-            and safety.may_write_pms(r.hotel_id, r.guest.first_name, r.guest.last_name)):
+            and safety.may_write_pms(r.hotel_id, r.guest.first_name, r.guest.last_name)
+            and pms_copy.allowed(r.hotel_id, "memo")):
         return False
     return any(todo_for(r, cfg or settings(r.hotel_id)).values())
 

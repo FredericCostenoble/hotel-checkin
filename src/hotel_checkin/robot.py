@@ -275,9 +275,14 @@ def main() -> int:
                 guests.log_robot_run(hotel_id, refresh_contacts.TASK, datetime.now(UTC), True, 0, 0,
                                      _refresh_idle_note(hotel_id))
             # Eigen Reservation Manager (fase 1): het planbord overnemen, om de [planbord] minuten
-            from hotel_checkin.processes import planboard_sync
+            from hotel_checkin.processes import planboard_mirror, planboard_sync
 
-            if reading and planboard_sync.due(hotel_id):
+            mirrored = False
+            if planboard_mirror.pending(hotel_id):
+                # Labels die op ons planbord gewijzigd zijn, ook in Lighthouse ([naar_lighthouse] labels)
+                progress.step(hotel_id, planboard_mirror.TASK, "labels van het planbord naar Lighthouse")
+                mirrored = planboard_mirror.run(hotel_id)["done"] > 0
+            if reading and (mirrored or planboard_sync.due(hotel_id)):
                 progress.step(hotel_id, planboard_sync.TASK, "planbord overnemen in de eigen Reservation Manager")
                 planboard_sync.run(hotel_id)
             # Log van de robot opruimen (standaard 30 dagen, instelling ROBOT_LOG_DAYS)

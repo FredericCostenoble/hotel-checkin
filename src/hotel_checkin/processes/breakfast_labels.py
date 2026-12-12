@@ -29,7 +29,7 @@ import re
 import time
 from datetime import UTC, date, datetime, timedelta
 
-from hotel_checkin.core import clock, safety
+from hotel_checkin.core import clock, pms_copy, safety
 from hotel_checkin.core.config import hotel_setting
 from hotel_checkin.core.models import Reservation, ReservationStatus
 from hotel_checkin.guests import repository as guests
@@ -83,7 +83,8 @@ def candidate(r: Reservation, today: date, horizon: int | None) -> bool:
         return False
     if horizon and r.arrival > today + timedelta(days=horizon):
         return False
-    return safety.may_write_pms(r.hotel_id, r.guest.first_name, r.guest.last_name)
+    return (safety.may_write_pms(r.hotel_id, r.guest.first_name, r.guest.last_name)
+            and pms_copy.allowed(r.hotel_id, "ontbijt_label"))
 
 
 def due(hotel_id: str, today: date) -> list[Reservation]:

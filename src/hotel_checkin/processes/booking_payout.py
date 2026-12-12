@@ -28,7 +28,7 @@ import re
 import time
 from datetime import UTC, date, datetime, timedelta
 
-from hotel_checkin.core import clock, safety, workflow
+from hotel_checkin.core import clock, pms_copy, safety, workflow
 from hotel_checkin.core.models import Channel, Reservation, ReservationStatus, SendResult
 from hotel_checkin.guests import repository as guests
 from hotel_checkin.pms import lighthouse
@@ -89,6 +89,8 @@ def candidate(r: Reservation, cfg: dict, today: date) -> bool:
     if workflow.flow_for(r.hotel_id, r, cfg) != "booking":
         return False
     if not safety.may_write_pms(r.hotel_id, r.guest.first_name, r.guest.last_name):
+        return False
+    if not pms_copy.allowed(r.hotel_id, "overschrijving"):
         return False
     if r.remarks is None:
         # Nog nooit gelezen. Annuleerbaar volgens het tarief uit de lijst (bv. STANDARD RATE): pas lezen vanaf
@@ -160,7 +162,7 @@ def handle(hotel_id: str, stored: Reservation, lh, today: date) -> tuple[str, st
         if not already:  # één melding, niet bij elke run opnieuw
             _log(stored, False, note)
         return "problem", f"{label}: {problem}"
-    if not safety.may_write_pms(hotel_id, r.guest.first_name, r.guest.last_name):
+    if not safety.may_write_pms(hotel_id, r.guest.first_name, r.guest.last_name) or not pms_copy.allowed(hotel_id, "overschrijving"):
         return "skipped", None
     after = lighthouse.add_payment(hotel_id, r.reservation_id, "bank_transfer", amount, COMMENT, lh,
                                    min_open=amount)

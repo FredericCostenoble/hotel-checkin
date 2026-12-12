@@ -19,6 +19,7 @@ from hotel_checkin.rm import store
 
 TASK = "planbord"
 STATE = "planboard_sync"  # RobotState: {"at", "start", "end", "stays", "rooms"}
+LABELS_STATE = "planboard_labels"  # RobotState: alle labelnamen die Lighthouse kent (keuzelijst in de monitor)
 CHUNK_DAYS = 31
 PAST_DAYS = 7
 _NO_UNIT = "00000000-0000-0000-0000-000000000000"
@@ -37,6 +38,13 @@ def last_sync(hotel_id: str) -> dict:
         return json.loads(guests.get_state(hotel_id, STATE) or "{}")
     except ValueError:
         return {}
+
+
+def known_labels(hotel_id: str) -> list[str]:
+    try:
+        return json.loads(guests.get_state(hotel_id, LABELS_STATE) or "[]")
+    except ValueError:
+        return []
 
 
 def due(hotel_id: str, now: datetime | None = None) -> bool:
@@ -102,6 +110,9 @@ def run(hotel_id: str, lh=None) -> dict:
             parts.append(lighthouse.planboard_stays(hotel_id, a, b, lh))
             a = b
         rooms, stays = merge(parts)
+        names = sorted({x for p in parts for x in p.get("labels", [])})
+        if names:
+            guests.set_state(hotel_id, LABELS_STATE, json.dumps(names))
         store.save_rooms(hotel_id, rooms)
         result = store.replace_stays(hotel_id, start.isoformat(), end.isoformat(), stays)
         store.prune_stays(hotel_id, (today - timedelta(days=store.KEEP_DAYS)).isoformat())

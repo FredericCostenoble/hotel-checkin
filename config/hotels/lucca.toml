@@ -25,6 +25,19 @@ ontbijtlijst = false
 kuislijst = false
 ontgrendelen = false
 
+[naar_lighthouse]
+# Wat we wijzigen staat altijd eerst in onze eigen opslag. Hier per soort kiezen of de robot het (voorlopig) ook in
+# Lighthouse Reservation Manager zet, zodat elke soort apart getest kan worden (core/pms_copy.py). Per omgeving apart.
+# Daarnaast blijven de hoofdschakelaars van de taak zelf gelden, en buiten PRD alleen voor testgasten.
+alles = true  # hoofdschakelaar: uit = de robot schrijft niets meer in Lighthouse (alleen lezen)
+pincode = true  # pincode bovenaan de opmerking van de reservatie
+status = true  # kamers op KLAAR OM IN TE CHECKEN zodra de gast zijn code heeft
+labels = false  # labels die op ons planbord gezet of weggehaald worden
+ontbijt_label = true  # label ONTBIJT (ook hoofdschakelaar Ontbijt labels)
+memo = true  # regel in de interne memo en label NIET VERPLAATSEN als de gast moeilijk ter been is
+overschrijving = true  # betaling van Booking.com als overschrijving (ook hoofdschakelaar Overschrijvingen)
+betaalverzoek = true  # online betaalverzoek voor de betaalknop
+
 [hotel]
 naam = "Hotel Lucca"
 tijdzone = "Europe/Brussels"   # kalender van de workflow (herinnering, code-mail, opruimen)

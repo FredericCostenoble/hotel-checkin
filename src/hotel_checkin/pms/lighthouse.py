@@ -626,6 +626,17 @@ def add_label(hotel_id: str, reservation_id: str, accommodation_id: str, current
         raise RuntimeError(f"label niet bewaard ({resp.status})")
 
 
+def set_labels(hotel_id: str, reservation_id: str, accommodation_id: str, label_ids: list[str],
+               session: LighthouseSession) -> None:
+    """De labels van een kamer van een reservatie vervangen door deze lijst (ids), zoals het menu Labels op het
+    planbord (Lighthouse bewaart altijd de hele lijst). Of dit mag en wat erin staat, beslist het proces."""
+    resp = session.page.request.post(session.base + LABELS_PATH, form={
+        "reservationid": reservation_id, "accomodationid": accommodation_id, "labels": ",".join(label_ids)},
+        headers={"X-Requested-With": "XMLHttpRequest"})
+    if not resp.ok:
+        raise RuntimeError(f"labels niet bewaard ({resp.status})")
+
+
 def store_access_code(hotel_id: str, code: AccessCode) -> None:
     """Schrijf de Salto-code weg bij de reservatie in Lighthouse (alleen PRD)."""
     raise NotImplementedError("Bouwblok Lighthouse (code wegschrijven): nog te implementeren")

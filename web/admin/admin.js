@@ -62,7 +62,7 @@ const T = {
     hs_default: "standaard", hs_env: "In deze omgeving vastgelegd in Key Vault of de Function App: die waarde gaat voor.",
     hs_add: "Toevoegen", hs_key: "naam", hs_value: "waarde", hs_reset_confirm: "Alle instellingen terug naar het hotelbestand? Alle wijzigingen gaan verloren.",
     hs_list: "komma's ertussen",
-    sec_schakelaars: "Hoofdschakelaars", sec_hotel: "Hotel", sec_test: "Testomgeving", sec_workflow_parameters: "Toeristenbelasting en munt", sec_reviews: "Reviews", sec_verzending: "Afzender van de mails", sec_receptie: "Receptie", sec_checkout: "Check-out", sec_ontbijt: "Ontbijt", sec_betaalverzoek: "Betaalverzoeken",
+    sec_schakelaars: "Hoofdschakelaars", sec_naar_lighthouse: "Naar Lighthouse kopiëren", sec_hotel: "Hotel", sec_test: "Testomgeving", sec_workflow_parameters: "Toeristenbelasting en munt", sec_reviews: "Reviews", sec_verzending: "Afzender van de mails", sec_receptie: "Receptie", sec_checkout: "Check-out", sec_ontbijt: "Ontbijt", sec_betaalverzoek: "Betaalverzoeken",
     sec_wifi: "Wifi", sec_parking: "Parking", sec_nood: "Noodnummer", sec_doorschakelen: "Oproepen doorschakelen", sec_twilio: "Twilio (sms en WhatsApp)", sec_robot: "Robot",
     sec_messaging: "Berichten", sec_whatsapp: "WhatsApp-sjablonen", sec_retention: "Bewaartermijnen", sec_salto: "Salto",
     sec_salto_rooms: "Salto: kamers en deuren", sec_lighthouse: "Lighthouse", sec_checkin: "Check-in-formulier", sec_kuislijst_label_tekst: "Schoonmaaklijst: tekst van de labels", sec_kuislijst_wensen: "Schoonmaaklijst: wensen in de teksten", unit_eerste_cijfer: "eerste cijfer van het kamernummer", unit_geen: "geen verdieping tonen", sec_bewaking: "Bewaking", sec_beheer: "Beheer",
@@ -91,7 +91,7 @@ const T = {
     hours_a: "Nieuwe reservaties van de laatste", hours_b: "uur", run: "Robot nu draaien",
     r_start: "Start", r_duration: "Duur", r_task: "Taak", r_result: "Resultaat", r_found: "Te doen", r_new: "Gedaan", r_error: "Opmerking",
     all_tasks: "Alle", sub_log: "Logboek robot", del: "Verwijderen", del_confirm: "Deze regel uit het logboek verwijderen?", del_all: "Alles verwijderen",
-    del_all_confirm: (n, task) => `${n} regels${task ? ` van "${task}"` : ""} uit het logboek verwijderen?`, t_azure: "Azure start", t_container: "container", t_ready: s => `klaar om te lezen na ${s} s`, t_login: "aanmelden", t_browser: "browser starten", t_reused: "sessie hergebruikt", t_new: "opnieuw aangemeld", t_list: "lijst", t_contact: (n, sec) => `${n} contact${n > 1 ? "en" : ""} à ${sec} s`, task_nieuwe_reservaties: "Nieuwe reservaties", task_contactgegevens_nalezen: "Reservaties bijwerken", task_overschrijving_booking: "Overschrijvingen", task_lighthouse_bijwerken: "Pincode en status in Lighthouse", task_meldingen: "Mailbox nakijken", task_onderhoud: "Gasten synchroniseren", task_berichten: "Berichten versturen", task_bewaking: "Bewaking", task_robot: "Run", task_ontbijt_labels: "Ontbijt labels", task_oude_boekingen: "Oudere boekingen", task_betaalverzoeken: "Betaalverzoeken", task_planbord: "Planbord overnemen", sw_not_built: "nog niet gebouwd",
+    del_all_confirm: (n, task) => `${n} regels${task ? ` van "${task}"` : ""} uit het logboek verwijderen?`, t_azure: "Azure start", t_container: "container", t_ready: s => `klaar om te lezen na ${s} s`, t_login: "aanmelden", t_browser: "browser starten", t_reused: "sessie hergebruikt", t_new: "opnieuw aangemeld", t_list: "lijst", t_contact: (n, sec) => `${n} contact${n > 1 ? "en" : ""} à ${sec} s`, task_nieuwe_reservaties: "Nieuwe reservaties", task_contactgegevens_nalezen: "Reservaties bijwerken", task_overschrijving_booking: "Overschrijvingen", task_lighthouse_bijwerken: "Pincode en status in Lighthouse", task_meldingen: "Mailbox nakijken", task_onderhoud: "Gasten synchroniseren", task_berichten: "Berichten versturen", task_bewaking: "Bewaking", task_robot: "Run", task_ontbijt_labels: "Ontbijt labels", task_oude_boekingen: "Oudere boekingen", task_betaalverzoeken: "Betaalverzoeken", task_planbord: "Planbord overnemen", task_planbord_lighthouse: "Planbord naar Lighthouse", sw_not_built: "nog niet gebouwd",
     ok: "ok", fail: "fout", partial: "deels", busy: "De robot is bezig...", live_now: "nu bezig", not_robot: "geen robotrun", not_robot_tip: "Losse taak in Azure, buiten de robot: mailbox elke minuut, berichten elke 2 minuten, bewaking elke 15 minuten", run_open: "klik om de taken te tonen", run_close: "klik om te verbergen", run_label: "Robotrun", run_tasks: n => `${n} ${n === 1 ? "taak" : "taken"}`, run_failed: n => `fout in ${n} ${n === 1 ? "taak" : "taken"}`, live_done: "afsluiten", live_since: s => `sinds ${s} s`, live_quiet: s => `geen teken van leven sinds ${s} s`, live_run: "run gestart om", scheduled: "Start ook vanzelf: bij een meldingsmail, een gevraagde lijst en als vangnet (instelling Robot: om de hoeveel minuten).",
     not_installed: "De robot is in deze omgeving nog niet geïnstalleerd.", no_runs: "Nog geen afgeronde run",
     load_error: "Fout bij laden",
@@ -157,7 +157,7 @@ const T = {
     hs_default: "default", hs_env: "Set for this environment in Key Vault or the Function App: that value takes precedence.",
     hs_add: "Add", hs_key: "name", hs_value: "value", hs_reset_confirm: "Reset all settings to the hotel file? All changes will be lost.",
     hs_list: "comma separated",
-    sec_schakelaars: "Main switches", sec_hotel: "Hotel", sec_test: "Test environment", sec_workflow_parameters: "City tax and currency", sec_reviews: "Reviews", sec_verzending: "Mail sender", sec_receptie: "Reception", sec_checkout: "Check-out", sec_ontbijt: "Breakfast", sec_betaalverzoek: "Payment requests",
+    sec_schakelaars: "Main switches", sec_naar_lighthouse: "Copy to Lighthouse", sec_hotel: "Hotel", sec_test: "Test environment", sec_workflow_parameters: "City tax and currency", sec_reviews: "Reviews", sec_verzending: "Mail sender", sec_receptie: "Reception", sec_checkout: "Check-out", sec_ontbijt: "Breakfast", sec_betaalverzoek: "Payment requests",
     sec_wifi: "Wi-Fi", sec_parking: "Parking", sec_nood: "Emergency number", sec_doorschakelen: "Call forwarding", sec_twilio: "Twilio (SMS and WhatsApp)", sec_robot: "Robot",
     sec_messaging: "Messages", sec_whatsapp: "WhatsApp templates", sec_retention: "Retention", sec_salto: "Salto",
     sec_salto_rooms: "Salto: rooms and doors", sec_lighthouse: "Lighthouse", sec_checkin: "Check-in form", sec_kuislijst_label_tekst: "Cleaning list: label text", sec_kuislijst_wensen: "Cleaning list: wishes in the texts", unit_eerste_cijfer: "first digit of the room number", unit_geen: "do not show a floor", sec_bewaking: "Monitoring", sec_beheer: "Administration",
@@ -186,7 +186,7 @@ const T = {
     hours_a: "New reservations of the last", hours_b: "hours", run: "Run robot now",
     r_start: "Start", r_duration: "Duration", r_task: "Task", r_result: "Result", r_found: "To do", r_new: "Done", r_error: "Note",
     all_tasks: "All", sub_log: "Robot log", del: "Delete", del_confirm: "Delete this line from the log?", del_all: "Delete all",
-    del_all_confirm: (n, task) => `Delete ${n} lines${task ? ` of "${task}"` : ""} from the log?`, t_azure: "Azure start", t_container: "container", t_ready: s => `ready to read after ${s} s`, t_login: "login", t_browser: "start browser", t_reused: "session reused", t_new: "logged in again", t_list: "list", t_contact: (n, sec) => `${n} contact${n > 1 ? "s" : ""} × ${sec} s`, task_nieuwe_reservaties: "New reservations", task_contactgegevens_nalezen: "Update reservations", task_overschrijving_booking: "Bank transfers", task_lighthouse_bijwerken: "PIN and status in Lighthouse", task_meldingen: "Mailbox check", task_onderhoud: "Synchronize guests", task_berichten: "Send messages", task_bewaking: "Monitoring", task_robot: "Run", task_ontbijt_labels: "Breakfast labels", task_oude_boekingen: "Older bookings", task_betaalverzoeken: "Payment requests", task_planbord: "Copy planboard", sw_not_built: "not built yet",
+    del_all_confirm: (n, task) => `Delete ${n} lines${task ? ` of "${task}"` : ""} from the log?`, t_azure: "Azure start", t_container: "container", t_ready: s => `ready to read after ${s} s`, t_login: "login", t_browser: "start browser", t_reused: "session reused", t_new: "logged in again", t_list: "list", t_contact: (n, sec) => `${n} contact${n > 1 ? "s" : ""} × ${sec} s`, task_nieuwe_reservaties: "New reservations", task_contactgegevens_nalezen: "Update reservations", task_overschrijving_booking: "Bank transfers", task_lighthouse_bijwerken: "PIN and status in Lighthouse", task_meldingen: "Mailbox check", task_onderhoud: "Synchronize guests", task_berichten: "Send messages", task_bewaking: "Monitoring", task_robot: "Run", task_ontbijt_labels: "Breakfast labels", task_oude_boekingen: "Older bookings", task_betaalverzoeken: "Payment requests", task_planbord: "Copy planboard", task_planbord_lighthouse: "Planboard to Lighthouse", sw_not_built: "not built yet",
     ok: "ok", fail: "failed", partial: "partly", busy: "The robot is running...", live_now: "running now", not_robot: "not a robot run", not_robot_tip: "Separate task in Azure, outside the robot: mailbox every minute, messages every 2 minutes, monitoring every 15 minutes", run_open: "click to show the tasks", run_close: "click to hide", run_label: "Robot run", run_tasks: n => `${n} ${n === 1 ? "task" : "tasks"}`, run_failed: n => `error in ${n} ${n === 1 ? "task" : "tasks"}`, live_done: "closing", live_since: s => `for ${s} s`, live_quiet: s => `no sign of life for ${s} s`, live_run: "run started at", scheduled: "Also starts by itself: on a notification mail, a requested list and as a safety net (setting Robot: every how many minutes).",
     not_installed: "The robot is not installed in this environment yet.", no_runs: "No finished run yet",
     load_error: "Loading failed",
@@ -211,7 +211,7 @@ Object.assign(T.nl, {
   rx_f_kort: ["Kort", "In de sms, na het kamernummer."],
   rx_f_toegang: ["Toegang", "Uitleg onder de code in de mail, bv. hoe de gast bij de eigen ingang komt."],
   rx_lang: { nl: "Nederlands", fr: "Frans", en: "Engels", de: "Duits" }, dlg_delete: "Verwijderen", dlg_reset: "Terugzetten", dlg_leave: "Niet bewaren en verder",
-  nav_lists: "Lijsten", nav_planboard: "Planbord", pb_sub: "Overgenomen uit Lighthouse, alleen lezen.", pb_today: "Vandaag", pb_week: "Week", pb_2weeks: "2 weken", pb_month: "Maand", pb_2months: "2 maanden", pb_3months: "3 maanden", pb_synced: (d, m) => `Laatst bijgewerkt ${d}, om de ${m} minuten.`, pb_never: "Nog niet overgenomen: de robot doet dit bij zijn volgende run.", pb_unplaced: "Niet geplaatst", pb_ooo: "Buiten dienst", pb_l_in: "ingecheckt", pb_l_out: "uitgecheckt", pb_l_paid: "betaald", pb_l_open: "nog te betalen", pb_l_unknown: "niet gekend in de monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
+  nav_lists: "Lijsten", nav_planboard: "Planbord", pb_sub: "Overgenomen uit Lighthouse. Klik op een verblijf voor de labels, op een lege dag om een kamer buiten dienst te zetten.", pb_today: "Vandaag", pb_week: "Week", pb_2weeks: "2 weken", pb_month: "Maand", pb_2months: "2 maanden", pb_3months: "3 maanden", pb_synced: (d, m) => `Laatst bijgewerkt ${d}, om de ${m} minuten.`, pb_never: "Nog niet overgenomen: de robot doet dit bij zijn volgende run.", pb_unplaced: "Niet geplaatst", pb_ooo: "Buiten dienst", pb_l_in: "ingecheckt", pb_l_out: "uitgecheckt", pb_l_paid: "betaald", pb_l_open: "nog te betalen", pb_l_unknown: "niet gekend in de monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, pb_free_tip: "Klik om deze kamer buiten dienst te zetten", pb_room: "Kamer", pb_on: "aan", pb_off: "uit", pb_history: "Wijzigingen", pb_open_res: "Reservatie openen", pb_no_labels: "Nog geen labels gekend: de robot neemt ze over bij zijn volgende run.", pb_to_lh_on: "Wordt eerst bij ons bewaard en gaat bij de volgende run van de robot ook naar Lighthouse.", pb_to_lh_off: "Wordt alleen bij ons bewaard (instellingen, Naar Lighthouse kopiëren: labels staat uit).", pb_m_pending: "wacht op de robot", pb_m_done: "in Lighthouse", pb_m_local: "alleen bij ons", pb_m_manual: "zelf in Lighthouse zetten", pb_m_error: "fout", pb_ooo_lh: "Deze periode buiten dienst komt uit Lighthouse. Wijzig ze daar; de robot neemt ze over.", pb_ooo_remove_q: (a, b) => `Periode buiten dienst van ${a} tot en met ${b} weghalen? Staat ze ook in Lighthouse, haal ze daar dan zelf weg.`, pb_ooo_remove: "Weghalen", pb_ooo_add_q: "Wordt bij ons bewaard. Zet deze periode voorlopig ook zelf in Lighthouse (buiten dienst): de robot doet dat nog niet.", pb_ooo_add: "Buiten dienst zetten", pb_from: "Van", pb_to: "Tot en met", pb_note: "Reden (optioneel)", nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
   tst_bar: "Testomgeving: berichten gaan alleen naar de testadressen", env_name_prd: "Productie", env_name_tst: "Testomgeving",
   r_invoice: "Factuur achteraf", r_invoice_tip: "Betaalt op factuur achteraf (instelling bij de gast): geen online betaling, pincode zonder betaling",
   gp_pay: "Betaling", gp_invoice: "Betaalt op factuur achteraf (kamer en toeristenbelasting)", gp_invoice_help: "Bv. een firma die achteraf op factuur betaalt. Voor al de reservaties van deze gast: geen betaalverzoek en geen betaalknop, de pincode komt zonder online betaling, en de gast leest dat er achteraf een factuur volgt.",
@@ -310,7 +310,7 @@ Object.assign(T.en, {
   rx_f_kort: ["Short", "In the SMS, after the room number."],
   rx_f_toegang: ["Access", "Explanation under the code in the mail, e.g. how the guest gets to the own entrance."],
   rx_lang: { nl: "Dutch", fr: "French", en: "English", de: "German" }, dlg_delete: "Delete", dlg_reset: "Reset", dlg_leave: "Leave without saving",
-  nav_lists: "Lists", nav_planboard: "Planboard", pb_sub: "Copied from Lighthouse, read only.", pb_today: "Today", pb_week: "Week", pb_2weeks: "2 weeks", pb_month: "Month", pb_2months: "2 months", pb_3months: "3 months", pb_synced: (d, m) => `Last updated ${d}, every ${m} minutes.`, pb_never: "Not copied yet: the robot does this on its next run.", pb_unplaced: "Not placed", pb_ooo: "Out of order", pb_l_in: "checked in", pb_l_out: "checked out", pb_l_paid: "paid", pb_l_open: "to pay", pb_l_unknown: "not known in the monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
+  nav_lists: "Lists", nav_planboard: "Planboard", pb_sub: "Copied from Lighthouse. Click a stay for its labels, an empty day to put a room out of service.", pb_today: "Today", pb_week: "Week", pb_2weeks: "2 weeks", pb_month: "Month", pb_2months: "2 months", pb_3months: "3 months", pb_synced: (d, m) => `Last updated ${d}, every ${m} minutes.`, pb_never: "Not copied yet: the robot does this on its next run.", pb_unplaced: "Not placed", pb_ooo: "Out of order", pb_l_in: "checked in", pb_l_out: "checked out", pb_l_paid: "paid", pb_l_open: "to pay", pb_l_unknown: "not known in the monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, pb_free_tip: "Click to put this room out of service", pb_room: "Room", pb_on: "on", pb_off: "off", pb_history: "Changes", pb_open_res: "Open reservation", pb_no_labels: "No labels known yet: the robot copies them at its next run.", pb_to_lh_on: "Stored with us first, and also sent to Lighthouse at the robot's next run.", pb_to_lh_off: "Stored with us only (settings, Copy to Lighthouse: labels is off).", pb_m_pending: "waiting for the robot", pb_m_done: "in Lighthouse", pb_m_local: "with us only", pb_m_manual: "set it in Lighthouse yourself", pb_m_error: "error", pb_ooo_lh: "This out of service period comes from Lighthouse. Change it there; the robot copies it.", pb_ooo_remove_q: (a, b) => `Remove the out of service period from ${a} up to and including ${b}? If it is also in Lighthouse, remove it there yourself.`, pb_ooo_remove: "Remove", pb_ooo_add_q: "Stored with us. For now, also set this period in Lighthouse yourself (out of service): the robot does not do that yet.", pb_ooo_add: "Put out of service", pb_from: "From", pb_to: "Up to and including", pb_note: "Reason (optional)", nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
   tst_bar: "Test environment: messages only go to the test addresses", env_name_prd: "Production", env_name_tst: "Test environment",
   r_invoice: "Invoice afterwards", r_invoice_tip: "Pays by invoice afterwards (guest setting): no online payment, PIN code without payment",
   gp_pay: "Payment", gp_invoice: "Pays by invoice afterwards (room and city tax)", gp_invoice_help: "E.g. a company that pays by invoice afterwards. For all reservations of this guest: no payment request and no pay button, the PIN code comes without online payment, and the guest reads that an invoice follows afterwards.",
@@ -568,7 +568,7 @@ function watchMore(sentinelId, more) {
   new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { rootMargin: "600px 0px" }).observe(el);
 }
 const runOpen = {};  // robotlog: welke runs zelf open- of dichtgeklapt werden (blijft zo bij het verversen)
-const TASKS = ["nieuwe_reservaties", "contactgegevens_nalezen", "overschrijving_booking", "lighthouse_bijwerken", "betaalverzoeken", "ontbijt_labels", "meldingen", "onderhoud", "berichten", "ontbijtlijst", "kuislijst", "planbord"];
+const TASKS = ["nieuwe_reservaties", "contactgegevens_nalezen", "overschrijving_booking", "lighthouse_bijwerken", "betaalverzoeken", "ontbijt_labels", "meldingen", "onderhoud", "berichten", "ontbijtlijst", "kuislijst", "planbord", "planbord_lighthouse"];
 // Taken zonder Te doen/Gedaan (alleen een notitie, bv. de bewaking: welke mail verstuurd werd)
 const NO_COUNTS = ["bewaking", "onderhoud", "robot"];  // onderhoud: de aantallen staan in de notitie
 const taskName = k => T[lang]["task_" + k] || k;
@@ -2435,6 +2435,14 @@ const HS_TEXT = {
     "De robot zet het label ONTBIJT op het planbord bij wie ontbijt heeft (tarief met ontbijt, of ontbijt voor alle personen en nachten in de folio). Geldt alleen voor deze omgeving."
    ],
    "schakelaars.ontgrendelen": ["Deuren openen met de gast-app", "Gasten kunnen tijdens hun verblijf de voordeur en hun kamer openen met een schuifknop in de gast-app (Salto, op afstand openen). Alleen met een code, binnen de periode van de code. De pincode blijft altijd werken. Geldt alleen voor deze omgeving; buiten PRD alleen voor testgasten."],
+   "naar_lighthouse.alles": ["Alles naar Lighthouse", "Hoofdschakelaar. Uit: de robot schrijft niets meer in Lighthouse Reservation Manager, alles blijft alleen bij ons. Aan: wat hieronder aan staat, gaat ook naar Lighthouse."],
+   "naar_lighthouse.pincode": ["Pincode", "De pincode bovenaan de opmerking van de reservatie zetten."],
+   "naar_lighthouse.status": ["Status", "De kamers op KLAAR OM IN TE CHECKEN zetten zodra de gast zijn code heeft."],
+   "naar_lighthouse.labels": ["Labels van het planbord", "Labels die op ons planbord gezet of weggehaald worden, ook in Lighthouse zetten of weghalen (bij de volgende run van de robot)."],
+   "naar_lighthouse.ontbijt_label": ["Label ONTBIJT", "Het label ONTBIJT zetten. Ook de hoofdschakelaar Ontbijt labels moet aan staan."],
+   "naar_lighthouse.memo": ["Memo moeilijk ter been", "Een regel achteraan de interne memo en het label NIET VERPLAATSEN als de gast moeilijk ter been is."],
+   "naar_lighthouse.overschrijving": ["Overschrijving Booking.com", "De betaling van Booking.com als overschrijving registreren. Ook de hoofdschakelaar Overschrijvingen moet aan staan."],
+   "naar_lighthouse.betaalverzoek": ["Betaalverzoek", "Een online betaalverzoek maken voor de betaalknop in de mail en de gast-app."],
    "schakelaars.reservaties": ["Reservaties lezen (robot)", "De robot leest nieuwe en gewijzigde reservaties in Lighthouse. Staan alle hoofdschakelaars uit, dan is deze omgeving bevroren: de robot start niet meer en opent Lighthouse niet. Geldt alleen voor deze omgeving."],
    "schakelaars.ontbijtlijst": ["Ontbijtlijst maken en versturen", "Elke dag de ontbijtlijst maken en versturen (instellingen Ontbijtlijst). In de monitor (tabblad Ontbijt) kan een lijst ook met de schakelaar uit gemaakt worden. Geldt alleen voor deze omgeving."],
    "schakelaars.kuislijst": ["Schoonmaaklijst maken en versturen", "Elke dag de schoonmaaklijst maken en versturen (instellingen Schoonmaaklijst). In de monitor (tabblad Schoonmaak) kan een lijst ook met de schakelaar uit gemaakt worden. Geldt alleen voor deze omgeving."],
@@ -2572,6 +2580,7 @@ const HS_TEXT = {
    "twilio": "Het Twilio-account zelf staat in Key Vault.",
    "robot": "De robot leest Lighthouse (alleen lezen).",
    "schakelaars": "Hoofdschakelaars: wat het systeem echt mag doen. Standaard uit, per omgeving apart.",
+   "naar_lighthouse": "Wat we wijzigen, staat altijd eerst bij ons. Per soort kiezen of de robot het ook in Lighthouse zet, zodat je elke soort apart kunt testen. Per omgeving apart; buiten PRD alleen voor testgasten.",
    "ontbijtlijst": "Dagelijkse ontbijtlijst: per kamer het aantal personen met ontbijt. Aan of uit met de hoofdschakelaar Ontbijtlijst.",
    "kuislijst": "Dagelijkse schoonmaaklijst: per kamer vertrek, blijft of check in, met opmerkingen. Aan of uit met de hoofdschakelaar Schoonmaaklijst.",
    "kuislijst.wensen": "De robot leest de opmerking van de gast, de folio en de interne memo. Staat er een van de woorden in (in welke taal ook), dan komt links de korte opmerking op de schoonmaaklijst, nooit de tekst zelf. Woorden met een komma; met kort ervoor geen, no, pas de of kein telt het niet.",
@@ -2765,6 +2774,14 @@ const HS_TEXT = {
     "Place breakfast labels",
     "The robot puts the ONTBIJT label on the planboard for guests with breakfast (rate with breakfast, or breakfast for all persons and nights in the folio). Applies to this environment only."
    ],
+   "naar_lighthouse.alles": ["Everything to Lighthouse", "Main switch. Off: the robot no longer writes anything in Lighthouse Reservation Manager, everything stays with us only. On: what is switched on below also goes to Lighthouse."],
+   "naar_lighthouse.pincode": ["PIN code", "Put the PIN code at the top of the reservation remark."],
+   "naar_lighthouse.status": ["Status", "Set the rooms to READY FOR CHECK-IN once the guest has their code."],
+   "naar_lighthouse.labels": ["Planboard labels", "Labels set or removed on our planboard are also set or removed in Lighthouse (at the robot's next run)."],
+   "naar_lighthouse.ontbijt_label": ["ONTBIJT label", "Set the ONTBIJT (breakfast) label. The Breakfast labels main switch must be on too."],
+   "naar_lighthouse.memo": ["Reduced mobility memo", "A line at the end of the internal memo and the NIET VERPLAATSEN label when the guest has reduced mobility."],
+   "naar_lighthouse.overschrijving": ["Booking.com bank transfer", "Register the Booking.com payment as a bank transfer. The Bank transfers main switch must be on too."],
+   "naar_lighthouse.betaalverzoek": ["Payment request", "Create an online payment request for the pay button in the mail and the guest app."],
    "schakelaars.reservaties": ["Read reservations (robot)", "The robot reads new and changed reservations in Lighthouse. With all main switches off, this environment is frozen: the robot no longer starts and does not open Lighthouse. Applies to this environment only."],
    "schakelaars.ontbijtlijst": ["Make and send the breakfast list", "Make and send the breakfast list every day (settings Breakfast list). In the monitor (Breakfast tab) a list can also be made with the switch off. Applies to this environment only."],
    "schakelaars.ontgrendelen": ["Open doors with the guest app", "During their stay, guests can open the front door and their room with a slider in the guest app (Salto remote opening). Only with a code, within the period of the code. The PIN code always keeps working. Applies to this environment only; outside PRD only for test guests."],
@@ -2903,6 +2920,7 @@ const HS_TEXT = {
    "twilio": "The Twilio account itself is in Key Vault.",
    "robot": "The robot reads Lighthouse (read only).",
    "schakelaars": "Main switches: what the system is really allowed to do. Off by default, per environment.",
+   "naar_lighthouse": "What we change is always stored with us first. Choose per kind whether the robot also writes it in Lighthouse, so each kind can be tested separately. Per environment; outside PRD only for test guests.",
    "ontbijtlijst": "Daily breakfast list: per room the number of persons with breakfast. On or off with the main switch Breakfast list.",
    "kuislijst": "Daily cleaning list: per room departure, stay or check-in, with remarks. On or off with the main switch Cleaning list.",
    "kuislijst.wensen": "The robot reads the guest remark, the folio and the internal memo. If one of the words appears (in any language), the short remark on the left goes on the cleaning list, never the text itself. Words separated by commas; preceded by geen, no, pas de or kein it does not count.",
@@ -3000,7 +3018,7 @@ function hsInput(sec, f, i) {
 
 // Instellingen op twee pagina's (menu Instellingen): Hotel (wat het hotel geregeld aanpast, in deze volgorde) en
 // Technisch (de rest)
-const HS_FUNCTIONAL = ["schakelaars", "hotel", "receptie", "checkout", "doorschakelen", "nood", "ontbijtlijst", "kuislijst",
+const HS_FUNCTIONAL = ["schakelaars", "naar_lighthouse", "hotel", "receptie", "checkout", "doorschakelen", "nood", "ontbijtlijst", "kuislijst",
   "kamers", "ontbijt", "wifi", "parking", "reviews", "workflow_parameters"];
 const HS_TABS = ["hotel", "tech"];
 let hsGroup = "func";  // pagina Hotel (func) of Technisch (tech)
@@ -3701,6 +3719,69 @@ function pbClass(s) {
 // Vaste kleur per label (zelfde naam = zelfde kleur), als bolletje op het blok; de naam staat in de legende en bij hover
 const PB_COLORS = ["#E0A800", "#0FA3B1", "#D64545", "#2E9E44", "#8E5BD9", "#2F6FD6", "#B5651D", "#D6409F", "#6B7A8F", "#7A9A01"];
 function pbColor(label) { let h = 0; for (const c of label) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PB_COLORS[h % PB_COLORS.length]; }
+let pbData = null;
+// Lege dag van een kamer: klikken = periode buiten dienst zetten
+function pbEmpty(unit, iso, today) {
+  return `<td class="${iso === today ? "pb-now" : ""}${unit ? " pb-free" : ""}"${unit ? ` data-unit="${esc(unit)}" data-day="${iso}" title="${esc(t("pb_free_tip"))}"` : ""}></td>`;
+}
+async function pbPost(body) {
+  const r = await apiFetch(`${API}/api/monitor/${encodeURIComponent($("#hotel").value)}/planboard`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+const PB_MIRROR = { pending: "pb_m_pending", done: "pb_m_done", local: "pb_m_local", manual: "pb_m_manual", error: "pb_m_error" };
+// Klik op een verblijf: info, labels aan of uit (eerst bij ons, daarna eventueel naar Lighthouse), naar de reservatie
+async function pbOpenStay(s) {
+  if (!s) return;
+  if (s.kind === "out_of_order") {
+    if (!s.own) { notice(t("pb_ooo_lh")); return; }
+    if (!await ask(t("pb_ooo_remove_q", s.arrival, pbAdd(s.departure, -1)), { ok: t("pb_ooo_remove"), danger: true, title: t("pb_ooo") })) return;
+    try { notice((await pbPost({ action: "ooo_remove", id: s.id })).message); } catch (e) { notice(`${t("load_error")} ${e.message}`); }
+    loadPlanboard();
+    return;
+  }
+  const all = [...new Set([...(pbData.labels || []), ...(s.labels || [])])].sort();
+  const known = s.guest !== undefined;
+  const info = [s.booking_number, s.source, `${s.arrival} → ${s.departure}`, s.persons ? t("pb_persons", s.persons) : "", s.rate_plan, s.open_amount ? t("pb_open", s.open_amount) : ""].filter(Boolean).join(" · ");
+  const hist = (s.edits || []).slice().reverse().map(e => `<li>${esc(e.label)} ${esc(e.on ? t("pb_on") : t("pb_off"))} · ${esc(stamp(e.at))}${e.by ? ` · ${esc(e.by)}` : ""} · <b>${esc(t(PB_MIRROR[e.mirror] || "pb_m_local"))}</b>${e.mirror_note ? ` (${esc(e.mirror_note)})` : ""}</li>`).join("");
+  const html = `<p class="small muted">${esc(info)}</p>
+    <div class="pb-labels">${all.map(l => `<label class="pb-lab"><input type="checkbox" data-pbl="${esc(l)}" ${(s.labels || []).includes(l) ? "checked" : ""}><i class="pb-dot" style="background:${pbColor(l)}"></i>${esc(l)}</label>`).join("") || `<span class="muted">${esc(t("pb_no_labels"))}</span>`}</div>
+    <p class="small muted">${esc(pbData.to_lighthouse ? t("pb_to_lh_on") : t("pb_to_lh_off"))}</p>
+    ${hist ? `<h3 class="small" style="margin:8px 0 4px">${esc(t("pb_history"))}</h3><ul class="small pb-hist">${hist}</ul>` : ""}
+    ${known ? `<button type="button" class="btn3" id="pb-open-res" style="padding:0">${esc(t("pb_open_res"))}</button>` : ""}`;
+  const pick = Object.fromEntries(all.map(l => [l, (s.labels || []).includes(l)]));
+  const p = dialog(s.guest || s.guest_name || "?", { ok: t("wf_save"), title: (() => { const rm = (pbData.rooms || []).find(r => r.unit === s.unit); return rm ? `${t("pb_room")} ${rm.room} ${rm.name || ""}` : t("pb_unplaced"); })(), html });
+  document.querySelectorAll(".dlg [data-pbl]").forEach(c => c.onchange = () => { pick[c.dataset.pbl] = c.checked; });
+  const open = $("#pb-open-res");
+  if (open) open.onclick = () => { document.querySelector('.dlg button[data-v="0"]').click(); openDetail(s.reservation); };
+  if (!await p) return;
+  const changes = all.filter(l => pick[l] !== (s.labels || []).includes(l));
+  if (!changes.length) return;
+  const msgs = [];
+  for (const l of changes) {
+    try { msgs.push(`${l}: ${(await pbPost({ action: "label", stay: s.id, label: l, on: pick[l] })).message}`); }
+    catch (e) { msgs.push(`${l}: ${t("load_error")} ${e.message}`); }
+  }
+  await loadPlanboard();
+  notice(msgs.join("\n"));
+}
+// Klik op een lege dag: periode buiten dienst zetten (bij ons; in Lighthouse voorlopig met de hand)
+async function pbAddOoo(unit, iso) {
+  const room = (pbData.rooms || []).find(r => r.unit === unit) || {};
+  const html = `<div class="fgrid"><div class="field"><label for="pb-o-from">${esc(t("pb_from"))}</label><input class="input" type="date" id="pb-o-from" value="${iso}"></div>
+    <div class="field"><label for="pb-o-to">${esc(t("pb_to"))}</label><input class="input" type="date" id="pb-o-to" value="${iso}"></div>
+    <div class="field"><label for="pb-o-note">${esc(t("pb_note"))}</label><input class="input" type="text" id="pb-o-note" maxlength="100"></div></div>`;
+  const v = { from: iso, to: iso, note: "" };
+  const p = ask(t("pb_ooo_add_q"), { ok: t("pb_ooo_add"), title: `${t("pb_ooo")}: ${t("pb_room")} ${room.room || ""} ${room.name || ""}`, html });
+  $("#pb-o-from").onchange = e => { v.from = e.target.value; if ($("#pb-o-to").value < v.from) { $("#pb-o-to").value = v.from; v.to = v.from; } };
+  $("#pb-o-to").onchange = e => { v.to = e.target.value; };
+  $("#pb-o-note").oninput = e => { v.note = e.target.value; };
+  if (!await p) return;
+  try { notice((await pbPost({ action: "ooo", unit, start: v.from, end: v.to, note: v.note })).message); }
+  catch (e) { notice(`${t("load_error")} ${e.message}`); }
+  loadPlanboard();
+}
 async function loadPlanboard(start) {
   if (start !== undefined) pbStart = start;
   const wrap = $("#pb-wrap");
@@ -3733,16 +3814,16 @@ async function loadPlanboard(start) {
         const from = s.arrival < d.start ? d.start : s.arrival, to = s.departure > end ? end : s.departure;
         const a = days.indexOf(from), n = Math.max(1, days.indexOf(to) === -1 ? days.length - a : days.indexOf(to) - a);
         if (a < i || a === -1) continue;  // overlapt met het vorige (zou niet mogen): overslaan
-        while (i < a) { cells.push(`<td class="${days[i] === today ? "pb-now" : ""}"></td>`); i++; }
+        while (i < a) { cells.push(pbEmpty(r.key, days[i], today)); i++; }
         const tip = s.kind === "out_of_order" ? t("pb_ooo") : [s.guest || s.guest_name || s.reservation, s.booking_number, s.source, `${s.arrival} → ${s.departure}`, s.persons ? t("pb_persons", s.persons) : "", s.rate_plan, (s.labels || []).join(", "), s.open_amount ? t("pb_open", s.open_amount) : ""].filter(Boolean).join(" · ");
         const label = s.kind === "out_of_order" ? t("pb_ooo") : (s.guest || s.guest_name || "?");
         const chips = (s.labels || []).map(l => `<i class="pb-dot" style="background:${pbColor(l)}" title="${esc(l)}"></i>`).join("");
         (s.labels || []).forEach(l => seenLabels.add(l));
         const cut = (s.arrival < d.start ? " pb-cutl" : "") + (s.departure > end ? " pb-cutr" : "");
-        cells.push(`<td colspan="${n}" class="pb-cell"><div class="pb-bar ${pbClass(s)}${cut}" title="${esc(tip)}"${s.guest !== undefined ? ` data-res="${esc(s.reservation)}"` : ""}><b>${esc(label)}</b>${s.persons ? `<span>${s.persons}</span>` : ""}${chips}</div></td>`);
+        cells.push(`<td colspan="${n}" class="pb-cell"><div class="pb-bar ${pbClass(s)}${cut}" title="${esc(tip)}" data-stay="${esc(s.id)}"><b>${esc(label)}</b>${s.persons ? `<span>${s.persons}</span>` : ""}${chips}</div></td>`);
         i = a + n;
       }
-      while (i < days.length) { cells.push(`<td class="${days[i] === today ? "pb-now" : ""}"></td>`); i++; }
+      while (i < days.length) { cells.push(pbEmpty(r.key, days[i], today)); i++; }
       const name = li ? "" : `<b>${esc(r.room)}</b> <span>${esc(r.name)}</span>`;
       return `<tr><th class="pb-room">${name}</th>${cells.join("")}</tr>`;
     }).join("");
@@ -3751,7 +3832,9 @@ async function loadPlanboard(start) {
   // Kamerkolom vast en smal, de dagen delen de rest van de breedte; bij lange periodes scrollen
   const dayMin = d.days > 31 ? 26 : 36;
   wrap.innerHTML = `<table class="pb${d.days > 31 ? " pb-narrow" : ""}" style="min-width:${150 + d.days * dayMin}px"><colgroup><col style="width:150px">${days.map(() => "<col>").join("")}</colgroup><thead><tr><th class="pb-room"></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
-  wrap.querySelectorAll("[data-res]").forEach(b => b.onclick = () => openDetail(b.dataset.res));
+  pbData = d;
+  wrap.querySelectorAll("[data-stay]").forEach(b => b.onclick = () => pbOpenStay(d.stays.find(x => x.id === b.dataset.stay)));
+  wrap.querySelectorAll("td[data-unit]").forEach(c => c.onclick = () => pbAddOoo(c.dataset.unit, c.dataset.day));
   $("#pb-legend").innerHTML = [["pb-open", "pb_l_open"], ["pb-paid", "pb_l_paid"], ["pb-in", "pb_l_in"], ["pb-out", "pb_l_out"], ["pb-ooo", "pb_ooo"], ["pb-unknown", "pb_l_unknown"]]
     .map(([c, k]) => `<span class="pb-key"><i class="pb-bar ${c}"></i>${esc(t(k))}</span>`).join("")
     + [...seenLabels].sort().map(l => `<span class="pb-key"><i class="pb-dot" style="background:${pbColor(l)}"></i>${esc(l)}</span>`).join("");

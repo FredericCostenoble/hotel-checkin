@@ -275,3 +275,19 @@ def test_real_lighthouse_page_hamhuis():
     r.folio, r.open_amount = folio["lines"], folio["open"]
     assert booking_payout.amount_for(r) == 362.0 and booking_payout.check(r, 362.0) is None
     assert booking_payout.due(r, date(2026, 11, 2))
+
+
+def test_pms_sync_follows_copy_switches(monkeypatch):
+    """[naar_lighthouse]: pincode en status apart aan of uit, en alles samen uit (core/pms_copy.py)."""
+    from hotel_checkin.core import pms_copy
+    from hotel_checkin.processes import pms_sync
+
+    r = _r(None, 5, last="meersseman")
+    r.access_codes = [{"room": "16", "pin": "2242"}]
+    for values, code, status in (({}, True, True), ({"pincode": False}, False, True), ({"status": False}, True, False),
+                                 ({"alles": False}, False, False)):
+        monkeypatch.setattr(pms_copy, "settings", lambda h, v=values: v)
+        assert (pms_sync.need_code(r), pms_sync.need_status(r)) == (code, status)
+        assert pms_sync.candidate(r) == (code or status)
+    monkeypatch.setattr(pms_copy, "settings", lambda h: {"overschrijving": False})
+    assert pms_copy.allowed("lucca", "pincode") and not pms_copy.allowed("lucca", "overschrijving")

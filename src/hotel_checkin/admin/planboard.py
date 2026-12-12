@@ -1,7 +1,11 @@
-"""Monitor: het planbord van de eigen Reservation Manager (fase 1, alleen lezen).
+"""Monitor: het planbord van de eigen Reservation Manager.
 
 Kamers en verblijven komen uit rm/store.py (overgenomen uit Lighthouse door processes/planboard_sync.py); naam,
 kanaal, status en betaling van de gast uit de reservatie (tabel Reservations), als die er is.
+
+Wijzigen (edit): labels aan of uit, een periode buiten dienst zetten of weghalen. Alles wordt eerst bij ons bewaard
+(rm/store.py PlanboardEdits); de labels gaan bij de volgende robotrun ook naar Lighthouse als [naar_lighthouse]
+labels aan staat (processes/planboard_mirror.py). Buiten dienst moet het hotel voorlopig zelf in Lighthouse zetten.
 """
 
 from __future__ import annotations
@@ -9,7 +13,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from hotel_checkin.guests import repository as guests
-from hotel_checkin.processes import planboard_sync
+from hotel_checkin.processes import planboard_mirror, planboard_sync
 from hotel_checkin.rm import store
 
 MAX_DAYS = 92
@@ -24,11 +28,16 @@ def view(hotel_id: str, start: str = "", days: int = 21) -> dict:
     rooms = store.list_rooms(hotel_id)
     stays = store.list_stays(hotel_id, first.isoformat(), end.isoformat())
     res = {r.reservation_id.lower(): r for r in guests.list_reservations(hotel_id)}
+    edits = store.list_edits(hotel_id)
     out = []
     for s in stays:
         r = res.get((s.get("reservation") or "").lower())
-        item = {k: s[k] for k in ("id", "kind", "reservation", "unit", "room", "arrival", "departure", "persons", "labels",
+        item = {k: s[k] for k in ("id", "kind", "reservation", "unit", "room", "arrival", "departure", "persons",
                                   "guest_name")}
+        item["labels"] = store.effective_labels(s, edits)
+        item["own"] = s.get("source") == "monitor"  # eigen periode buiten dienst: weg te halen in de monitor
+        mine = [e for e in edits if e.get("stay") == s["id"] and e.get("kind") == "label"]
+        item["edits"] = [{k: e.get(k) for k in ("label", "on", "at", "by", "mirror", "mirror_note")} for e in mine[-5:]]
         if r is not None:
             item.update({
                 "reservation": r.reservation_id, "guest": f"{r.guest.first_name} {r.guest.last_name}".strip(),
@@ -41,4 +50,52 @@ def view(hotel_id: str, start: str = "", days: int = 21) -> dict:
         out.append(item)
     sync = planboard_sync.last_sync(hotel_id)
     return {"start": first.isoformat(), "days": days, "rooms": rooms, "stays": out, "synced_at": sync.get("at"),
-            "synced_until": sync.get("end"), "interval": planboard_sync.interval_minutes(hotel_id)}
+            "synced_until": sync.get("end"), "interval": planboard_sync.interval_minutes(hotel_id),
+            "labels": sorted(set(planboard_sync.known_labels(hotel_id)) | {x for s in out for x in s["labels"]}),
+            "to_lighthouse": planboard_mirror.enabled(hotel_id)}
+
+
+def edit(hotel_id: str, body: dict, user: str) -> dict:
+    """Een wijziging op het planbord. body: {"action": "label", "stay", "label", "on"} of
+    {"action": "ooo", "unit", "start", "end", "note"} (end = laatste dag buiten dienst) of
+    {"action": "ooo_remove", "id"}. Geeft {"ok", "message", "mirror"}; ValueError bij foute invoer."""
+    action = body.get("action")
+    if action == "label":
+        stay = store.get_stay(hotel_id, str(body.get("stay") or ""))
+        label = str(body.get("label") or "").strip()
+        if not stay or stay["kind"] != "stay" or not label:
+            raise ValueError("verblijf of label")
+        if label not in set(planboard_sync.known_labels(hotel_id)) | set(stay["labels"]):
+            raise ValueError("onbekend label")
+        on = bool(body.get("on"))
+        if (label in store.effective_labels(stay, store.list_edits(hotel_id))) == on:
+            return {"ok": True, "message": "niets te wijzigen", "mirror": ""}
+        mirror = planboard_mirror.initial_state(hotel_id, "label")
+        store.add_edit(hotel_id, {"kind": "label", "stay": stay["id"], "reservation": stay["reservation"],
+                                  "label": label, "on": on, "by": user, "mirror": mirror})
+        msg = ("bewaard; gaat bij de volgende run van de robot ook naar Lighthouse" if mirror == "pending"
+               else "bewaard, alleen bij ons (Naar Lighthouse: labels staat uit)")
+        return {"ok": True, "message": msg, "mirror": mirror}
+    if action == "ooo":
+        start, last = date.fromisoformat(str(body.get("start"))), date.fromisoformat(str(body.get("end")))
+        if last < start or (last - start).days > 366:
+            raise ValueError("periode")
+        unit = str(body.get("unit") or "")
+        room = next((r for r in store.list_rooms(hotel_id) if r["unit"] == unit), None)
+        if room is None:
+            raise ValueError("kamer")
+        block = store.add_block(hotel_id, unit, room.get("room", ""), start.isoformat(),
+                                (last + timedelta(days=1)).isoformat(), str(body.get("note") or "")[:100])
+        store.add_edit(hotel_id, {"kind": "out_of_order", "stay": block["id"], "unit": unit, "start": start.isoformat(),
+                                  "end": last.isoformat(), "by": user, "mirror": "manual"})
+        return {"ok": True, "mirror": "manual",
+                "message": "bewaard; zet deze periode voorlopig ook zelf in Lighthouse (buiten dienst)"}
+    if action == "ooo_remove":
+        bid = str(body.get("id") or "")
+        block = store.get_stay(hotel_id, bid)
+        if not block or not store.remove_block(hotel_id, bid):
+            raise ValueError("geen eigen periode buiten dienst")
+        store.add_edit(hotel_id, {"kind": "out_of_order_remove", "stay": bid, "unit": block["unit"],
+                                  "start": block["arrival"], "end": block["departure"], "by": user, "mirror": "manual"})
+        return {"ok": True, "mirror": "manual", "message": "weggehaald; haal ze ook zelf weg in Lighthouse als ze daar staat"}
+    raise ValueError("actie")

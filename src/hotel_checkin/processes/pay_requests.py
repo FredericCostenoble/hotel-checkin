@@ -17,7 +17,7 @@ import logging
 import time
 from datetime import UTC, date, datetime, timedelta
 
-from hotel_checkin.core import clock, safety, workflow
+from hotel_checkin.core import clock, pms_copy, safety, workflow
 from hotel_checkin.core.config import hotel_setting
 from hotel_checkin.core.models import Channel, Reservation, ReservationStatus, SendResult
 from hotel_checkin.guests import repository as guests
@@ -63,6 +63,8 @@ def candidate(r: Reservation, today: date, cfg: dict, unknown_open: bool = False
     if r.open_amount is not None and r.open_amount <= 0.01:
         return None
     if not safety.may_write_pms(r.hotel_id, r.guest.first_name, r.guest.last_name):
+        return None
+    if not pms_copy.allowed(r.hotel_id, "betaalverzoek"):
         return None
     return pay_step_soon(r.hotel_id, r, today, cfg)
 
