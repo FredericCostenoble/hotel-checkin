@@ -256,6 +256,25 @@ def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
         except Exception as exc:  # noqa: BLE001
             report.append(f"## {_pattern(href)}\n(fout {type(exc).__name__})\n")
 
+    # 4. Eén reservatie openen vanuit de lijst (detailpagina, gemaskeerd; koppen weggelaten)
+    try:
+        page.goto(CM_BASE + "/Customer/Reservations")
+        _settle(page)
+        hrefs = page.evaluate(r"""() => [...document.querySelectorAll('table a[href], [class*=reserv] a[href]')]
+            .map(a => new URL(a.getAttribute('href'), location.href).href)
+            .filter(h => /reserv|booking/i.test(h) && !/new|create|manual|cancel|confirm|delete/i.test(h))""")
+        report += ["## Detail van een reservatie", f"Linkpatronen in de lijst: {sorted({_pattern(h) for h in hrefs})[:15]}", ""]
+        if hrefs:
+            page.goto(hrefs[0])
+            _settle(page)
+            info = page.evaluate(_JS)
+            info["url"] = _pattern(page.url)
+            info["headings"] = []
+            report.append(_md(info))
+            report.append(_skeleton(page))
+    except Exception as exc:  # noqa: BLE001
+        report.append(f"Detail niet gelezen ({type(exc).__name__}: {str(exc)[:200]})")
+
     report.append(rec.md())
     return "\n".join(report)
 
