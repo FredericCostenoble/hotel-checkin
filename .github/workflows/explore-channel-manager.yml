@@ -39,13 +39,14 @@ jobs:
         run: |
           rg="rg-checkin-${{ inputs.environment }}"
           kv=$(az keyvault list -g "$rg" --query "[?!contains(name,'sess')].name | [0]" -o tsv)
+          echo "Key Vault: $kv"
           h="${{ inputs.hotel }}"; H=$(echo "$h" | tr 'a-z-' 'A-Z_')
           for s in username password totp-secret; do
-            v=$(az keyvault secret show --vault-name "$kv" -n "$h-lighthouse-$s" --query value -o tsv 2>/dev/null || true)
+            v=$(az keyvault secret show --vault-name "$kv" -n "$h-lighthouse-$s" --query value -o tsv 2>/tmp/kv-err || true)
             [ -n "$v" ] && echo "::add-mask::$v"
             S=$(echo "$s" | tr 'a-z-' 'A-Z_')
             export "${H}_LIGHTHOUSE_${S}=$v"
-            [ -n "$v" ] && echo "geheim $s: aanwezig" || echo "geheim $s: ONTBREEKT"
+            [ -n "$v" ] && echo "geheim $s: aanwezig" || echo "geheim $s: ONTBREEKT ($(head -c 300 /tmp/kv-err))"
           done
           extra=""
           for u in ${{ inputs.urls }}; do extra="$extra --url $u"; done
