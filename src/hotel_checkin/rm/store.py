@@ -197,6 +197,37 @@ def effective_unit(stay: dict, edits: list[dict]) -> str:
     return unit
 
 
+def effective_dates(stay: dict, edits: list[dict]) -> tuple[str, str]:
+    """Aankomst en vertrek zoals wij ze kennen: de laatste datumwijziging in de monitor, zolang de bron nog de datums
+    van voor die wijziging toont (zelfde regel als effective_unit)."""
+    arrival, departure = stay.get("arrival") or "", stay.get("departure") or ""
+    for e in edits:
+        if (e.get("kind") == "dates" and e.get("stay") == stay.get("id")
+                and (e.get("from_arrival"), e.get("from_departure")) == (arrival, departure)):
+            arrival, departure = e["to_arrival"], e["to_departure"]
+    return arrival, departure
+
+
+def effective(stay: dict, edits: list[dict]) -> dict:
+    """Het verblijf met kamer, datums en labels zoals wij ze kennen (bron + wijzigingen in de monitor)."""
+    s = dict(stay)
+    s["unit"] = effective_unit(stay, edits)
+    s["arrival"], s["departure"] = effective_dates(stay, edits)
+    s["labels"] = effective_labels(stay, edits)
+    return s
+
+
+def occupied(hotel_id: str, unit: str, arrival: str, departure: str, exclude: str, edits: list[dict]) -> bool:
+    """Is de kamer in [arrival, departure) bezet (verblijf of buiten dienst), volgens wat wij kennen?"""
+    for other in list_stays(hotel_id):
+        if other["id"] == exclude:
+            continue
+        o = effective(other, edits)
+        if o["unit"] == unit and o["arrival"] < departure and o["departure"] > arrival:
+            return True
+    return False
+
+
 def prune_edits(hotel_id: str, before: str) -> int:
     """Afgehandelde wijzigingen ouder dan `before` (ISO) weghalen; wat nog doorgestuurd moet worden blijft."""
     t, n = _table(T_EDITS), 0

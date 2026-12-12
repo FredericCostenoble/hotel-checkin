@@ -25,6 +25,7 @@ KINDS = {
     "betaalverzoek": True,   # online betaalverzoek (processes/pay_requests.py)
     "labels": False,         # labels gezet of weggehaald op ons planbord (processes/planboard_mirror.py)
     "kamer": False,          # reservatie op ons planbord naar een andere kamer verplaatst (zelfde periode)
+    "datums": False,         # andere aankomst/vertrek, gewijzigd in het venster van het verblijf
 }
 
 

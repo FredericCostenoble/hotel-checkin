@@ -3,7 +3,8 @@
 Kamers en verblijven komen uit rm/store.py (overgenomen uit Lighthouse door processes/planboard_sync.py); naam,
 kanaal, status en betaling van de gast uit de reservatie (tabel Reservations), als die er is.
 
-Wijzigen (edit): labels aan of uit, een periode buiten dienst zetten of weghalen. Alles wordt eerst bij ons bewaard
+Wijzigen (edit): labels aan of uit, naar een andere kamer (zelfde periode, verslepen), andere datums (alleen in het
+venster van het verblijf, nooit door verslepen), een periode buiten dienst zetten of weghalen. Alles wordt eerst bij ons bewaard
 (rm/store.py PlanboardEdits); de labels gaan bij de volgende robotrun ook naar Lighthouse als [naar_lighthouse]
 labels aan staat (processes/planboard_mirror.py). Buiten dienst moet het hotel voorlopig zelf in Lighthouse zetten.
 """
@@ -26,20 +27,25 @@ def view(hotel_id: str, start: str = "", days: int = 21) -> dict:
     days = max(1, min(int(days or 21), MAX_DAYS))
     end = first + timedelta(days=days)
     rooms = store.list_rooms(hotel_id)
-    stays = store.list_stays(hotel_id, first.isoformat(), end.isoformat())
     res = {r.reservation_id.lower(): r for r in guests.list_reservations(hotel_id)}
     edits = store.list_edits(hotel_id)
+    # Alle verblijven met hun kamer en datums zoals wij ze kennen, dan pas filteren op het venster
+    stays = [store.effective(s, edits) | {"source_unit": s["unit"], "source_arrival": s["arrival"],
+                                          "source_departure": s["departure"]} for s in store.list_stays(hotel_id)]
+    stays = sorted((s for s in stays if s["departure"] > first.isoformat() and s["arrival"] < end.isoformat()),
+                   key=lambda s: (s["arrival"], s["room"] or ""))
     out = []
     for s in stays:
         r = res.get((s.get("reservation") or "").lower())
         item = {k: s[k] for k in ("id", "kind", "reservation", "unit", "room", "arrival", "departure", "persons",
                                   "guest_name")}
-        item["labels"] = store.effective_labels(s, edits)
-        item["unit"] = store.effective_unit(s, edits)
-        item["moved_from"] = s["unit"] if item["unit"] != s["unit"] else ""
+        item["labels"] = s["labels"]
+        item["moved_from"] = s["source_unit"] if s["unit"] != s["source_unit"] else ""
+        item["dates_changed"] = (s["arrival"], s["departure"]) != (s["source_arrival"], s["source_departure"])
         item["own"] = s.get("source") == "monitor"  # eigen periode buiten dienst: weg te halen in de monitor
-        mine = [e for e in edits if e.get("stay") == s["id"] and e.get("kind") in ("label", "move")]
-        item["edits"] = [{k: e.get(k) for k in ("kind", "label", "on", "from_room", "to_room", "at", "by", "mirror",
+        mine = [e for e in edits if e.get("stay") == s["id"] and e.get("kind") in ("label", "move", "dates")]
+        item["edits"] = [{k: e.get(k) for k in ("kind", "label", "on", "from_room", "to_room", "from_arrival",
+                                                "from_departure", "to_arrival", "to_departure", "at", "by", "mirror",
                                                 "mirror_note")} for e in mine[-5:]]
         if r is not None:
             item.update({
@@ -79,6 +85,9 @@ def edit(hotel_id: str, body: dict, user: str) -> dict:
         msg = ("bewaard; gaat bij de volgende run van de robot ook naar Lighthouse" if mirror == "pending"
                else "bewaard, alleen bij ons (Naar Lighthouse: labels staat uit)")
         return {"ok": True, "message": msg, "mirror": mirror}
+    if action == "dates":
+        return _dates(hotel_id, str(body.get("stay") or ""), str(body.get("arrival") or ""),
+                      str(body.get("departure") or ""), user)
     if action == "move":
         return _move(hotel_id, str(body.get("stay") or ""), str(body.get("unit") or ""), user)
     if action == "ooo":
@@ -120,9 +129,9 @@ def _move(hotel_id: str, stay_id: str, unit: str, user: str) -> dict:
     current = store.effective_unit(stay, edits)
     if unit == current:
         return {"ok": True, "message": "staat al in die kamer", "mirror": ""}
-    for other in store.list_stays(hotel_id, stay["arrival"], stay["departure"]):
-        if other["id"] != stay["id"] and store.effective_unit(other, edits) == unit:
-            raise ValueError("kamer niet vrij in die periode")
+    arrival, departure = store.effective_dates(stay, edits)
+    if store.occupied(hotel_id, unit, arrival, departure, stay["id"], edits):
+        raise ValueError("kamer niet vrij in die periode")
     mirror = planboard_mirror.initial_state(hotel_id, "move")
     store.add_edit(hotel_id, {"kind": "move", "stay": stay["id"], "reservation": stay["reservation"],
                               "from_unit": current, "to_unit": unit,
@@ -130,4 +139,36 @@ def _move(hotel_id: str, stay_id: str, unit: str, user: str) -> dict:
                               "to_room": rooms[unit].get("room", ""), "by": user, "mirror": mirror})
     msg = ("bewaard; gaat bij de volgende run van de robot ook naar Lighthouse" if mirror == "pending"
            else "bewaard, alleen bij ons (Naar Lighthouse: andere kamer staat uit)")
+    return {"ok": True, "message": msg, "mirror": mirror}
+
+
+MAX_NIGHTS = 60
+
+
+def _dates(hotel_id: str, stay_id: str, arrival: str, departure: str, user: str) -> dict:
+    """Andere aankomst en vertrek voor een verblijf, in dezelfde kamer. De kamer moet de nieuwe periode vrij zijn.
+    Naar Lighthouse met [naar_lighthouse] datums; de beschikbaarheid naar de Channel Manager met
+    [naar_channel_manager] beschikbaarheid (zolang Lighthouse Reservation Manager draait, stuurt die ze zelf door)."""
+    from hotel_checkin.core import pms_copy
+
+    stay = store.get_stay(hotel_id, stay_id)
+    if not stay or stay["kind"] != "stay":
+        raise ValueError("verblijf")
+    a, d = date.fromisoformat(arrival), date.fromisoformat(departure)
+    if d <= a or (d - a).days > MAX_NIGHTS:
+        raise ValueError("periode")
+    edits = store.list_edits(hotel_id)
+    cur = store.effective(stay, edits)
+    if (cur["arrival"], cur["departure"]) == (a.isoformat(), d.isoformat()):
+        return {"ok": True, "message": "zelfde datums: niets te wijzigen", "mirror": ""}
+    if cur["unit"] and store.occupied(hotel_id, cur["unit"], a.isoformat(), d.isoformat(), stay["id"], edits):
+        raise ValueError("kamer niet vrij in de nieuwe periode")
+    mirror = planboard_mirror.initial_state(hotel_id, "dates")
+    cm = "pending" if pms_copy.cm_allowed(hotel_id, "beschikbaarheid") else "off"
+    store.add_edit(hotel_id, {"kind": "dates", "stay": stay["id"], "reservation": stay["reservation"],
+                              "unit": cur["unit"], "from_arrival": cur["arrival"], "from_departure": cur["departure"],
+                              "to_arrival": a.isoformat(), "to_departure": d.isoformat(), "by": user,
+                              "mirror": mirror, "cm": cm})
+    msg = ("bewaard; gaat bij de volgende run van de robot ook naar Lighthouse" if mirror == "pending"
+           else "bewaard, alleen bij ons (Naar Lighthouse: datums staat uit)")
     return {"ok": True, "message": msg, "mirror": mirror}

@@ -23,6 +23,7 @@ from hotel_checkin.rm import store
 
 TASK = "planbord_lighthouse"
 KIND = "labels"
+_KINDS = {"move": "kamer", "dates": "datums"}  # soort wijziging -> schakelaar in [naar_lighthouse]
 
 
 def enabled(hotel_id: str) -> bool:
@@ -34,8 +35,8 @@ def initial_state(hotel_id: str, kind: str) -> str:
     (buiten dienst: het hotel zet het zelf in Lighthouse)."""
     if kind == "label":
         return "pending" if enabled(hotel_id) else "local"
-    if kind == "move":
-        return "pending" if pms_copy.allowed(hotel_id, "kamer") else "local"
+    if kind in _KINDS:
+        return "pending" if pms_copy.allowed(hotel_id, _KINDS[kind]) else "local"
     return "manual"
 
 
@@ -66,7 +67,7 @@ def run(hotel_id: str, lh=None) -> dict:
     notes = []
     for e in todo:
         try:
-            kind = "kamer" if e.get("kind") == "move" else KIND
+            kind = _KINDS.get(e.get("kind"), KIND)
             if not pms_copy.allowed(hotel_id, kind):
                 store.set_mirror(hotel_id, e["id"], "local", f"Naar Lighthouse: {kind} (of alles) staat uit")
                 result["local"] += 1
@@ -82,15 +83,16 @@ def run(hotel_id: str, lh=None) -> dict:
                                  " of de zelftest van Lighthouse vond een probleem")
                 result["local"] += 1
                 continue
-            if e.get("kind") == "move":
-                note = _move(hotel_id, e, stay, lighthouse, lh)
+            if e.get("kind") in _KINDS:
+                note = (_move if e["kind"] == "move" else _dates)(hotel_id, e, stay, lighthouse, lh)
                 if note.startswith("fout"):
                     store.set_mirror(hotel_id, e["id"], "error", note)
                     result["errors"] += 1
                 else:
                     store.set_mirror(hotel_id, e["id"], "done", note)
                     result["done"] += 1
-                    notes.append(f"kamer {e.get('from_room') or '?'} naar {e.get('to_room') or '?'}")
+                    notes.append(f"kamer {e.get('from_room') or '?'} naar {e.get('to_room') or '?'}" if e["kind"] == "move"
+                                 else f"datums {e.get('to_arrival')} tot {e.get('to_departure')}")
                 continue
             board = lighthouse.reservation_labels(hotel_id, stay["reservation"], date.fromisoformat(stay["arrival"]),
                                                   date.fromisoformat(stay["departure"]), lh)
@@ -133,3 +135,20 @@ def _move(hotel_id: str, e: dict, stay: dict, lighthouse, lh) -> str:
                                   e["to_unit"], date.fromisoformat(stay["arrival"]),
                                   date.fromisoformat(stay["departure"]), lh)
     return "in Lighthouse naar de andere kamer gezet"
+
+
+def _dates(hotel_id: str, e: dict, stay: dict, lighthouse, lh) -> str:
+    """Andere datums in dezelfde kamer. Geeft de notitie; begint met "fout" als het niet kan."""
+    now = (stay.get("arrival"), stay.get("departure"))
+    if now == (e.get("to_arrival"), e.get("to_departure")):
+        return "stond al op die datums in Lighthouse"
+    if now != (e.get("from_arrival"), e.get("from_departure")):
+        return "fout: in Lighthouse intussen andere datums, niet gewijzigd"
+    unit = stay.get("unit") or ""
+    if not unit:
+        return "fout: nog niet geplaatst in Lighthouse, plaats de reservatie eerst in een kamer"
+    lighthouse.move_accommodation(hotel_id, stay["reservation"], stay["id"], unit, unit,
+                                  date.fromisoformat(stay["arrival"]), date.fromisoformat(stay["departure"]), lh,
+                                  new_arrival=date.fromisoformat(e["to_arrival"]),
+                                  new_departure=date.fromisoformat(e["to_departure"]))
+    return "in Lighthouse op de nieuwe datums gezet"

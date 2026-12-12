@@ -271,3 +271,31 @@ def test_move_sent_to_lighthouse(monkeypatch):
     pb.edit("lucca", {"action": "move", "stay": "acc-1", "unit": U1}, "f")  # terug naar 11
     lh_unit("unit-3")  # intussen in Lighthouse zelf naar een andere kamer: niet verplaatsen
     assert pm.run("lucca", lh=object())["errors"] == 1 and len(calls) == 1
+
+
+def test_dates_change_same_room(monkeypatch):
+    _copy(monkeypatch, datums=True)
+    _board()
+    store.replace_stays("lucca", "2026-12-01", "2027-01-31", [
+        {"id": "acc-1", "kind": "stay", "reservation": "res-1", "unit": U1, "room": "11", "arrival": "2026-12-13",
+         "departure": "2026-12-16", "persons": 2, "labels": [], "guest_name": "Meersseman Seppe"},
+        {"id": "acc-2", "kind": "stay", "reservation": "res-2", "unit": U1, "room": "11", "arrival": "2026-12-18",
+         "departure": "2026-12-20", "persons": 2, "labels": [], "guest_name": "B"}])
+    with pytest.raises(ValueError):  # kamer bezet vanaf 18/12
+        pb.edit("lucca", {"action": "dates", "stay": "acc-1", "arrival": "2026-12-14", "departure": "2026-12-19"}, "f")
+    with pytest.raises(ValueError):
+        pb.edit("lucca", {"action": "dates", "stay": "acc-1", "arrival": "2026-12-14", "departure": "2026-12-14"}, "f")
+    r = pb.edit("lucca", {"action": "dates", "stay": "acc-1", "arrival": "2026-12-14", "departure": "2026-12-18"}, "f")
+    assert r["mirror"] == "pending" and store.list_edits("lucca")[-1]["cm"] == "off"
+    s1 = next(s for s in pb.view("lucca", "2026-12-12", 14)["stays"] if s["id"] == "acc-1")
+    assert (s1["arrival"], s1["departure"], s1["dates_changed"]) == ("2026-12-14", "2026-12-18", True)
+    # de controle op vrije kamers gebruikt de nieuwe datums
+    store.save_rooms("lucca", [{"unit": U1, "room": "11", "name": "D", "position": 0},
+                               {"unit": U2, "room": "20", "name": "F", "position": 1}])
+    with pytest.raises(ValueError):  # B vroeger laten aankomen botst met de nieuwe datums van acc-1 (tot 18/12)
+        pb.edit("lucca", {"action": "dates", "stay": "acc-2", "arrival": "2026-12-17", "departure": "2026-12-20"}, "f")
+    calls = []
+    monkeypatch.setattr("hotel_checkin.pms.lighthouse.move_accommodation", lambda *a, **k: calls.append((a[3:7], k)))
+    assert pm.run("lucca", lh=object())["done"] == 1
+    assert calls == [((U1, U1, date(2026, 12, 13), date(2026, 12, 16)),
+                      {"new_arrival": date(2026, 12, 14), "new_departure": date(2026, 12, 18)})]
