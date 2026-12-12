@@ -227,13 +227,18 @@ def _api_ids(page, path: str) -> list[str]:
 
 
 def _library_selftest(lh: LighthouseSession) -> list[str]:
+    """De functies van pms/channel_manager.py op het echte systeem: aantallen, statussen, vormen. Geen namen."""
     from datetime import date, datetime, timedelta
 
     from hotel_checkin.pms import channel_manager as cmlib
     from hotel_checkin.pms.channel_manager_browser import ChannelManagerSession
+    from hotel_checkin.pms.channel_manager_parse import TZ
 
     cm = ChannelManagerSession.__new__(ChannelManagerSession)
     cm.hotel_id, cm.base, cm.lh = lh.hotel_id, CM_BASE, lh
+    hotel = lh.hotel_id
+    start = date.today()
+    end = start + timedelta(days=6)
     out: list[str] = []
 
     def step(name, fn):
@@ -242,32 +247,46 @@ def _library_selftest(lh: LighthouseSession) -> list[str]:
         except Exception as exc:  # noqa: BLE001
             out.append(f"- {name}: FOUT {type(exc).__name__}: {str(exc)[:200]}")
 
-    step("distributie", lambda: (lambda d: f"{len(d.room_types)} kamertypes CM, {len(d.rm_rates)} tarieven RM, "
-                                           f"{sum(1 for r in d.rm_rates if r.connected)} gekoppeld")(
-        cmlib.get_distribution(lh.hotel_id, cm)))
+    def distribution():
+        d = cmlib.get_distribution(hotel, cm)
+        linked = sum(1 for r in d.rm_rates if r.connected)
+        return f"{len(d.room_types)} kamertypes CM, {len(d.rm_rates)} tarieven RM, {linked} gekoppeld"
+
     rows: list = []
-    step("reservaties 7 dagen", lambda: (rows.extend(cmlib.get_reservations(
-        lh.hotel_id, datetime.now() - timedelta(days=7), cm)), f"{len(rows)} stuks, statussen "
-        f"{sorted({r.status for r in rows})}, kanalen {sorted({r.channel or '-' for r in rows})}")[1])
-    if rows:
-        def detail():
-            r = cmlib.get_reservation(lh.hotel_id, rows[0].number, cm)
-            rooms = "; ".join(f"type {x.room_type_id or '?'} tarief {'ja' if x.rate_plan else 'nee'} "
-                              f"{x.adults}+{x.children} {len(x.price_per_night)} nachten totaal {x.total}" for x in r.rooms)
-            return (f"status {r.status}, {r.arrival} > {r.departure}, totaal {r.total} {r.currency}, kamers: {rooms}, "
-                    f"virtuele kaart {r.virtual_card}, e-mail {'ja' if r.guest.email else 'nee'}, "
-                    f"nummer kanaal {'ja' if r.channel_reference else 'nee'}")
-        step("detail eerste reservatie", detail)
+
+    def reservations():
+        rows.extend(cmlib.get_reservations(hotel, datetime.now(TZ) - timedelta(days=7), cm))
+        statuses = sorted({r.status for r in rows})
+        channels = sorted({r.channel or "-" for r in rows})
+        return f"{len(rows)} stuks, statussen {statuses}, kanalen {channels}"
+
+    def detail():
+        r = cmlib.get_reservation(hotel, rows[0].number, cm)
+        rooms = "; ".join(f"type {x.room_type_id or '?'} tarief {'ja' if x.rate_plan else 'nee'} {x.adults}+"
+                          f"{x.children} {len(x.price_per_night)} nachten totaal {x.total}" for x in r.rooms)
+        return (f"status {r.status}, {r.arrival} > {r.departure}, totaal {r.total} {r.currency}, kamers: {rooms}, "
+                f"virtuele kaart {r.virtual_card}, e-mail {'ja' if r.guest.email else 'nee'}, "
+                f"nummer kanaal {'ja' if r.channel_reference else 'nee'}")
+
     chans: list = []
-    step("kanalen", lambda: (chans.extend(cmlib.get_channels(lh.hotel_id, cm)),
-                             ", ".join(f"{c.id} {c.name} ({'aan' if c.enabled else 'uit'})" for c in chans))[1])
-    start = date.today()
-    step("kalender alle kanalen 7 dagen", lambda: (lambda days: f"{len(days)} regels, voorbeeld "
-         f"{days[0] if days else '-'}")(cmlib.get_calendar(lh.hotel_id, start, start + timedelta(days=6), cm)))
+
+    def channels():
+        chans.extend(cmlib.get_channels(hotel, cm))
+        return ", ".join(f"{c.id} {c.name} ({'aan' if c.enabled else 'uit'})" for c in chans)
+
+    def calendar(channel_id=None):
+        days = cmlib.get_calendar(hotel, start, end, cm, channel_id)
+        return f"{len(days)} regels, voorbeeld {days[0] if days else '-'}"
+
+    step("distributie", distribution)
+    step("reservaties 7 dagen", reservations)
+    if rows:
+        step("detail eerste reservatie", detail)
+    step("kanalen", channels)
+    step("kalender alle kanalen 7 dagen", calendar)
     for c in [c for c in chans if c.enabled][:2]:
-        step(f"kalender kanaal {c.id} 7 dagen", lambda c=c: (lambda days: f"{len(days)} regels, voorbeeld "
-             f"{days[0] if days else '-'}")(cmlib.get_calendar(lh.hotel_id, start, start + timedelta(days=6), cm, c.id)))
-    return out + [""]
+        step(f"kalender kanaal {c.id} 7 dagen", lambda c=c: calendar(c.id))
+    return [*out, ""]
 
 
 def _describe(page) -> str:
