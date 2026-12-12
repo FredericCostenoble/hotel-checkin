@@ -261,6 +261,7 @@ def _calendar_code(page) -> list[str]:
         # een client met baseURL (bv. "/api/Availability"): ruime uitsnede vanaf de oproep
         saves = list(re.finditer(r'(?:\.(?:post|put|patch)\(\s*|method:\s*"(?:post|put|patch)"\s*,\s*url:\s*)'
                                  r'"(/api/[Aa]vailability[^"]*|/(?!api)[A-Za-z][^"]{0,60})"', code))
+        saves.sort(key=lambda m: "vailab" not in code[max(0, m.start() - 400):m.start() + 400].lower())
         out.append(f"  bewaar-oproepen: {len(saves)}")
         for m in saves[:25]:
             out.append(f"  >>> {m.group(1)}: ..." + re.sub(r"\s+", " ", code[max(0, m.start() - 800):m.start() + 1500])
