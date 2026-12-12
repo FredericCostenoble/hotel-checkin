@@ -2,7 +2,8 @@
 # (pms/explore_channel_manager.py). Draait in de robotcontainer van TST (Container Apps Job), want alleen die mag de
 # geheimen van de robotgebruiker (wachtwoord, TOTP) uit Key Vault lezen. De geplande robotruns veranderen niet:
 # deze uitvoering start de job eenmalig met een ander commando (zonder streepjes: az leest die als eigen opties).
-# Uitvoer zonder gastgegevens (koppen, kolomtitels, velden, linkpatronen, vorm van JSON-antwoorden), uit de containerlog.
+# Uitvoer zonder gastgegevens (koppen, kolomtitels, velden, linkpatronen, vorm van JSON-antwoorden, gemaskeerde opbouw),
+# via de opslag (tabel PmsEvidence): de containerlog komt niet altijd in Log Analytics.
 name: Verken Channel Manager
 on:
   workflow_dispatch:
@@ -49,26 +50,33 @@ jobs:
             echo "$st"; [ "$st" = "Running" ] || [ "$st" = "Processing" ] || break; sleep 15
           done
           echo "EX=$ex" >> "$GITHUB_ENV"
-      - name: Uitvoer uit de containerlog
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[storage]'
+      - name: Uitvoer uit de opslag (PmsEvidence, deel channel-manager-explore)
+        run: |
+          export STORAGE_TABLE_ENDPOINT=$(az storage account list -g "rg-checkin-tst" --query "[0].primaryEndpoints.table" -o tsv)
+          mkdir -p out
+          python - <<'PY'
+          from hotel_checkin.guests import repository as g
+          rows = [e for e in g.evidence_list("${{ inputs.hotel }}") if e.get("part") == "channel-manager-explore"]
+          if not rows:
+              raise SystemExit("Geen verkenning gevonden in de opslag")
+          print("Verkenning:", rows[0]["key"])
+          open("out/structuur.md", "w", encoding="utf-8").write(g.get_evidence("${{ inputs.hotel }}", rows[0]["key"]) or "")
+          PY
+          cat out/structuur.md
+      - name: Containerlog (fouten)
+        if: always()
         run: |
           [ -n "${{ inputs.execution }}" ] && EX="${{ inputs.execution }}"
-          rg="rg-checkin-tst"
-          ws=$(az resource list -g "$rg" --resource-type Microsoft.OperationalInsights/workspaces --query "[0].name" -o tsv)
-          wsid=$(az monitor log-analytics workspace show -g "$rg" -n "$ws" --query customerId -o tsv)
-          q="ContainerAppConsoleLogs_CL | where ContainerGroupName_s startswith '$EX' | project Log_s"
-          mkdir -p out
-          # De log komt met vertraging binnen in Log Analytics: wachten tot de laatste regel ("Klaar" of een fout) er is
-          for i in $(seq 1 30); do
-            az monitor log-analytics query -w "$wsid" --analytics-query "$q" -o json > out/log.json 2>out/err.txt || { head -c 500 out/err.txt; echo "[]" > out/log.json; }
-            echo "regels: $(jq length out/log.json)"
-            [ "$i" = 1 ] && az monitor log-analytics query -w "$wsid" -o tsv --analytics-query "ContainerAppConsoleLogs_CL | where TimeGenerated > ago(3h) | summarize n=count(), cm=countif(Log_s startswith 'CM|') by ContainerGroupName_s | order by n desc | take 15" || true
-            jq -e '[.[].Log_s] | any(test("Klaar:|Traceback|Error"))' out/log.json >/dev/null && { sleep 45; az monitor log-analytics query -w "$wsid" --analytics-query "$q" -o json > out/log.json; break; }
-            sleep 30
-          done
-          jq -r '[.[].Log_s | select(startswith("CM|"))] | sort | .[] | sub("^CM\\|[0-9]+\\|"; "")' out/log.json > out/structuur.md
-          cat out/structuur.md
-          echo "--- overige log"
-          jq -r '.[].Log_s | select(startswith("CM|") | not)' out/log.json | cut -c1-500 | tail -40
+          ws=$(az resource list -g rg-checkin-tst --resource-type Microsoft.OperationalInsights/workspaces --query "[0].name" -o tsv)
+          wsid=$(az monitor log-analytics workspace show -g rg-checkin-tst -n "$ws" --query customerId -o tsv)
+          az monitor log-analytics query -w "$wsid" -o json --analytics-query \
+            "ContainerAppConsoleLogs_CL | where ContainerGroupName_s startswith '$EX' and not(Log_s startswith 'CM|') | order by TimeGenerated asc | project Log_s | take 80" \
+            | jq -r '.[].Log_s' | cut -c1-500 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -8,7 +8,7 @@ zoekt de weg naar de Channel Manager en beschrijft de pagina's over reservaties.
 Klikt niets aan behalve gewone links (navigeren), vult niets in en wijzigt niets.
 
 Schrijft naar lighthouse-explore/channel-manager/ (niet in git):
-- structuur.md: opbouw van de pagina's ZONDER gastgegevens (koppen, kolomtitels, velden, linkpatronen
+- structuur.md (in de robotcontainer ook in de opslag, tabel PmsEvidence, deel channel-manager-explore): opbouw van de pagina's ZONDER gastgegevens (koppen, kolomtitels, velden, linkpatronen
   met id's vervangen) en de achtergrondverzoeken (adres en sleutels van JSON-antwoorden, geen waarden).
   Dit bestand mag gedeeld worden.
 """
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 from urllib.parse import urlparse
@@ -88,6 +89,38 @@ class _Recorder:
         return "\n".join(lines) + "\n\n"
 
 
+# Opbouw van het hoofdgedeelte (tabel of lijst) met alle inhoud gemaskeerd: letters worden x, cijfers 9.
+# Alleen kolomtitels, labels en knoppen blijven leesbaar. Zo zien we klassen, structuur en datumformaat, geen gastgegevens.
+_SKELETON_JS = r"""() => {
+  const root = document.querySelector('table') ? document.querySelector('table').closest('section, main, .content, .container, body')
+             : (document.querySelector('main, [role=main], .content, #content') || document.body);
+  const c = root.cloneNode(true);
+  c.querySelectorAll('script, style, svg, img, noscript').forEach(e => e.remove());
+  c.querySelectorAll('tbody').forEach(tb => [...tb.children].slice(3).forEach(r => r.remove()));
+  const walk = (n, k) => {
+    if (n.nodeType === 3) { if (!k && n.textContent.trim()) n.textContent = n.textContent.replace(/\p{L}/gu, 'x').replace(/\d/g, '9'); return; }
+    if (n.nodeType !== 1) return;
+    for (const a of [...n.attributes]) {
+      if (/^(class|id|role|type|name|for|data-[\w-]*field[\w-]*|aria-label)$/.test(a.name)) continue;
+      if (a.name === 'href') { n.setAttribute('href', a.value.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, '{uuid}').replace(/\d{2,}/g, '{n}').replace(/=[^&]*/g, '=')); continue; }
+      n.setAttribute(a.name, a.value.replace(/\p{L}/gu, 'x').replace(/\d/g, '9').slice(0, 40));
+    }
+    if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') n.setAttribute('value', '');
+    const kk = k || /^(TH|THEAD|LABEL|BUTTON|LEGEND|H1|H2|H3|H4|NAV)$/.test(n.tagName);
+    n.childNodes.forEach(ch => walk(ch, kk));
+  };
+  walk(c, false);
+  return c.outerHTML.replace(/\s+/g, ' ').slice(0, 12000);
+}"""
+
+
+def _skeleton(page) -> str:
+    try:
+        return "Opbouw (gemaskeerd):\n" + page.evaluate(_SKELETON_JS) + "\n\n"
+    except Exception as exc:  # noqa: BLE001
+        return f"Opbouw niet gelezen ({type(exc).__name__})\n\n"
+
+
 def _describe(page) -> str:
     try:
         info = page.evaluate(_JS)
@@ -150,6 +183,7 @@ def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
         if not login and status != "?" and int(status) < 400:
             reached.append(page.url)
             report.append(_describe(page))
+            report.append(_skeleton(page))
             # Apps/hotels in het menu (bv. app.mylighthouse.com): tekst + patroon
             links = [(t, _pattern(h)) for t, h in _nav_links(page) if t]
             report.append("Menulinks: " + "; ".join(f"{t} = {h}" for t, h in dict.fromkeys(links))[:3000])
@@ -178,6 +212,7 @@ def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
             page.goto(href)
             _settle(page)
             report.append(_describe(page))
+            report.append(_skeleton(page))
         except Exception as exc:  # noqa: BLE001
             report.append(f"## {_pattern(href)}\n(fout {type(exc).__name__})\n")
 
@@ -200,6 +235,12 @@ def main() -> None:
         report.append(f"\nGESTOPT: {type(exc).__name__}: {str(exc)[:300]}")
     text = "\n".join(report)
     (OUT / "structuur.md").write_text(text, encoding="utf-8")
+    if os.environ.get("STORAGE_TABLE_ENDPOINT"):  # in de robotcontainer: bewaren, de workflow haalt het op
+        from hotel_checkin.guests import repository as guests
+
+        key = guests.save_evidence(args.hotel_id, "channel-manager-explore", {"part": "channel-manager-explore",
+                                   "why": "verkenning Channel Manager"}, text, keep=1000)
+        print(f"Bewaard in de opslag: {key}", flush=True)
     # Genummerde regels: in de containerlog (Log Analytics) kan de volgorde anders binnenkomen
     for i, line in enumerate(text.splitlines(), 1):
         print(f"CM|{i:05d}|{line}", flush=True)
