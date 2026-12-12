@@ -62,9 +62,20 @@
   </section>
 </section>
 <section id="tab-planboard" class="content v2" hidden>
+<div class="pbwork" id="pb-work">
+<div class="pbboard" id="pb-board">
   <div class="ph"><div><h1 data-t="nav_planboard"></h1><div class="sub"><span data-t="pb_sub"></span> <span id="pb-sync"></span></div></div>
     <div class="row" style="gap:8px;align-items:center"><div class="seg" role="radiogroup" id="pb-period" aria-label="Periode"><label data-days="7"><input type="radio" name="pbp"><span data-t="pb_week"></span></label><label data-days="14"><input type="radio" name="pbp"><span data-t="pb_2weeks"></span></label><label data-days="31"><input type="radio" name="pbp"><span data-t="pb_month"></span></label><label data-days="62"><input type="radio" name="pbp"><span data-t="pb_2months"></span></label><label data-days="92"><input type="radio" name="pbp"><span data-t="pb_3months"></span></label></div><button id="pb-prev" class="btn2" type="button" aria-label="&lt;">&lsaquo;</button><input id="pb-start" class="input" type="date" style="width:auto"><button id="pb-next" class="btn2" type="button" aria-label="&gt;">&rsaquo;</button><button id="pb-today" class="btn2" type="button"><span data-t="pb_today"></span></button></div></div>
   <section class="card"><div id="pb-wrap" class="pb-wrap"></div><div id="pb-legend" class="cb small muted"></div></section>
+  <div class="hint" id="pb-hint" data-t="pb_hint" hidden></div>
+</div>
+<div class="pbrail rail-board" id="pb-rail-board" hidden><button type="button" id="pb-show-board" data-t-label="pb_board_show" data-t-title="pb_board_show"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span class="vt" data-t="nav_planboard"></span></div>
+<div class="pbside" id="pb-side" hidden>
+  <div class="pbsplit" id="pb-split"><button class="cbtn" type="button" id="pb-hide-board" data-t-label="pb_board_hide" data-t-title="pb_board_hide"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="grip" type="button" id="pb-grip" data-t-label="pb_grip" data-t-title="pb_grip_tip"><span></span></button><span class="wtag" id="pb-wtag"></span><button class="cbtn" type="button" id="pb-hide-pane" data-t-label="pb_pane_hide" data-t-title="pb_pane_hide"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  <aside class="rp" id="rp"></aside>
+</div>
+<div class="pbrail rail-pane" id="pb-rail-pane" hidden><button type="button" id="pb-show-pane" data-t-label="pb_pane_show" data-t-title="pb_pane_show"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="vt" id="pb-rail-name"></span></div>
+</div>
 </section>
 <section id="tab-today" class="content v2" hidden></section>
 <section id="tab-detail" class="content v2" hidden></section>

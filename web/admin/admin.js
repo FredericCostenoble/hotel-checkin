@@ -211,7 +211,7 @@ Object.assign(T.nl, {
   rx_f_kort: ["Kort", "In de sms, na het kamernummer."],
   rx_f_toegang: ["Toegang", "Uitleg onder de code in de mail, bv. hoe de gast bij de eigen ingang komt."],
   rx_lang: { nl: "Nederlands", fr: "Frans", en: "Engels", de: "Duits" }, dlg_delete: "Verwijderen", dlg_reset: "Terugzetten", dlg_leave: "Niet bewaren en verder",
-  nav_lists: "Lijsten", nav_planboard: "Planbord", pb_sub: "Overgenomen uit Lighthouse. Klik op een verblijf voor de labels, versleep het naar een andere kamer (zelfde periode), of klik op een lege dag om een kamer buiten dienst te zetten.", pb_today: "Vandaag", pb_week: "Week", pb_2weeks: "2 weken", pb_month: "Maand", pb_2months: "2 maanden", pb_3months: "3 maanden", pb_synced: (d, m) => `Laatst bijgewerkt ${d}, om de ${m} minuten.`, pb_never: "Nog niet overgenomen: de robot doet dit bij zijn volgende run.", pb_unplaced: "Niet geplaatst", pb_ooo: "Buiten dienst", pb_l_in: "ingecheckt", pb_l_out: "uitgecheckt", pb_l_paid: "betaald", pb_l_open: "nog te betalen", pb_l_unknown: "niet gekend in de monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, pb_free_tip: "Klik om deze kamer buiten dienst te zetten", pb_room: "Kamer", pb_on: "aan", pb_off: "uit", pb_history: "Wijzigingen", pb_open_res: "Reservatie openen", pb_no_labels: "Nog geen labels gekend: de robot neemt ze over bij zijn volgende run.", pb_to_lh_on: "Wordt eerst bij ons bewaard en gaat bij de volgende run van de robot ook naar Lighthouse.", pb_to_lh_off: "Wordt alleen bij ons bewaard (instellingen, Naar Lighthouse kopiëren: labels staat uit).", pb_m_pending: "wacht op de robot", pb_m_done: "in Lighthouse", pb_m_local: "alleen bij ons", pb_m_manual: "zelf in Lighthouse zetten", pb_m_error: "fout", pb_ooo_lh: "Deze periode buiten dienst komt uit Lighthouse. Wijzig ze daar; de robot neemt ze over.", pb_ooo_remove_q: (a, b) => `Periode buiten dienst van ${a} tot en met ${b} weghalen? Staat ze ook in Lighthouse, haal ze daar dan zelf weg.`, pb_ooo_remove: "Weghalen", pb_ooo_add_q: "Wordt bij ons bewaard. Zet deze periode voorlopig ook zelf in Lighthouse (buiten dienst): de robot doet dat nog niet.", pb_ooo_add: "Buiten dienst zetten", pb_from: "Van", pb_to: "Tot en met", pb_note: "Reden (optioneel)", pb_move: "Verplaatsen", pb_move_title: "Andere kamer", pb_move_q: (g, a, b, f, to) => `${g} van kamer ${a} naar kamer ${b} verplaatsen, voor dezelfde periode (${f} tot ${to})? De datums wijzig je in het detail van de reservatie.`, pb_moved: (a, b) => `kamer ${a} naar ${b}`, pb_moved_tip: "Bij ons naar deze kamer verplaatst", pb_dates_tip: "Datums bij ons gewijzigd", pb_dated: (a, b, c, d) => `datums ${a} tot ${b} naar ${c} tot ${d}`, pb_dates: "Datums", pb_arrival: "Aankomst", pb_departure: "Vertrek", pb_dates_save: "Datums opslaan", pb_dates_help: "Zelfde kamer; die moet de nieuwe periode vrij zijn. Een andere kamer: versleep het verblijf op het planbord.", pb_dates_ota: "Boeking via een kanaal: laat de datums ook bij het kanaal wijzigen (de gast of het kanaal), anders klopt het daar niet meer.", nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
+  nav_lists: "Lijsten", nav_planboard: "Planbord", pb_sub: "Overgenomen uit Lighthouse. Klik op een verblijf voor de labels, versleep het naar een andere kamer (zelfde periode), of klik op een lege dag om een kamer buiten dienst te zetten.", pb_today: "Vandaag", pb_week: "Week", pb_2weeks: "2 weken", pb_month: "Maand", pb_2months: "2 maanden", pb_3months: "3 maanden", pb_synced: (d, m) => `Laatst bijgewerkt ${d}, om de ${m} minuten.`, pb_never: "Nog niet overgenomen: de robot doet dit bij zijn volgende run.", pb_unplaced: "Niet geplaatst", pb_ooo: "Buiten dienst", pb_l_in: "ingecheckt", pb_l_out: "uitgecheckt", pb_l_paid: "betaald", pb_l_open: "nog te betalen", pb_l_unknown: "niet gekend in de monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, pb_free_tip: "Klik om deze kamer buiten dienst te zetten", pb_room: "Kamer", pb_on: "aan", pb_off: "uit", pb_history: "Wijzigingen", pb_open_res: "Reservatie openen", pb_no_labels: "Nog geen labels gekend: de robot neemt ze over bij zijn volgende run.", pb_to_lh_on: "Wordt eerst bij ons bewaard en gaat bij de volgende run van de robot ook naar Lighthouse.", pb_to_lh_off: "Wordt alleen bij ons bewaard (instellingen, Naar Lighthouse kopiëren: labels staat uit).", pb_m_pending: "wacht op de robot", pb_m_done: "in Lighthouse", pb_m_local: "alleen bij ons", pb_m_manual: "zelf in Lighthouse zetten", pb_m_error: "fout", pb_ooo_lh: "Deze periode buiten dienst komt uit Lighthouse. Wijzig ze daar; de robot neemt ze over.", pb_ooo_remove_q: (a, b) => `Periode buiten dienst van ${a} tot en met ${b} weghalen? Staat ze ook in Lighthouse, haal ze daar dan zelf weg.`, pb_ooo_remove: "Weghalen", pb_ooo_add_q: "Wordt bij ons bewaard. Zet deze periode voorlopig ook zelf in Lighthouse (buiten dienst): de robot doet dat nog niet.", pb_ooo_add: "Buiten dienst zetten", pb_from: "Van", pb_to: "Tot en met", pb_note: "Reden (optioneel)", pb_move: "Verplaatsen", pb_move_title: "Andere kamer", pb_move_q: (g, a, b, f, to) => `${g} van kamer ${a} naar kamer ${b} verplaatsen, voor dezelfde periode (${f} tot ${to})? De datums wijzig je in het detail van de reservatie.`, pb_moved: (a, b) => `kamer ${a} naar ${b}`, pb_moved_tip: "Bij ons naar deze kamer verplaatst", pb_dates_tip: "Datums bij ons gewijzigd", pb_dated: (a, b, c, d) => `datums ${a} tot ${b} naar ${c} tot ${d}`, pb_dates: "Datums", pb_arrival: "Aankomst", pb_departure: "Vertrek", pb_dates_save: "Datums opslaan", pb_dates_help: "Zelfde kamer; die moet de nieuwe periode vrij zijn. Een andere kamer: versleep het verblijf op het planbord.", pb_dates_ota: "Boeking via een kanaal: laat de datums ook bij het kanaal wijzigen (de gast of het kanaal), anders klopt het daar niet meer.", pb_hint: "Sleep de grijze balk om de breedte te kiezen (of pijltjes links en rechts). Met de ronde knoppen klap je een kant in. De breedte wordt per gebruiker onthouden.", pb_board_show: "Planbord uitklappen", pb_board_hide: "Planbord inklappen", pb_pane_show: "Detail uitklappen", pb_pane_hide: "Detail inklappen", pb_grip: "Breedte van planbord en detail aanpassen", pb_grip_tip: "Sleep om de breedte te kiezen", pb_l_sel: "Open in detail", rp_full: "Volledig scherm", rp_close: "Sluiten (Esc)", rp_sel: "Open in het planbord", rp_ov: "Overzicht", rp_msg: "Berichten", rp_log: "Log", rp_labels: "Labels", rp_cancel: "Annuleren", rp_save: "Bewaren", rp_pins_due: "Worden gemaakt op {d}, als de kamer betaald is.", rp_pins_none: "Nog geen pincodes.", rp_code_from: d => `Code vanaf ${d}`, rp_code_made: "Code gemaakt", rp_open: a => `${a} open`, rp_paid: "Betaald", rp_form_no: "Geen formulier", rp_form_ok: "Formulier ingevuld", rp_msgs_on: "Berichten aan", rp_msgs_off: "Berichten uit", rp_last: "Laatste pogingen", rp_all_log: "Alles in Log", rp_log_all: "Alle pogingen en gebeurtenissen", rp_room: (n, name) => `kamer ${n}${name ? " " + name : ""}`, rp_unknown: "Deze reservatie is (nog) niet gekend in de monitor: hieronder staat wat het planbord weet.", rp_loading: "Laden...", rp_notfound: "Reservatie niet gevonden.", rp_none: "Nog geen berichten of gebeurtenissen.", rp_period: "Periode", nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
   tst_bar: "Testomgeving: berichten gaan alleen naar de testadressen", env_name_prd: "Productie", env_name_tst: "Testomgeving",
   r_invoice: "Factuur achteraf", r_invoice_tip: "Betaalt op factuur achteraf (instelling bij de gast): geen online betaling, pincode zonder betaling",
   gp_pay: "Betaling", gp_invoice: "Betaalt op factuur achteraf (kamer en toeristenbelasting)", gp_invoice_help: "Bv. een firma die achteraf op factuur betaalt. Voor al de reservaties van deze gast: geen betaalverzoek en geen betaalknop, de pincode komt zonder online betaling, en de gast leest dat er achteraf een factuur volgt.",
@@ -310,7 +310,7 @@ Object.assign(T.en, {
   rx_f_kort: ["Short", "In the SMS, after the room number."],
   rx_f_toegang: ["Access", "Explanation under the code in the mail, e.g. how the guest gets to the own entrance."],
   rx_lang: { nl: "Dutch", fr: "French", en: "English", de: "German" }, dlg_delete: "Delete", dlg_reset: "Reset", dlg_leave: "Leave without saving",
-  nav_lists: "Lists", nav_planboard: "Planboard", pb_sub: "Copied from Lighthouse. Click a stay for its labels, drag it to another room (same period), or click an empty day to put a room out of service.", pb_today: "Today", pb_week: "Week", pb_2weeks: "2 weeks", pb_month: "Month", pb_2months: "2 months", pb_3months: "3 months", pb_synced: (d, m) => `Last updated ${d}, every ${m} minutes.`, pb_never: "Not copied yet: the robot does this on its next run.", pb_unplaced: "Not placed", pb_ooo: "Out of order", pb_l_in: "checked in", pb_l_out: "checked out", pb_l_paid: "paid", pb_l_open: "to pay", pb_l_unknown: "not known in the monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, pb_free_tip: "Click to put this room out of service", pb_room: "Room", pb_on: "on", pb_off: "off", pb_history: "Changes", pb_open_res: "Open reservation", pb_no_labels: "No labels known yet: the robot copies them at its next run.", pb_to_lh_on: "Stored with us first, and also sent to Lighthouse at the robot's next run.", pb_to_lh_off: "Stored with us only (settings, Copy to Lighthouse: labels is off).", pb_m_pending: "waiting for the robot", pb_m_done: "in Lighthouse", pb_m_local: "with us only", pb_m_manual: "set it in Lighthouse yourself", pb_m_error: "error", pb_ooo_lh: "This out of service period comes from Lighthouse. Change it there; the robot copies it.", pb_ooo_remove_q: (a, b) => `Remove the out of service period from ${a} up to and including ${b}? If it is also in Lighthouse, remove it there yourself.`, pb_ooo_remove: "Remove", pb_ooo_add_q: "Stored with us. For now, also set this period in Lighthouse yourself (out of service): the robot does not do that yet.", pb_ooo_add: "Put out of service", pb_from: "From", pb_to: "Up to and including", pb_note: "Reason (optional)", pb_move: "Move", pb_move_title: "Other room", pb_move_q: (g, a, b, f, to) => `Move ${g} from room ${a} to room ${b}, for the same period (${f} to ${to})? Change the dates in the reservation detail.`, pb_moved: (a, b) => `room ${a} to ${b}`, pb_moved_tip: "Moved to this room by us", pb_dates_tip: "Dates changed by us", pb_dated: (a, b, c, d) => `dates ${a} to ${b} changed to ${c} to ${d}`, pb_dates: "Dates", pb_arrival: "Arrival", pb_departure: "Departure", pb_dates_save: "Save dates", pb_dates_help: "Same room; it must be free for the new period. Another room: drag the stay on the planboard.", pb_dates_ota: "Booking via a channel: have the dates changed at the channel too (by the guest or the channel), otherwise it no longer matches there.", nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
+  nav_lists: "Lists", nav_planboard: "Planboard", pb_sub: "Copied from Lighthouse. Click a stay for its labels, drag it to another room (same period), or click an empty day to put a room out of service.", pb_today: "Today", pb_week: "Week", pb_2weeks: "2 weeks", pb_month: "Month", pb_2months: "2 months", pb_3months: "3 months", pb_synced: (d, m) => `Last updated ${d}, every ${m} minutes.`, pb_never: "Not copied yet: the robot does this on its next run.", pb_unplaced: "Not placed", pb_ooo: "Out of order", pb_l_in: "checked in", pb_l_out: "checked out", pb_l_paid: "paid", pb_l_open: "to pay", pb_l_unknown: "not known in the monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, pb_free_tip: "Click to put this room out of service", pb_room: "Room", pb_on: "on", pb_off: "off", pb_history: "Changes", pb_open_res: "Open reservation", pb_no_labels: "No labels known yet: the robot copies them at its next run.", pb_to_lh_on: "Stored with us first, and also sent to Lighthouse at the robot's next run.", pb_to_lh_off: "Stored with us only (settings, Copy to Lighthouse: labels is off).", pb_m_pending: "waiting for the robot", pb_m_done: "in Lighthouse", pb_m_local: "with us only", pb_m_manual: "set it in Lighthouse yourself", pb_m_error: "error", pb_ooo_lh: "This out of service period comes from Lighthouse. Change it there; the robot copies it.", pb_ooo_remove_q: (a, b) => `Remove the out of service period from ${a} up to and including ${b}? If it is also in Lighthouse, remove it there yourself.`, pb_ooo_remove: "Remove", pb_ooo_add_q: "Stored with us. For now, also set this period in Lighthouse yourself (out of service): the robot does not do that yet.", pb_ooo_add: "Put out of service", pb_from: "From", pb_to: "Up to and including", pb_note: "Reason (optional)", pb_move: "Move", pb_move_title: "Other room", pb_move_q: (g, a, b, f, to) => `Move ${g} from room ${a} to room ${b}, for the same period (${f} to ${to})? Change the dates in the reservation detail.`, pb_moved: (a, b) => `room ${a} to ${b}`, pb_moved_tip: "Moved to this room by us", pb_dates_tip: "Dates changed by us", pb_dated: (a, b, c, d) => `dates ${a} to ${b} changed to ${c} to ${d}`, pb_dates: "Dates", pb_arrival: "Arrival", pb_departure: "Departure", pb_dates_save: "Save dates", pb_dates_help: "Same room; it must be free for the new period. Another room: drag the stay on the planboard.", pb_dates_ota: "Booking via a channel: have the dates changed at the channel too (by the guest or the channel), otherwise it no longer matches there.", pb_hint: "Drag the grey bar to choose the width (or use the left and right arrow keys). The round buttons collapse one side. The width is remembered per user.", pb_board_show: "Expand planboard", pb_board_hide: "Collapse planboard", pb_pane_show: "Expand detail", pb_pane_hide: "Collapse detail", pb_grip: "Adjust the width of planboard and detail", pb_grip_tip: "Drag to choose the width", pb_l_sel: "Open in detail", rp_full: "Full screen", rp_close: "Close (Esc)", rp_sel: "Open on the planboard", rp_ov: "Overview", rp_msg: "Messages", rp_log: "Log", rp_labels: "Labels", rp_cancel: "Cancel", rp_save: "Save", rp_pins_due: "Will be created on {d}, once the room is paid.", rp_pins_none: "No PIN codes yet.", rp_code_from: d => `Code from ${d}`, rp_code_made: "Code created", rp_open: a => `${a} open`, rp_paid: "Paid", rp_form_no: "No form", rp_form_ok: "Form filled in", rp_msgs_on: "Messages on", rp_msgs_off: "Messages off", rp_last: "Latest attempts", rp_all_log: "All in Log", rp_log_all: "All attempts and events", rp_room: (n, name) => `room ${n}${name ? " " + name : ""}`, rp_unknown: "This reservation is not (yet) known in the monitor: below is what the planboard knows.", rp_loading: "Loading...", rp_notfound: "Reservation not found.", rp_none: "No messages or events yet.", rp_period: "Period", nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
   tst_bar: "Test environment: messages only go to the test addresses", env_name_prd: "Production", env_name_tst: "Test environment",
   r_invoice: "Invoice afterwards", r_invoice_tip: "Pays by invoice afterwards (guest setting): no online payment, PIN code without payment",
   gp_pay: "Payment", gp_invoice: "Pays by invoice afterwards (room and city tax)", gp_invoice_help: "E.g. a company that pays by invoice afterwards. For all reservations of this guest: no payment request and no pay button, the PIN code comes without online payment, and the guest reads that an invoice follows afterwards.",
@@ -600,12 +600,14 @@ function setLang(l) {
   const mkMore = document.getElementById("list-send-ch"); if (mkMore) mkMore.setAttribute("aria-label", t("ls_more"));
   document.querySelectorAll("[data-tp]").forEach(e => { e.placeholder = t(e.dataset.tp); });
   document.querySelectorAll("[data-tt]").forEach(e => { e.title = t(e.dataset.tt); });
+  document.querySelectorAll("[data-t-label]").forEach(e => { e.setAttribute("aria-label", t(e.dataset.tLabel)); });
+  document.querySelectorAll("[data-t-title]").forEach(e => { e.title = t(e.dataset.tTitle); });
   document.querySelectorAll("[data-lang]").forEach(b => { b.classList.toggle("active", b.dataset.lang === lang); b.classList.toggle("on", b.dataset.lang === lang); });
   const envNow = ($("#env")?.textContent || "").trim().toLowerCase();
   if ($("#envname")) $("#envname").textContent = t("env_name_" + envNow) || "";
   if ($("#env-switch") && !$("#env-switch").hidden) $("#env-switch").textContent = t("env_to_" + (envNow === "tst" ? "prd" : "tst"));
   renderSwitches();
-  if (PAGE === "main") { render(); renderGuests(); LIST_KINDS.forEach(k => renderList(k)); } else if (PAGE === "settings") { renderWorkflow(); renderSettings(); renderWhatsapp(); if (runsData) renderRuns(runsData); }
+  if (PAGE === "main") { render(); renderGuests(); LIST_KINDS.forEach(k => renderList(k)); if (typeof rpRender === "function") rpRender(); } else if (PAGE === "settings") { renderWorkflow(); renderSettings(); renderWhatsapp(); if (runsData) renderRuns(runsData); }
 }
 
 // Hoofdschakelaars van het gekozen hotel, altijd zichtbaar bovenaan (groen = aan, grijs = uit)
@@ -1129,19 +1131,8 @@ function openDetail(id) {
   window.scrollTo(0, 0);
 }
 
-function renderDetail() {
-  const r = rows.find(x => x.id === detailId), el = $("#tab-detail");
-  if (!r || el.hidden) return;
-  const mode = (hotelNow().switches || {}).berichten || "uit";
-  const n = nights(r);
-  const sub = [`${dday(r.arrival)} ${t("stay_to")} ${dday(r.departure)} ${r.departure.slice(0, 4)} (${t("d_nights", n)})`,
-    r.rooms.length ? t("d_rooms", r.rooms.join(` ${t("d_and")} `)) : r.room_type, r.guests != null ? t("d_persons", r.guests) : "",
-    [r.source, t("r_flow", t("flow_" + r.flow) || r.flow)].filter(Boolean).join(", "), r.rate_plan].filter(Boolean).join(" · ");
-  const acts = [r.mock && `<a class="btn2" href="demo.html#${esc(r.id)}">${IC(P.clock)}${esc(t("d_mock"))}</a>`,
-    r.mock && `<a class="btn2" href="#" id="d-mock-del">${esc(t("d_mock_del"))}</a>`,
-    r.lighthouse_url && `<a class="btn2" href="${esc(r.lighthouse_url)}" target="_blank" rel="noopener">${IC(P.ext)}${esc(t("d_open_lh"))}</a>`,
-    r.app_link && `<a class="btn2" href="${esc(r.app_link)}" target="_blank" rel="noopener">${IC(P.eye)}${esc(t("d_app"))}</a>`,
-    r.guest_id && guestById(r.guest_id) && `<a class="btn2" href="#" id="d-guest">${IC(P.users)}${esc(t("d_profile"))}</a>`].filter(Boolean).join("");
+// Tijdlijn van de berichten (detail en zijpaneel): elke stap uit de planning met de kanalen en de laatste poging per kanaal
+function detailSteps(r) {
   // Tijdlijn: elke stap uit de planning met de kanalen en de laatste poging per kanaal
   const KIND = { sent: ["c-ok", "b-ok", P.check, "d_sent"], failed: ["c-err", "b-err", P.x, "d_failed"], due: ["c-wait", "b-wait", P.clock, "d_planned"],
     planned: ["c-wait", "b-wait", P.clock, "d_planned"], missed: ["c-cond", "b-warn", P.dots, "d_missed"], cond: ["c-cond", "b-warn", P.dots, "d_cond"], off: ["c-off", "b-no", P.dots, "d_off"] };
@@ -1173,6 +1164,11 @@ function renderDetail() {
       </div></div>`;
   }).join("");
   const legend = ["sent", "failed", "planned", "missed", "cond", "off"].map(k => { const [, bc, ic, label] = KIND[k]; return `<span class="badge ${bc}">${k === "cond" || k === "off" ? "" : IC(ic, 14, 2.4)}${esc(t(label))}</span>`; }).join("");
+  const failed = (r.plan || []).filter(p => planKind(p) === "failed").length;
+  return { steps, legend, failed };
+}
+// Alle pogingen en gebeurtenissen van een reservatie, nieuwste eerst (detail en zijpaneel)
+function detailItems(r) {
   // Alle pogingen en gebeurtenissen: berichten uit het log, plus wat er met de reservatie gebeurde (tijdstippen die bewaard worden)
   const EVTYPES = ["checkin_form", "incoming", "app_unlock", "app_pay", "booking_payout", "pay_request", "pms_sync", "room_change"];
   const items = r.messages.map(m => {
@@ -1204,6 +1200,23 @@ function renderDetail() {
   Object.values(byMin).forEach(x => ev(x.at, `${t("ev_codes")} (${x.rooms.join(", ")})`, false));
   ev(r.pms_codes_at, t("ev_codes_lh"), false);
   items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  return items;
+}
+function renderDetail() {
+  const r = rows.find(x => x.id === detailId), el = $("#tab-detail");
+  if (!r || el.hidden) return;
+  const mode = (hotelNow().switches || {}).berichten || "uit";
+  const n = nights(r);
+  const sub = [`${dday(r.arrival)} ${t("stay_to")} ${dday(r.departure)} ${r.departure.slice(0, 4)} (${t("d_nights", n)})`,
+    r.rooms.length ? t("d_rooms", r.rooms.join(` ${t("d_and")} `)) : r.room_type, r.guests != null ? t("d_persons", r.guests) : "",
+    [r.source, t("r_flow", t("flow_" + r.flow) || r.flow)].filter(Boolean).join(", "), r.rate_plan].filter(Boolean).join(" · ");
+  const acts = [r.mock && `<a class="btn2" href="demo.html#${esc(r.id)}">${IC(P.clock)}${esc(t("d_mock"))}</a>`,
+    r.mock && `<a class="btn2" href="#" id="d-mock-del">${esc(t("d_mock_del"))}</a>`,
+    r.lighthouse_url && `<a class="btn2" href="${esc(r.lighthouse_url)}" target="_blank" rel="noopener">${IC(P.ext)}${esc(t("d_open_lh"))}</a>`,
+    r.app_link && `<a class="btn2" href="${esc(r.app_link)}" target="_blank" rel="noopener">${IC(P.eye)}${esc(t("d_app"))}</a>`,
+    r.guest_id && guestById(r.guest_id) && `<a class="btn2" href="#" id="d-guest">${IC(P.users)}${esc(t("d_profile"))}</a>`].filter(Boolean).join("");
+  const { steps, legend } = detailSteps(r);
+  const items = detailItems(r);
   const shownItems = items.filter(x => !detailFilter || x.kind === detailFilter);
   const attempts = shownItems.map(x => `<tr><td class="mono small">${esc(dtime(x.at))}</td><td><b>${esc(x.what)}</b></td><td>${esc(x.detail)}</td>
     <td class="small">${x.to}</td><td><span class="badge ${x.badge[0]}">${esc(x.badge[1])}</span></td><td class="small" style="color:#8B2E2E">${esc(x.err)}</td></tr>`).join("");
@@ -1368,7 +1381,7 @@ function sendBar(r, step, bar) {
     const d = await get(`/api/monitor/${$("#hotel").value}/resend?${q}`, { method: "POST" }).catch(e => ({ ok: false, error: String(e) }));
     if (!d.ok) notice(d.error || t("load_error"));
     await load();
-    if ($("#tab-detail") && !$("#tab-detail").hidden) renderDetail(); else showMessages(r.id);
+    if ($("#tab-detail") && !$("#tab-detail").hidden) renderDetail(); else if (rpSel && current === "planboard") rpRender(); else showMessages(r.id);
   };
 }
 
@@ -3757,7 +3770,8 @@ async function pbPost(body) {
   return j;
 }
 const PB_MIRROR = { pending: "pb_m_pending", done: "pb_m_done", local: "pb_m_local", manual: "pb_m_manual", error: "pb_m_error" };
-// Klik op een verblijf: info, labels aan of uit (eerst bij ons, daarna eventueel naar Lighthouse), naar de reservatie
+// Klik op een verblijf: het reservatiedetail opent rechts in het zijpaneel (labels in het tabblad Overzicht).
+// Een periode buiten dienst heeft geen detail: weghalen (eigen periode) of uitleg (uit Lighthouse).
 async function pbOpenStay(s) {
   if (!s) return;
   if (s.kind === "out_of_order") {
@@ -3767,43 +3781,23 @@ async function pbOpenStay(s) {
     loadPlanboard();
     return;
   }
-  const all = [...new Set([...(pbData.labels || []), ...(s.labels || [])])].sort();
-  const known = s.guest !== undefined;
-  const info = [s.booking_number, s.source, `${s.arrival} → ${s.departure}`, s.persons ? t("pb_persons", s.persons) : "", s.rate_plan, s.open_amount ? t("pb_open", s.open_amount) : ""].filter(Boolean).join(" · ");
-  const hist = (s.edits || []).slice().reverse().map(e => `<li>${e.kind === "move" ? esc(t("pb_moved", e.from_room || "?", e.to_room || "?")) : e.kind === "dates" ? esc(t("pb_dated", e.from_arrival, e.from_departure, e.to_arrival, e.to_departure)) : `${esc(e.label)} ${esc(e.on ? t("pb_on") : t("pb_off"))}`} · ${esc(stamp(e.at))}${e.by ? ` · ${esc(e.by)}` : ""} · <b>${esc(t(PB_MIRROR[e.mirror] || "pb_m_local"))}</b>${e.mirror_note ? ` (${esc(e.mirror_note)})` : ""}</li>`).join("");
-  const html = `<p class="small muted">${esc(info)}</p>
-    <div class="pb-labels">${all.map(l => `<label class="pb-lab"><input type="checkbox" data-pbl="${esc(l)}" ${(s.labels || []).includes(l) ? "checked" : ""}><i class="pb-dot" style="background:${pbColor(l)}"></i>${esc(l)}</label>`).join("") || `<span class="muted">${esc(t("pb_no_labels"))}</span>`}</div>
-    <p class="small muted">${esc(pbData.to_lighthouse ? t("pb_to_lh_on") : t("pb_to_lh_off"))}</p>
-    ${hist ? `<h3 class="small" style="margin:8px 0 4px">${esc(t("pb_history"))}</h3><ul class="small pb-hist">${hist}</ul>` : ""}
-    <h3 class="small" style="margin:10px 0 4px">${esc(t("pb_dates"))}</h3>
-    <div class="fgrid"><div class="field"><label for="pb-d-a">${esc(t("pb_arrival"))}</label><input class="input" type="date" id="pb-d-a" value="${s.arrival}"></div>
+  rpOpen(s);
+}
+// Datums van een verblijf wijzigen (zelfde kamer, die moet vrij zijn); nooit door verslepen
+async function pbDatesDialog(s) {
+  const html = `<div class="fgrid"><div class="field"><label for="pb-d-a">${esc(t("pb_arrival"))}</label><input class="input" type="date" id="pb-d-a" value="${s.arrival}"></div>
     <div class="field"><label for="pb-d-d">${esc(t("pb_departure"))}</label><input class="input" type="date" id="pb-d-d" value="${s.departure}"></div></div>
     ${/booking|expedia|airbnb|hotels\.com|agoda/i.test(s.source || "") ? `<p class="small err">${esc(t("pb_dates_ota"))}</p>` : ""}
-    <p class="small muted">${esc(t("pb_dates_help"))}</p>
-    <button type="button" class="btn2" id="pb-d-save" style="align-self:flex-start">${esc(t("pb_dates_save"))}</button>
-    ${known ? `<br><button type="button" class="btn3" id="pb-open-res" style="padding:0;margin-top:8px">${esc(t("pb_open_res"))}</button>` : ""}`;
-  const pick = Object.fromEntries(all.map(l => [l, (s.labels || []).includes(l)]));
-  const p = dialog(s.guest || s.guest_name || "?", { ok: t("wf_save"), title: (() => { const rm = (pbData.rooms || []).find(r => r.unit === s.unit); return rm ? `${t("pb_room")} ${rm.room} ${rm.name || ""}` : t("pb_unplaced"); })(), html });
-  document.querySelectorAll(".dlg [data-pbl]").forEach(c => c.onchange = () => { pick[c.dataset.pbl] = c.checked; });
-  $("#pb-d-save").onclick = async () => {
-    const a = $("#pb-d-a").value, dd = $("#pb-d-d").value;
-    document.querySelector('.dlg button[data-v="0"]').click();
-    try { notice((await pbPost({ action: "dates", stay: s.id, arrival: a, departure: dd })).message); }
-    catch (err) { notice(`${t("load_error")} ${err.message}`); }
-    loadPlanboard();
-  };
-  const open = $("#pb-open-res");
-  if (open) open.onclick = () => { document.querySelector('.dlg button[data-v="0"]').click(); openDetail(s.reservation); };
+    <p class="small muted">${esc(t("pb_dates_help"))}</p>`;
+  const v = { a: s.arrival, d: s.departure };
+  const p = ask(s.guest || s.guest_name || "?", { ok: t("pb_dates_save"), title: t("pb_dates"), html });
+  $("#pb-d-a").onchange = e => { v.a = e.target.value; };
+  $("#pb-d-d").onchange = e => { v.d = e.target.value; };
   if (!await p) return;
-  const changes = all.filter(l => pick[l] !== (s.labels || []).includes(l));
-  if (!changes.length) return;
-  const msgs = [];
-  for (const l of changes) {
-    try { msgs.push(`${l}: ${(await pbPost({ action: "label", stay: s.id, label: l, on: pick[l] })).message}`); }
-    catch (e) { msgs.push(`${l}: ${t("load_error")} ${e.message}`); }
-  }
-  await loadPlanboard();
-  notice(msgs.join("\n"));
+  if (v.a === s.arrival && v.d === s.departure) return;
+  try { notice((await pbPost({ action: "dates", stay: s.id, arrival: v.a, departure: v.d })).message); }
+  catch (err) { notice(`${t("load_error")} ${err.message}`); }
+  loadPlanboard();
 }
 // Klik op een lege dag: periode buiten dienst zetten (bij ons; in Lighthouse voorlopig met de hand)
 async function pbAddOoo(unit, iso) {
@@ -3891,25 +3885,33 @@ async function loadPlanboard(start) {
         const chips = (s.labels || []).map(l => `<i class="pb-dot" style="background:${pbColor(l)}" title="${esc(l)}"></i>`).join("");
         (s.labels || []).forEach(l => seenLabels.add(l));
         const cut = (s.arrival < d.start ? " pb-cutl" : "") + (s.departure > end ? " pb-cutr" : "");
-        cells.push(`<td colspan="${n}" class="pb-cell"><div class="pb-bar ${pbClass(s)}${cut}" title="${esc(tip)}" data-stay="${esc(s.id)}"${s.kind === "stay" ? ' draggable="true"' : ""}>${s.moved_from ? `<em class="pb-moved" title="${esc(t("pb_moved_tip"))}">⇄</em>` : ""}${s.dates_changed ? `<em class="pb-moved" title="${esc(t("pb_dates_tip"))}">↔</em>` : ""}<b>${esc(label)}</b>${s.persons ? `<span>${s.persons}</span>` : ""}${chips}</div></td>`);
+        cells.push(`<td colspan="${n}" class="pb-cell"><div class="pb-bar ${pbClass(s)}${cut}" title="${esc(tip)}" data-stay="${esc(s.id)}"${s.kind === "stay" ? ' draggable="true"' : ""}>${s.moved_from ? `<em class="pb-moved" title="${esc(t("pb_moved_tip"))}">⇄</em>` : ""}${s.dates_changed ? `<em class="pb-moved" title="${esc(t("pb_dates_tip"))}">↔</em>` : ""}<b>${esc(label)}</b>${s.persons ? `<span>${s.persons}</span>` : ""}${chips ? `<i class="pb-dots">${chips}</i>` : ""}</div></td>`);
         i = a + n;
       }
       while (i < days.length) { cells.push(pbEmpty(r.key, days[i], today)); i++; }
-      const name = li ? "" : `<b>${esc(r.room)}</b> <span>${esc(r.name)}</span>`;
+      const name = li ? "" : `<b>${esc(r.room)}</b>${r.name ? `<span>${esc(r.name)}</span>` : ""}`;
       return `<tr${r.key ? ` data-row="${esc(r.key)}"` : ""}><th class="pb-room">${name}</th>${cells.join("")}</tr>`;
     }).join("");
   }).join("");
   document.querySelectorAll("#pb-period label").forEach(l => { const on = Number(l.dataset.days) === pbDays; l.classList.toggle("on", on); l.querySelector("input").checked = on; });
   // Kamerkolom vast en smal, de dagen delen de rest van de breedte; bij lange periodes scrollen
   const dayMin = d.days > 31 ? 26 : 36;
-  wrap.innerHTML = `<table class="pb${d.days > 31 ? " pb-narrow" : ""}" style="min-width:${150 + d.days * dayMin}px"><colgroup><col style="width:150px">${days.map(() => "<col>").join("")}</colgroup><thead><tr><th class="pb-room"></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  wrap.innerHTML = `<table class="pb${d.days > 31 ? " pb-narrow" : ""}" style="min-width:${170 + d.days * dayMin}px"><colgroup><col style="width:170px">${days.map(() => "<col>").join("")}</colgroup><thead><tr><th class="pb-room"></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
   pbData = d;
   wrap.querySelectorAll("[data-stay]").forEach(b => b.onclick = () => pbOpenStay(d.stays.find(x => x.id === b.dataset.stay)));
   wrap.querySelectorAll("td[data-unit]").forEach(c => c.onclick = () => pbAddOoo(c.dataset.unit, c.dataset.day));
   pbDrag(wrap, d);
-  $("#pb-legend").innerHTML = [["pb-open", "pb_l_open"], ["pb-paid", "pb_l_paid"], ["pb-in", "pb_l_in"], ["pb-out", "pb_l_out"], ["pb-ooo", "pb_ooo"], ["pb-unknown", "pb_l_unknown"]]
+  $("#pb-legend").innerHTML = [["pb-open", "pb_l_open"], ["pb-paid", "pb_l_paid"], ["pb-in", "pb_l_in"], ["pb-out", "pb_l_out"], ["pb-ooo", "pb_ooo"], ["pb-unknown", "pb_l_unknown"], ["pb-sel", "pb_l_sel"]]
     .map(([c, k]) => `<span class="pb-key"><i class="pb-bar ${c}"></i>${esc(t(k))}</span>`).join("")
     + [...seenLabels].sort().map(l => `<span class="pb-key"><i class="pb-dot" style="background:${pbColor(l)}"></i>${esc(l)}</span>`).join("");
+  // Open reservatie: uit het adres (?res=...) bij het laden, en blauw markeren
+  if (!rpSel && rpUrl()) rpSel = { res: rpUrl(), stay: "" };
+  if (rpSel) {
+    const cur = d.stays.find(x => x.id === rpSel.stay) || d.stays.find(x => (x.reservation || x.id) === rpSel.res);
+    if (cur) rpSel.stay = cur.id;
+  }
+  pbMark();
+  rpRender();
 }
 if ($("#pb-start")) {
   $("#pb-start").onchange = () => loadPlanboard($("#pb-start").value);
@@ -3919,4 +3921,314 @@ if ($("#pb-start")) {
   $("#pb-next").onclick = () => loadPlanboard(pbAdd(pbStart, pbStep()));
   document.querySelectorAll("#pb-period label").forEach(l => l.onclick = e => { e.preventDefault(); pbDays = Number(l.dataset.days); store("pb-days", String(pbDays)); loadPlanboard(); });
   $("#pb-today").onclick = () => loadPlanboard("");
+}
+
+// ---------------------------------------------------------------- reservatiedetail als zijpaneel naast het planbord
+// Canvas schermen 10 en 11. Klik op een verblijf opent het paneel rechts; een ander verblijf wisselt de inhoud;
+// Esc of het kruisje sluit. De open reservatie staat in het adres (?res=...). Tussen planbord en paneel een
+// sleepbalk (ook met de pijltjes); knoppen om een kant in te klappen. Breedte en toestand per gebruiker in de browser.
+// Onder ongeveer 1400 px komt het paneel over het planbord; op een gsm is het een volledige pagina (CSS).
+// var (geen let): setLang kan rpRender al aanroepen voordat dit deel van het script gelopen heeft.
+var rpSel = null;                                   // { res: reservatie-id (of verblijf-id als de reservatie onbekend is), stay }
+var rpTab = "ov";                                   // ov, msg of log
+var rpW = Number(store("pb-pane-w")) || 540;        // breedte van het paneel in px
+var rpMode = store("pb-pane-mode") || "both";       // both, board (detail ingeklapt) of pane (planbord ingeklapt)
+var rpPick = null;                                  // labels aangevinkt maar nog niet bewaard { label: aan }
+var rpMsg = "";                                     // uitkomst van de laatste keer bewaren van labels
+var rpAsked = new Set();                            // reservaties die het paneel al eens opgevraagd heeft
+function rpUrl() { return new URLSearchParams(location.search).get("res") || ""; }
+function rpSetUrl(res) {
+  const u = new URL(location.href);
+  if (res) u.searchParams.set("res", res); else u.searchParams.delete("res");
+  if (u.href !== location.href) history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+}
+const rpOverlay = () => !matchMedia("(min-width:1400px)").matches;
+function rpClamp(w) {
+  const total = rpOverlay() ? innerWidth : (($("#pb-work") || {}).clientWidth || 1400);
+  return Math.round(Math.max(380, Math.min(w, total - (rpOverlay() ? 80 : 480))));
+}
+function rpStay() {
+  if (!rpSel || !pbData) return null;
+  return pbData.stays.find(x => x.id === rpSel.stay) || pbData.stays.find(x => (x.reservation || x.id) === rpSel.res) || null;
+}
+// Gekozen reservatie blauw op het planbord: balk, kader en lichtblauwe rij
+function pbMark() {
+  const wrap = $("#pb-wrap");
+  if (!wrap) return;
+  wrap.querySelectorAll(".pb-sel").forEach(b => b.classList.remove("pb-sel"));
+  wrap.querySelectorAll(".pb-selrow").forEach(b => b.classList.remove("pb-selrow"));
+  const s = rpStay();
+  if (!s) return;
+  wrap.querySelectorAll(`[data-stay="${CSS.escape(s.id)}"]`).forEach(b => { b.classList.add("pb-sel"); const tr = b.closest("tr"); if (tr) tr.classList.add("pb-selrow"); });
+}
+function rpOpen(s) {
+  const same = rpSel && rpSel.stay === s.id;
+  rpSel = { res: s.reservation || s.id, stay: s.id };
+  if (!same) { rpPick = null; rpMsg = ""; }
+  if (rpMode === "board") { rpMode = "both"; store("pb-pane-mode", rpMode); }
+  rpSetUrl(rpSel.res);
+  pbMark();
+  rpRender();
+  if (s.reservation && s.guest !== undefined && !resById(s.reservation)) ensureRes([s.reservation]).then(rpRender).catch(() => {});
+  const sc = $("#rp .rp-scroll");
+  if (sc && !same) sc.scrollTop = 0;
+}
+function rpClose() {
+  rpSel = null; rpPick = null; rpMsg = "";
+  rpSetUrl("");
+  pbMark();
+  rpRender();
+}
+function rpSetMode(m) { rpMode = m; store("pb-pane-mode", m); rpLayout(); }
+// Toestand van de kolommen: zichtbaar/ingeklapt, breedte, hoogte tot onderaan het venster
+function rpLayout() {
+  const work = $("#pb-work");
+  if (!work) return;
+  const open = !!rpSel;
+  const mode = open && innerWidth > 760 ? rpMode : "both";  // gsm: altijd de volledige pagina
+  work.classList.toggle("m-both", mode === "both");
+  work.classList.toggle("m-board", open && mode === "board");
+  work.classList.toggle("m-pane", open && mode === "pane");
+  $("#pb-side").hidden = !open || mode === "board";
+  $("#pb-rail-board").hidden = !open || mode !== "pane";
+  $("#pb-rail-pane").hidden = !open || mode !== "board";
+  $("#pb-hint").hidden = !open || mode !== "both";
+  rpW = rpClamp(rpW);
+  const rp = $("#rp");
+  rp.style.flex = `0 0 ${rpW}px`; rp.style.width = `${rpW}px`; rp.style.maxWidth = `${rpW}px`;
+  $("#pb-wtag").textContent = `${rpW} px`;
+  $("#pb-grip").setAttribute("aria-valuenow", String(rpW));
+  // Ingeklapt detail: naam en kamer verticaal in de smalle strook
+  const s = rpStay(), r = rpSel && resById(rpSel.res), room = s && (pbData.rooms || []).find(x => x.unit === s.unit);
+  $("#pb-rail-name").textContent = [(r && r.guest) || (s && (s.guest || s.guest_name)) || "", room ? t("rp_room", room.room, "") : ""].filter(Boolean).join(", ");
+  rpFit();
+}
+function rpFit() {
+  const work = $("#pb-work");
+  if (!work) return;
+  const h = rpOverlay() ? "" : `${Math.round(innerHeight - Math.max(0, work.getBoundingClientRect().top))}px`;
+  ["#pb-side", "#pb-rail-board", "#pb-rail-pane"].forEach(id => { $(id).style.height = h; });
+}
+let rpFitAsked = false;
+function rpFitSoon() { if (rpFitAsked) return; rpFitAsked = true; requestAnimationFrame(() => { rpFitAsked = false; if (rpSel) rpFit(); }); }
+window.addEventListener("scroll", rpFitSoon, { passive: true });
+window.addEventListener("resize", () => { if (rpSel) rpLayout(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || e.defaultPrevented || !rpSel || current !== "planboard" || document.querySelector(".dlg-back")) return;
+  if (e.target.closest && e.target.closest(".pop:not([hidden])")) return;
+  rpClose();
+});
+
+// Inhoud van het paneel
+const rpIcon = { lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', full: P.ext };
+function rpBadges(r) {
+  const b = [];
+  if (r.status === "cancelled") b.push(`<span class="badge b-err">${IC(P.x, 14, 2.4)}${esc(t("r_cancelled"))}</span>`);
+  else b.push(r.checkin_completed_at ? `<span class="badge b-ok">${IC(P.check, 14, 2.4)}${esc(t("rp_form_ok"))}</span>` : `<span class="badge b-err">${IC(P.warn, 14, 2.4)}${esc(t("rp_form_no"))}</span>`);
+  if (r.open_amount != null && r.open_amount > 0) b.push(`<span class="badge b-warn">${IC(P.euro, 14, 2.4)}${esc(t("rp_open", eur(r.open_amount)))}</span>`);
+  else if (r.paid) b.push(`<span class="badge b-ok">${IC(P.euro, 14, 2.4)}${esc(t("rp_paid"))}</span>`);
+  const codeStep = (r.plan || []).find(p => p.step === "access_code");
+  if ((r.access_codes || []).length) b.push(`<span class="badge b-ok">${IC(P.key, 14, 2.4)}${esc(t("rp_code_made"))}</span>`);
+  else if (codeStep && codeStep.due) b.push(`<span class="badge b-wait">${IC(P.clock, 14, 2.4)}${esc(t("rp_code_from", dday(codeStep.due.slice(0, 10))))}</span>`);
+  const mode = (hotelNow().switches || {}).berichten || "uit";
+  const on = !!r.messages_on || (mode === "uit" && r.messages_pick === "on");
+  b.push(on ? `<span class="badge b-ok">${IC(P.mail, 14, 2.4)}${esc(t("rp_msgs_on"))}</span>` : `<span class="badge b-no">${IC(P.mail, 14, 2.4)}${esc(t("rp_msgs_off"))}</span>`);
+  return b.join("");
+}
+function rpLabels(s) {
+  if (!s || s.kind !== "stay") return "";
+  const all = [...new Set([...(pbData.labels || []), ...(s.labels || [])])].sort();
+  const on = l => rpPick && l in rpPick ? rpPick[l] : (s.labels || []).includes(l);
+  const multi = pbData.stays.filter(x => x.reservation && x.reservation === s.reservation).length > 1;
+  const room = (pbData.rooms || []).find(x => x.unit === s.unit);
+  return `<section class="sec"><div class="st">${esc(t("rp_labels"))}${multi && room ? `<span style="letter-spacing:0;text-transform:none;font-size:12.5px;color:#565B66;font-weight:600">${esc(t("rp_room", room.room, ""))}</span>` : ""}</div>
+    ${all.length ? `<div class="labels">${all.map(l => `<label><input type="checkbox" data-rpl="${esc(l)}" ${on(l) ? "checked" : ""}><span class="d" style="background:${pbColor(l)}"></span>${esc(l)}</label>`).join("")}</div>` : `<div class="small muted">${esc(t("pb_no_labels"))}</div>`}
+    <div class="note">${IC(pbData.to_lighthouse ? P.ext : rpIcon.lock, 15)}<span>${esc(pbData.to_lighthouse ? t("pb_to_lh_on") : t("pb_to_lh_off"))}</span></div>
+    ${rpMsg ? `<div class="small" style="white-space:pre-line">${esc(rpMsg)}</div>` : ""}
+    ${all.length ? `<div class="actions"><button class="btn2" type="button" id="rp-l-cancel">${esc(t("rp_cancel"))}</button><button class="btn" type="button" id="rp-l-save">${esc(t("rp_save"))}</button></div>` : ""}</section>`;
+}
+function rpPay(r) {
+  const open = r.open_amount != null && r.open_amount > 0;
+  const roomPay = r.payout_registered_at ? t("d_paid_payout", dshort(r.payout_registered_at)) : r.paid === true ? t("d_paid") : r.paid === false ? t("d_unpaid") : t("d_unknown");
+  return `<section class="sec"><div class="st">${esc(t("d_pay"))}${open ? `<span class="badge b-warn">${esc(t("d_open"))}</span>` : r.paid ? `<span class="badge b-ok">${esc(t("d_paid"))}</span>` : ""}</div>
+    <dl class="kv"><dt>${esc(t("d_rooms_lbl"))}</dt><dd>${esc(roomPay)}</dd>${(r.folio || []).filter(l => /toerist|city|tax/i.test(l.label || "")).map(l => `<dt>${esc(l.label)}</dt><dd>${esc(eur(l.amount))}</dd>`).join("")}
+    ${r.folio_total != null ? `<dt>${esc(t("d_total"))}</dt><dd>${esc(eur(r.folio_total))}</dd>` : ""}<dt>${esc(t("d_open_lbl"))}</dt><dd>${esc(r.open_amount != null ? eur(r.open_amount) : "-")}</dd></dl>
+    ${r.pay_link ? `<div class="row"><a class="btn2" href="${esc(r.pay_link)}" target="_blank" rel="noopener">${IC(P.card, 14)}${esc(t("d_payreq"))}</a></div>` : ""}
+    ${r.pay_requested_at ? `<div class="small muted">${esc(t("d_payreq_at", dtime(r.pay_requested_at)))}</div>` : ""}</section>`;
+}
+function rpPins(r) {
+  const codes = r.access_codes || [];
+  if (codes.length) return `<section class="sec"><div class="st">${esc(t("d_pins"))}<span class="badge b-ok">${esc(t("d_made"))}</span></div>
+    ${codes.map((c, i) => `<div class="li"><div class="lt"><b>${esc(/^\d+$/.test(c.room) ? t("r_room", c.room) : !c.room || /voordeur|front|door/i.test(c.room) ? t("d_door") : c.room)}</b>${i === 0 && r.access_valid_from ? `<div class="small muted">${esc(t("d_valid", dtime(r.access_valid_from), dtime(r.access_valid_until)))}</div>` : ""}</div><span class="code">${esc(c.pin)}</span></div>`).join("")}
+    <div class="row">${r.visit && r.visit.codes_first_at ? `<span class="badge b-ok">${IC(P.eye, 14, 2.4)}${esc(t("d_seen", dtime(r.visit.codes_first_at), r.visit.codes_last_at !== r.visit.codes_first_at ? dtime(r.visit.codes_last_at) : ""))}</span>` : `<span class="badge b-no">${esc(t("d_not_seen"))}</span>`}</div>
+    <div class="small muted">${esc(pinsNote(r))}</div></section>`;
+  const codeStep = (r.plan || []).find(p => p.step === "access_code");
+  const txt = codeStep && codeStep.due ? esc(t("rp_pins_due")).replace("{d}", `<b>${esc(dday(codeStep.due.slice(0, 10)))}</b>`) : esc(t("rp_pins_none"));
+  return `<section class="sec"><div class="st">${esc(t("d_pins"))}</div><div class="note">${IC(P.clock, 15)}<span>${txt}</span></div></section>`;
+}
+function rpContact(r) {
+  const cl = [];
+  const addC = (v, ic, src) => { if (v && !cl.some(x => x.v.toLowerCase() === v.toLowerCase())) cl.push({ v, ic, src }); };
+  addC(r.email, P.mail, r.email_platform || (r.checkin_completed_at ? t("src_form") : "Lighthouse"));
+  addC(r.backup_email, P.mail, t("src_form_extra"));
+  addC(r.relay_email, P.mail, `${t("src_relay")}${r.relay_platform ? " " + r.relay_platform : ""}`);
+  addC(r.phone, P.phone, r.checkin_completed_at ? t("src_form") : "Lighthouse");
+  addC(r.backup_phone, P.phone, t("src_form_extra"));
+  return `<section class="sec"><div class="st">${esc(t("d_contact"))}</div>
+    ${cl.map(c => `<div class="li">${IC(c.ic, 16)}<div class="lt"><b>${esc(c.v)}</b><div class="small muted">${esc(t("d_src", c.src))}</div></div></div>`).join("")}
+    <button class="btn2" type="button" id="rp-add" style="align-self:flex-start">${IC(P.plus, 14)}${esc(t("d_add"))}</button>
+    <div id="rp-add-form" class="pop" hidden><input id="rp-add-v" class="input" placeholder="${esc(t("d_add_ph"))}"><div class="row"><button class="btn" type="button" id="rp-add-go">${esc(t("d_add"))}</button><button class="btn2" type="button" id="rp-add-x">${esc(t("d_cancel"))}</button><span id="rp-add-err" class="small err-t"></span></div></div></section>`;
+}
+function rpData(r, s) {
+  const when = iso => iso ? `${dlong(iso.slice(0, 10))} ${new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })}` : "";
+  if (!r) {
+    const room = s && (pbData.rooms || []).find(x => x.unit === s.unit);
+    return `<section class="sec"><div class="st">${esc(t("d_data"))}</div><div class="note">${IC(P.warn, 15)}<span>${esc(t("rp_unknown"))}</span></div>
+      <dl class="kv">${room ? `<dt>${esc(t("pb_room"))}</dt><dd>${esc(`${room.room} ${room.name || ""}`)}</dd>` : ""}${s ? `<dt>${esc(t("rp_period"))}</dt><dd>${esc(`${dday(s.arrival)} ${t("stay_to")} ${dday(s.departure)}`)}</dd>` : ""}${s && s.persons ? `<dt>${esc(t("pb_persons", s.persons))}</dt><dd></dd>` : ""}</dl></section>`;
+  }
+  return `<section class="sec"><div class="st">${esc(t("d_data"))}</div><dl class="kv">
+    <dt>Lighthouse</dt><dd>${esc(r.pms_status || "-")}</dd><dt>${esc(t("d_k_booked"))}</dt><dd>${esc(r.booked_at ? dlong(r.booked_at.slice(0, 10)) + " " + r.booked_at.slice(11, 16) : "")}</dd>
+    <dt>${esc(t("d_k_updated"))}</dt><dd>${esc(when(r.updated_at))}</dd></dl></section>`;
+}
+// Gebeurtenissen van het planbord (labels, andere kamer, datums) bij de pogingen voor het tabblad Log
+function rpEdits(s) {
+  return ((s && s.edits) || []).map(e => ({ at: e.at, kind: "event", what: t("pb_history"),
+    detail: e.kind === "move" ? t("pb_moved", e.from_room || "?", e.to_room || "?") : e.kind === "dates" ? t("pb_dated", e.from_arrival, e.from_departure, e.to_arrival, e.to_departure) : `${e.label} ${e.on ? t("pb_on") : t("pb_off")}`,
+    to: e.by || "", badge: [e.mirror === "error" ? "b-err" : e.mirror === "done" ? "b-ok" : "b-info", t(PB_MIRROR[e.mirror] || "pb_m_local")], err: e.mirror_note || "" }));
+}
+function rpItem(x) {
+  return `<div class="li"><div class="lt small"><b>${esc(x.what)}${x.detail ? `, ${esc(x.detail)}` : ""}</b><div class="muted">${esc([dtime(x.at), x.to && !/</.test(x.to) ? x.to : ""].filter(Boolean).join(" · "))}</div>${x.err ? `<div class="err-t">${esc(x.err)}</div>` : ""}</div><span class="badge ${x.badge[0]}">${esc(x.badge[1])}</span></div>`;
+}
+function rpRender() {
+  const el = $("#rp");
+  if (!el || typeof rpW !== "number") return;  // nog voor dit deel van het script gelopen heeft (setLang bij het starten)
+  rpLayout();
+  if (!rpSel) { el.innerHTML = ""; el.removeAttribute("aria-label"); return; }
+  const s = rpStay(), r = resById(rpSel.res);
+  // Reservatie nog niet in het geheugen (bv. geopend via het adres): één keer ophalen
+  if (!r && s && s.reservation && s.guest !== undefined && !rpAsked.has(s.reservation)) { rpAsked.add(s.reservation); ensureRes([s.reservation]).then(rpRender).catch(() => {}); }
+  if (!r && !s) {
+    el.innerHTML = `<div class="rp-h"><div class="top"><div style="flex:1" class="muted">${esc(rpAsked.has(rpSel.res) ? t("rp_notfound") : t("rp_loading"))}</div><button class="ibtn" type="button" id="rp-close" aria-label="${esc(t("rp_close"))}" title="${esc(t("rp_close"))}">${IC(P.x, 18)}</button></div></div>`;
+    $("#rp-close").onclick = rpClose;
+    if (!rpAsked.has(rpSel.res)) { rpAsked.add(rpSel.res); ensureRes([rpSel.res]).then(rpRender).catch(rpRender); }
+    return;
+  }
+  const guest = (r && r.guest) || (s && (s.guest || s.guest_name)) || "?";
+  const nr = (r && r.booking_number) || (s && s.booking_number) || "";
+  const arr = s ? s.arrival : r.arrival, dep = s ? s.departure : r.departure;
+  const n = Math.round((new Date(dep + "T12:00:00Z") - new Date(arr + "T12:00:00Z")) / 864e5);
+  const room = s && (pbData.rooms || []).find(x => x.unit === s.unit);
+  const roomTxt = room ? t("rp_room", room.room, room.name) : r && r.rooms && r.rooms.length ? t("d_rooms", r.rooms.join(` ${t("d_and")} `)) : r ? r.room_type : "";
+  const persons = r && r.guests != null ? r.guests : s && s.persons;
+  const line1 = [`${dday(arr)} ${t("stay_to")} ${dday(dep)} ${dep.slice(0, 4)} (${t("d_nights", n)})`, roomTxt, persons ? t("d_persons", persons) : ""].filter(Boolean).join(" · ");
+  const line2 = r ? [[r.source, r.flow ? t("r_flow", t("flow_" + r.flow) || r.flow) : ""].filter(Boolean).join(", "), r.rate_plan].filter(Boolean).join(" · ") : "";
+  const acts = [r && r.lighthouse_url && `<a class="btn2" href="${esc(r.lighthouse_url)}" target="_blank" rel="noopener">${IC(P.ext, 14)}Lighthouse</a>`,
+    r && r.app_link && `<a class="btn2" href="${esc(r.app_link)}" target="_blank" rel="noopener">${IC(P.eye, 14)}${esc(t("d_app"))}</a>`,
+    r && r.guest_id && guestById(r.guest_id) && `<a class="btn2" href="#" id="rp-guest">${IC(P.users, 14)}${esc(t("d_profile"))}</a>`,
+    s && s.kind === "stay" && `<button class="btn2" type="button" id="rp-dates">${IC(P.clock, 14)}${esc(t("pb_dates"))}</button>`].filter(Boolean).join("");
+  const st = r ? detailSteps(r) : null;
+  const items = (r ? detailItems(r) : []).concat(rpEdits(s)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  let body = "";
+  if (rpTab === "ov") body = `<div class="pc">${rpLabels(s)}${r ? rpPay(r) + rpPins(r) + rpContact(r) : ""}${rpData(r, s)}</div>`;
+  else if (rpTab === "msg") {
+    if (!r) body = `<div class="pc"><div class="note">${IC(P.warn, 15)}<span>${esc(t("rp_unknown"))}</span></div></div>`;
+    else {
+      const mode = (hotelNow().switches || {}).berichten || "uit";
+      const checked = !!r.messages_on || (mode === "uit" && r.messages_pick === "on");
+      const last = items.filter(x => x.kind === "msg").slice(0, 3);
+      body = `<div class="pc"><div class="toggle"><div style="flex:1"><label for="rp-auto">${esc(t("d_auto"))}</label><div class="hint">${esc(t("mo_hint_" + mode))}${mode !== "uit" ? esc(t("d_auto_off")) : ""}</div></div><input id="rp-auto" class="switch" type="checkbox" ${checked ? "checked" : ""}></div>
+        <section class="sec"><div class="st">${esc(t("d_timeline"))}</div><div class="tl">${st.steps}</div></section>
+        ${last.length ? `<section class="sec"><div class="st">${esc(t("rp_last"))} <a href="#" id="rp-to-log" style="letter-spacing:0;text-transform:none;font-size:13px">${esc(t("rp_all_log"))}</a></div>${last.map(rpItem).join("")}</section>` : ""}</div>`;
+    }
+  } else body = `<div class="pc"><section class="sec"><div class="st">${esc(t("rp_log_all"))}</div>${items.length ? items.map(rpItem).join("") : `<div class="small muted">${esc(t("rp_none"))}</div>`}</section></div>`;
+  const tab = (k, label, extra = "") => `<button type="button" class="${rpTab === k ? "on" : ""}" data-rptab="${k}" aria-pressed="${rpTab === k}">${esc(label)}${extra}</button>`;
+  const keep = el.querySelector(".rp-scroll") ? el.querySelector(".rp-scroll").scrollTop : 0;
+  el.setAttribute("aria-label", guest);
+  el.innerHTML = `<div class="rp-scroll"><div class="rp-h"><div class="top"><div style="flex:1;min-width:0"><h2>${esc(guest)}${nr ? ` <span class="nr">#${esc(nr)}</span>` : ""}</h2>
+      ${s ? `<div class="selmark" style="margin-top:4px"><i></i>${esc(t("rp_sel"))}</div>` : ""}
+      <div class="small muted" style="margin-top:2px">${esc(line1)}</div>${line2 ? `<div class="small muted">${esc(line2)}</div>` : ""}</div>
+      ${r ? `<button class="ibtn" type="button" id="rp-full" aria-label="${esc(t("rp_full"))}" title="${esc(t("rp_full"))}">${IC(P.ext, 16)}</button>` : ""}
+      <button class="ibtn" type="button" id="rp-close" aria-label="${esc(t("rp_close"))}" title="${esc(t("rp_close"))}">${IC(P.x, 18)}</button></div>
+    ${r ? `<div class="row">${rpBadges(r)}</div>` : ""}
+    ${acts ? `<div class="row">${acts}</div>` : ""}</div>
+    <nav class="tabs" aria-label="Onderdelen">${tab("ov", t("rp_ov"))}${tab("msg", t("rp_msg"), st && st.failed ? `<span class="n">${st.failed}</span>` : "")}${tab("log", t("rp_log"))}</nav>
+    ${body}</div>`;
+  el.querySelector(".rp-scroll").scrollTop = keep;
+  rpBind(el, r, s);
+}
+function rpBind(el, r, s) {
+  $("#rp-close").onclick = rpClose;
+  if ($("#rp-full")) $("#rp-full").onclick = () => openDetail(r.id);
+  if ($("#rp-guest")) $("#rp-guest").onclick = e => { e.preventDefault(); openGuest(r.guest_id); };
+  if ($("#rp-dates")) $("#rp-dates").onclick = () => pbDatesDialog(s);
+  el.querySelectorAll("[data-rptab]").forEach(b => b.onclick = () => { rpTab = b.dataset.rptab; rpRender(); });
+  if ($("#rp-to-log")) $("#rp-to-log").onclick = e => { e.preventDefault(); rpTab = "log"; rpRender(); };
+  // Labels: eerst aanvinken, dan Bewaren (bij ons, en eventueel bij de volgende robotrun naar Lighthouse)
+  el.querySelectorAll("[data-rpl]").forEach(c => c.onchange = () => { rpPick = rpPick || {}; rpPick[c.dataset.rpl] = c.checked; });
+  if ($("#rp-l-cancel")) $("#rp-l-cancel").onclick = () => { rpPick = null; rpMsg = ""; rpRender(); };
+  if ($("#rp-l-save")) $("#rp-l-save").onclick = async () => {
+    const changes = Object.entries(rpPick || {}).filter(([l, on]) => on !== (s.labels || []).includes(l));
+    if (!changes.length) return;
+    $("#rp-l-save").disabled = true;
+    const msgs = [];
+    for (const [l, on] of changes) {
+      try { msgs.push(`${l}: ${(await pbPost({ action: "label", stay: s.id, label: l, on })).message}`); }
+      catch (e) { msgs.push(`${l}: ${t("load_error")} ${e.message}`); }
+    }
+    rpPick = null; rpMsg = msgs.join("\n");
+    await loadPlanboard();
+  };
+  if (!r) return;
+  // Contact toevoegen, automatische berichten aan of uit, een bericht (opnieuw) versturen: zoals in het volledige detail
+  if ($("#rp-add")) {
+    $("#rp-add").onclick = () => { $("#rp-add-form").hidden = !$("#rp-add-form").hidden; if (!$("#rp-add-form").hidden) $("#rp-add-v").focus(); };
+    $("#rp-add-x").onclick = () => { $("#rp-add-form").hidden = true; };
+    $("#rp-add-go").onclick = async () => {
+      const v = $("#rp-add-v").value.trim(), isMail = v.includes("@");
+      const q = new URLSearchParams({ id: r.id, email: isMail ? v : "", phone: isMail ? "" : v });
+      const d = await get(`/api/monitor/${$("#hotel").value}/contact?${q}`, { method: "POST" }).catch(e => ({ ok: false, error: String(e) }));
+      if (!d.ok) { $("#rp-add-err").textContent = d.error || t("load_error"); return; }
+      await ensureRes([r.id], true);
+      render(); rpRender();
+    };
+  }
+  if ($("#rp-auto")) $("#rp-auto").onchange = async () => {
+    const on = $("#rp-auto").checked;
+    const d = await get(`/api/monitor/${$("#hotel").value}/select?id=${encodeURIComponent(r.id)}&on=${on ? 1 : 0}`, { method: "POST" }).catch(e => ({ ok: false, error: String(e) }));
+    if (!d.ok) { $("#rp-auto").checked = !on; notice(d.error || "?"); return; }
+    await ensureRes([r.id], true);
+    render(); rpRender();
+  };
+  el.querySelectorAll(".d-send").forEach(b => b.onclick = () => {
+    const pop = el.querySelector(`[data-pop="${b.dataset.step}"]`);
+    pop.hidden = !pop.hidden;
+    if (!pop.hidden) sendBar(r, b.dataset.step, pop.querySelector(".send-bar"));
+  });
+  el.querySelectorAll(".d-cancel").forEach(b => b.onclick = () => { b.closest(".pop").hidden = true; });
+}
+// Sleepbalk en inklapknoppen
+if ($("#pb-grip")) {
+  const grip = $("#pb-grip");
+  grip.setAttribute("role", "separator");
+  grip.setAttribute("aria-orientation", "vertical");
+  let drag = null;
+  grip.onpointerdown = e => {
+    e.preventDefault();
+    drag = { x0: e.clientX, w0: rpW };
+    grip.focus();  // daarna werken ook de pijltjes
+    grip.setPointerCapture(e.pointerId);
+  };
+  grip.onpointermove = e => { if (!drag) return; rpW = rpClamp(drag.w0 + (drag.x0 - e.clientX)); rpLayout(); };
+  grip.onpointerup = grip.onpointercancel = () => { if (!drag) return; drag = null; store("pb-pane-w", String(rpW)); };
+  grip.onkeydown = e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    rpW = rpClamp(rpW + (e.key === "ArrowLeft" ? 40 : -40));
+    store("pb-pane-w", String(rpW));
+    rpLayout();
+  };
+  $("#pb-hide-board").onclick = () => rpSetMode("pane");
+  $("#pb-hide-pane").onclick = () => { rpSetMode("board"); $("#pb-show-pane").focus(); };
+  $("#pb-show-board").onclick = () => rpSetMode("both");
+  $("#pb-show-pane").onclick = () => rpSetMode("both");
 }
