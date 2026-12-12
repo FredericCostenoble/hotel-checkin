@@ -257,6 +257,14 @@ def _calendar_code(page) -> list[str]:
             out.append("  ..." + re.sub(r"\s+", " ", snippet) + "...")
             if len(seen) > 60:
                 break
+        # Bewaren: post/put/patch naar /api/availability... (ook via method:"post",url:...) en relatieve oproepen op
+        # een client met baseURL (bv. "/api/Availability"): ruime uitsnede vanaf de oproep
+        saves = list(re.finditer(r'(?:\.(?:post|put|patch)\(\s*|method:\s*"(?:post|put|patch)"\s*,\s*url:\s*)'
+                                 r'"(/api/[Aa]vailability[^"]*|/(?!api)[A-Za-z][^"]{0,60})"', code))
+        out.append(f"  bewaar-oproepen: {len(saves)}")
+        for m in saves[:25]:
+            out.append(f"  >>> {m.group(1)}: ..." + re.sub(r"\s+", " ", code[max(0, m.start() - 800):m.start() + 1500])
+                       + "...")
     return [*out, ""]
 
 
