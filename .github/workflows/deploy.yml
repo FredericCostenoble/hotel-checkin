@@ -86,6 +86,8 @@ jobs:
           STARTER=$(az role definition list --name "Container Apps Jobs Operator" --query "[0].name" -o tsv || true)
           # Waarschuwingen van Azure (platform valt stil): ook naar het adres van elk hotel ([bewaking] email)
           HOTEL_ALERTS=$(python3 infra/alert_emails.py config/hotels)
+          # Azure SQL moet eenmalig aangemeld zijn in het abonnement (lukt alleen met rechten op het abonnement)
+          az provider register --namespace Microsoft.Sql -o none 2>/dev/null || echo "Microsoft.Sql niet zelf kunnen aanmelden"
           # Beheerder van de SQL-server = de identiteit van deze uitrol (object id uit het eigen token, geen Graph nodig)
           SQL_ADMIN=$(az account get-access-token --query accessToken -o tsv | python3 -c \
             'import sys,json,base64; p=sys.stdin.read().split(".")[1]; print(json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4)))["oid"])')
