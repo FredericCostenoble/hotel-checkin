@@ -226,6 +226,40 @@ def _api_ids(page, path: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def _calendar_code(page) -> list[str]:
+    """Scripts van /Customer/Calendar ophalen en de plaatsen tonen waar de code de API aanspreekt (vooral om te
+    bewaren: post/put/patch). Code van Lighthouse, geen gastgegevens."""
+    out = ["## Code van de Kalender: API-oproepen", ""]
+    try:
+        page.goto(CM_BASE + "/Customer/Calendar")
+        _settle(page)
+        srcs = page.evaluate("() => [...document.scripts].map(s => s.src).filter(Boolean)")
+    except Exception as exc:  # noqa: BLE001
+        return [*out, f"pagina niet geopend ({type(exc).__name__})", ""]
+    out.append("Scripts: " + ", ".join(_pattern(x) for x in srcs))
+    seen: set[str] = set()
+    for src in srcs:
+        if "channelmanager." not in src:
+            continue
+        try:
+            code = page.request.get(src).text()
+        except Exception:  # noqa: BLE001
+            continue
+        hits = [m.start() for m in re.finditer(r"api/(Availability|Rates?|Restriction|Calendar|Closeout|Sync|Price)",
+                                                code, re.IGNORECASE)]
+        out.append(f"- {_pattern(src)}: {len(code)} tekens, {len(hits)} plaatsen")
+        for pos in hits:
+            snippet = code[max(0, pos - 300):pos + 400].replace("\n", " ")
+            key = re.sub(r"\s+", " ", code[pos:pos + 60])
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append("  ..." + re.sub(r"\s+", " ", snippet) + "...")
+            if len(seen) > 60:
+                break
+    return [*out, ""]
+
+
 def _library_selftest(lh: LighthouseSession) -> list[str]:
     """De functies van pms/channel_manager.py op het echte systeem: aantallen, statussen, vormen. Geen namen."""
     from datetime import date, datetime, timedelta
@@ -455,6 +489,10 @@ def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
                                               re.sub(r"[^\W\d_]", "x", w) for w in t.split())) for t in spans[:12]))
         except Exception as exc:  # noqa: BLE001
             report.append(f"Print-pagina niet gelezen ({type(exc).__name__})")
+
+    # 5b. Hoe de Kalender bewaart: de JavaScript-code van de pagina doorzoeken naar API-adressen en methodes
+    # (alleen code downloaden en lezen, niets versturen)
+    report += _calendar_code(page)
 
     # 6. De library zelf (pms/channel_manager.py) op het echte systeem: aantallen en vormen, geen namen
     report += ["## Zelftest library channel_manager (alleen lezen)", ""]
