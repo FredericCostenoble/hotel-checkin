@@ -31,11 +31,11 @@ def enabled(hotel_id: str) -> bool:
 
 def initial_state(hotel_id: str, kind: str) -> str:
     """Toestand van een nieuwe wijziging: pending (de robot stuurt ze door), local (schakelaar uit) of manual
-    (het hotel zet het zelf in Lighthouse: buiten dienst altijd, een andere kamer zolang de robot dat nog niet kan)."""
+    (buiten dienst: het hotel zet het zelf in Lighthouse)."""
     if kind == "label":
         return "pending" if enabled(hotel_id) else "local"
     if kind == "move":
-        return "manual" if pms_copy.allowed(hotel_id, "kamer") else "local"
+        return "pending" if pms_copy.allowed(hotel_id, "kamer") else "local"
     return "manual"
 
 
@@ -52,7 +52,7 @@ def _names(hotel_id: str, reservation_id: str, stay: dict) -> tuple[str, str]:
 
 
 def run(hotel_id: str, lh=None) -> dict:
-    """Openstaande labelwijzigingen naar Lighthouse sturen. Geeft {"done", "local", "errors"}."""
+    """Openstaande wijzigingen (labels, andere kamer) naar Lighthouse sturen. Geeft {"done", "local", "errors"}."""
     from hotel_checkin.pms import lighthouse
 
     todo = pending(hotel_id)
@@ -66,8 +66,9 @@ def run(hotel_id: str, lh=None) -> dict:
     notes = []
     for e in todo:
         try:
-            if not enabled(hotel_id):
-                store.set_mirror(hotel_id, e["id"], "local", "Naar Lighthouse: labels (of alles) staat uit")
+            kind = "kamer" if e.get("kind") == "move" else KIND
+            if not pms_copy.allowed(hotel_id, kind):
+                store.set_mirror(hotel_id, e["id"], "local", f"Naar Lighthouse: {kind} (of alles) staat uit")
                 result["local"] += 1
                 continue
             stay = store.get_stay(hotel_id, e.get("stay", ""))
@@ -80,6 +81,16 @@ def run(hotel_id: str, lh=None) -> dict:
                 store.set_mirror(hotel_id, e["id"], "local", "niet naar Lighthouse: buiten PRD alleen voor testgasten,"
                                  " of de zelftest van Lighthouse vond een probleem")
                 result["local"] += 1
+                continue
+            if e.get("kind") == "move":
+                note = _move(hotel_id, e, stay, lighthouse, lh)
+                if note.startswith("fout"):
+                    store.set_mirror(hotel_id, e["id"], "error", note)
+                    result["errors"] += 1
+                else:
+                    store.set_mirror(hotel_id, e["id"], "done", note)
+                    result["done"] += 1
+                    notes.append(f"kamer {e.get('from_room') or '?'} naar {e.get('to_room') or '?'}")
                 continue
             board = lighthouse.reservation_labels(hotel_id, stay["reservation"], date.fromisoformat(stay["arrival"]),
                                                   date.fromisoformat(stay["departure"]), lh)
@@ -101,8 +112,24 @@ def run(hotel_id: str, lh=None) -> dict:
             logging.exception("%s: label niet naar Lighthouse", hotel_id)
             store.set_mirror(hotel_id, e["id"], "pending", f"fout, volgende run opnieuw: {exc}")
             result["errors"] += 1
-    note = (f"{result['done']} label(s) naar Lighthouse" + (f": {'; '.join(notes)}" if notes else "")
+    note = (f"{result['done']} wijziging(en) naar Lighthouse" + (f": {'; '.join(notes)}" if notes else "")
             + (f", {result['local']} alleen bij ons" if result["local"] else "")
             + (f", {result['errors']} fout(en)" if result["errors"] else ""))
     guests.log_robot_run(hotel_id, TASK, started, not result["errors"], len(todo), result["done"], note)
     return result
+
+
+_NO_UNIT = "00000000-0000-0000-0000-000000000000"
+
+
+def _move(hotel_id: str, e: dict, stay: dict, lighthouse, lh) -> str:
+    """Verplaatsing naar een andere kamer (zelfde periode). Geeft de notitie; begint met "fout" als het niet kan."""
+    src = (stay.get("unit") or "").lower()
+    if src == (e.get("to_unit") or "").lower():
+        return "stond al in die kamer in Lighthouse"
+    if src != (e.get("from_unit") or "").lower():
+        return "fout: in Lighthouse intussen in een andere kamer gezet, niet verplaatst"
+    lighthouse.move_accommodation(hotel_id, stay["reservation"], stay["id"], e.get("from_unit") or _NO_UNIT,
+                                  e["to_unit"], date.fromisoformat(stay["arrival"]),
+                                  date.fromisoformat(stay["departure"]), lh)
+    return "in Lighthouse naar de andere kamer gezet"

@@ -240,7 +240,7 @@ def test_move_only_to_free_room_same_period(monkeypatch):
          "departure": "2026-12-16", "persons": 2, "labels": [], "guest_name": "A"}])
     assert next(s for s in pb.view("lucca", "2026-12-12", 14)["stays"] if s["id"] == "acc-1")["unit"] == U2
     _copy(monkeypatch, kamer=True)
-    assert pm.initial_state("lucca", "move") == "manual"
+    assert pm.initial_state("lucca", "move") == "pending"
 
 
 def test_channel_manager_switch_off_by_default(monkeypatch):
@@ -249,3 +249,25 @@ def test_channel_manager_switch_off_by_default(monkeypatch):
     assert pms_copy.cm_allowed("lucca", "beschikbaarheid")
     monkeypatch.setattr(pms_copy, "cm_settings", lambda h: {"alles": False, "beschikbaarheid": True})
     assert not pms_copy.cm_allowed("lucca", "beschikbaarheid")
+
+
+def test_move_sent_to_lighthouse(monkeypatch):
+    _copy(monkeypatch, kamer=True)
+    _board()
+    store.save_rooms("lucca", [{"unit": U1, "room": "11", "name": "D", "position": 0},
+                               {"unit": U2, "room": "20", "name": "F", "position": 1}])
+    pb.edit("lucca", {"action": "move", "stay": "acc-1", "unit": U2}, "f")
+    calls = []
+    monkeypatch.setattr("hotel_checkin.pms.lighthouse.move_accommodation", lambda *a: calls.append(a[1:7]))
+    assert pm.run("lucca", lh=object())["done"] == 1
+    assert calls == [("res-1", "acc-1", U1, U2, date(2026, 12, 13), date(2026, 12, 16))]
+    assert store.list_edits("lucca")[-1]["mirror"] == "done"
+    def lh_unit(unit):  # planbord opnieuw overgenomen uit Lighthouse
+        store.replace_stays("lucca", "2026-12-01", "2027-01-31", [
+            {"id": "acc-1", "kind": "stay", "reservation": "res-1", "unit": unit, "room": "", "arrival": "2026-12-13",
+             "departure": "2026-12-16", "persons": 2, "labels": [], "guest_name": "Meersseman Seppe"}])
+
+    lh_unit(U2)
+    pb.edit("lucca", {"action": "move", "stay": "acc-1", "unit": U1}, "f")  # terug naar 11
+    lh_unit("unit-3")  # intussen in Lighthouse zelf naar een andere kamer: niet verplaatsen
+    assert pm.run("lucca", lh=object())["errors"] == 1 and len(calls) == 1

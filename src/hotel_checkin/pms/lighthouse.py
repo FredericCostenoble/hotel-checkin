@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import logging
 import re
 import time
@@ -635,6 +636,33 @@ def set_labels(hotel_id: str, reservation_id: str, accommodation_id: str, label_
         headers={"X-Requested-With": "XMLHttpRequest"})
     if not resp.ok:
         raise RuntimeError(f"labels niet bewaard ({resp.status})")
+
+
+_PLANBOARD_READY = "() => !!document.querySelector('#ReservationEditingInfo') && !!document.querySelector('.planned-accommodation')"
+
+
+def move_accommodation(hotel_id: str, reservation_id: str, accommodation_id: str, old_unit: str, new_unit: str,
+                       arrival, departure, session: LighthouseSession) -> None:
+    """Een kamer van een reservatie naar een andere kamer zetten voor dezelfde periode, zoals verslepen op het
+    planbord en daarna Opslaan (Lighthouse verzamelt de wijzigingen als JSON in het veld ReservationEditingInfo en
+    bewaart ze met de knop SaveReservationsButton). Controleert daarna op het planbord dat de kamer gewijzigd is.
+    Of dit mag, beslist het proces."""
+    start, end = arrival - timedelta(days=1), departure + timedelta(days=1)
+    page = session.goto(PLANBOARD_PATH.format(start=start.isoformat(), end=end.isoformat()), ready=_PLANBOARD_READY,
+                        timeout=60_000)
+    if not page.locator("#ReservationEditingInfo").count() or not page.locator("#SaveReservationsButton").count():
+        raise RuntimeError("planbord: veld of knop om te bewaren niet gevonden")
+    change = [{"ReservationID": reservation_id, "AccomodationID": accommodation_id, "OldUnitID": old_unit,
+               "NewUnitID": new_unit, "ArrivalDate": arrival.isoformat(), "DepartureDate": departure.isoformat()}]
+    page.evaluate("""(v) => { document.querySelector('#ReservationEditingInfo').value = v;
+                              document.querySelector('#SaveReservationsButton').disabled = false; }""",
+                  json.dumps(change))
+    with page.expect_navigation(timeout=60_000):
+        page.locator("#SaveReservationsButton").click()
+    after = planboard_stays(hotel_id, start, end, session)
+    now = next((x for x in after["stays"] if (x.get("accommodation") or "").lower() == accommodation_id.lower()), None)
+    if now is None or (now.get("unit") or "").lower() != new_unit.lower():
+        raise RuntimeError("na bewaren staat de reservatie niet in de nieuwe kamer")
 
 
 def store_access_code(hotel_id: str, code: AccessCode) -> None:

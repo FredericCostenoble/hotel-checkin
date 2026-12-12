@@ -279,8 +279,8 @@ def main() -> int:
 
             mirrored = False
             if planboard_mirror.pending(hotel_id):
-                # Labels die op ons planbord gewijzigd zijn, ook in Lighthouse ([naar_lighthouse] labels)
-                progress.step(hotel_id, planboard_mirror.TASK, "labels van het planbord naar Lighthouse")
+                # Labels en kamerwissels van ons planbord, ook in Lighthouse ([naar_lighthouse] labels, kamer)
+                progress.step(hotel_id, planboard_mirror.TASK, "wijzigingen van het planbord naar Lighthouse")
                 mirrored = planboard_mirror.run(hotel_id)["done"] > 0
             if reading and (mirrored or planboard_sync.due(hotel_id)):
                 progress.step(hotel_id, planboard_sync.TASK, "planbord overnemen in de eigen Reservation Manager")

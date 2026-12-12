@@ -128,6 +128,6 @@ def _move(hotel_id: str, stay_id: str, unit: str, user: str) -> dict:
                               "from_unit": current, "to_unit": unit,
                               "from_room": (rooms.get(current) or {}).get("room", ""),
                               "to_room": rooms[unit].get("room", ""), "by": user, "mirror": mirror})
-    msg = ("bewaard; zet de reservatie voorlopig ook zelf in die kamer in Lighthouse" if mirror == "manual"
-           else "bewaard, alleen bij ons (Naar Lighthouse: kamer staat uit)")
+    msg = ("bewaard; gaat bij de volgende run van de robot ook naar Lighthouse" if mirror == "pending"
+           else "bewaard, alleen bij ons (Naar Lighthouse: andere kamer staat uit)")
     return {"ok": True, "message": msg, "mirror": mirror}
