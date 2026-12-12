@@ -9,6 +9,9 @@ on:
     inputs:
       hotel:
         default: lucca
+      execution:
+        description: Alleen de log ophalen van deze uitvoering (naam), niets starten
+        default: ""
       args:
         description: Extra pagina's (volledige adressen, spatie ertussen)
         default: ""
@@ -27,6 +30,7 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Verkennen in de robotcontainer (alleen lezen)
+        if: inputs.execution == ''
         run: |
           rg="rg-checkin-tst"
           az extension add -n containerapp -y >/dev/null 2>&1 || true
@@ -47,13 +51,14 @@ jobs:
           echo "EX=$ex" >> "$GITHUB_ENV"
       - name: Uitvoer uit de containerlog
         run: |
+          [ -n "${{ inputs.execution }}" ] && EX="${{ inputs.execution }}"
           rg="rg-checkin-tst"
           ws=$(az resource list -g "$rg" --resource-type Microsoft.OperationalInsights/workspaces --query "[0].name" -o tsv)
           wsid=$(az monitor log-analytics workspace show -g "$rg" -n "$ws" --query customerId -o tsv)
           q="ContainerAppConsoleLogs_CL | where ContainerGroupName_s startswith '$EX' | project Log_s"
           mkdir -p out
           # De log komt met vertraging binnen in Log Analytics: wachten tot de laatste regel ("Klaar" of een fout) er is
-          for i in $(seq 1 16); do
+          for i in $(seq 1 30); do
             az monitor log-analytics query -w "$wsid" --analytics-query "$q" -o json > out/log.json 2>/dev/null || echo "[]" > out/log.json
             echo "regels: $(jq length out/log.json)"
             jq -e '[.[].Log_s] | any(test("Klaar:|Traceback|Error"))' out/log.json >/dev/null && { sleep 45; az monitor log-analytics query -w "$wsid" --analytics-query "$q" -o json > out/log.json; break; }
