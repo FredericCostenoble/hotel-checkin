@@ -1,0 +1,69 @@
+# Diagnose (alleen lezen): laatste runs van de Lighthouse-robot, uitvoeringen van de Container Apps Job en hun log.
+# Geen gastnamen: alleen taak, tijd, ok, fout en de containerlog van de robot.
+name: Diag robot
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [prd, tst]
+        default: prd
+      hours:
+        default: "24"
+      start:
+        description: Eerst de robot starten en wachten tot hij klaar is (alleen tst; de robot leest daar alleen)
+        type: boolean
+        default: false
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[storage]'
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Robot starten (alleen tst)
+        if: inputs.start && inputs.environment == 'tst'
+        run: |
+          rg="rg-checkin-tst"
+          az extension add -n containerapp -y >/dev/null 2>&1 || true
+          job=$(az resource list -g "$rg" --resource-type Microsoft.App/jobs --query "[0].name" -o tsv)
+          ex=$(az containerapp job start -g "$rg" -n "$job" --query name -o tsv)
+          echo "Gestart: $ex"
+          for i in $(seq 1 40); do
+            st=$(az containerapp job execution show -g "$rg" -n "$job" --job-execution-name "$ex" --query properties.status -o tsv)
+            echo "$st"; [ "$st" = "Running" ] || [ "$st" = "Processing" ] || break; sleep 15
+          done
+      - name: Runs in RobotRuns
+        run: |
+          export STORAGE_TABLE_ENDPOINT=$(az storage account list -g "rg-checkin-${{ inputs.environment }}" --query "[0].primaryEndpoints.table" -o tsv)
+          python - <<'PY'
+          from hotel_checkin.guests import repository as g
+          for r in g.robot_runs("lucca", limit=40):
+              print(r.get("started_at","")[:19], r.get("task"), "ok" if r.get("ok") else "FOUT",
+                    "found=%s new=%s" % (r.get("found"), r.get("new")), (r.get("error") or "")[:600].replace("\n"," / "))
+          PY
+      - name: Uitvoeringen en log van de job
+        run: |
+          rg="rg-checkin-${{ inputs.environment }}"
+          job=$(az resource list -g "$rg" --resource-type Microsoft.App/jobs --query "[0].name" -o tsv)
+          echo "Job: $job"
+          az extension add -n containerapp -y >/dev/null 2>&1 || true
+          az containerapp job show -g "$rg" -n "$job" --query "{image:properties.template.containers[0].image, trigger:properties.configuration.triggerType, cron:properties.configuration.scheduleTriggerConfig.cronExpression, timeout:properties.configuration.replicaTimeout, state:properties.provisioningState}" -o json
+          az containerapp job execution list -g "$rg" -n "$job" --query "[0:15].{name:name,status:properties.status,start:properties.startTime,end:properties.endTime}" -o table
+          ws=$(az resource list -g "$rg" --resource-type Microsoft.OperationalInsights/workspaces --query "[0].name" -o tsv)
+          wsid=$(az monitor log-analytics workspace show -g "$rg" -n "$ws" --query customerId -o tsv)
+          echo "--- containerlog"
+          az monitor log-analytics query -w "$wsid" --analytics-query "ContainerAppConsoleLogs_CL | where TimeGenerated > ago(${{ inputs.hours }}h) | order by TimeGenerated desc | take 150 | project TimeGenerated, ContainerGroupName_s, Log_s" -o json | jq -r '.[] | [.TimeGenerated, .ContainerGroupName_s, .Log_s] | join(" | ")' | cut -c1-800 || true
+          echo "--- systeemlog"
+          az monitor log-analytics query -w "$wsid" --analytics-query "ContainerAppSystemLogs_CL | where TimeGenerated > ago(${{ inputs.hours }}h) | where Type_s != 'Normal' or Reason_s has 'Fail' | order by TimeGenerated desc | take 40 | project TimeGenerated, Reason_s, Log_s" -o json | jq -r '.[] | [.TimeGenerated, .Reason_s, .Log_s] | join(" | ")' | cut -c1-800 || true
