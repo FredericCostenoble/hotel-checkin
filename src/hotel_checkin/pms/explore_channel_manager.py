@@ -97,13 +97,14 @@ def _describe(page) -> str:
     return _md(info)
 
 
-def _nav_links(page) -> list[tuple[str, str]]:
-    """Links op de pagina als (tekst, volledig adres); alleen tekst van menu's en knoppen, geen celinhoud."""
-    return page.evaluate(r"""() => [...document.querySelectorAll('nav a[href], header a[href], aside a[href], .menu a[href],
-        .nav a[href], .navbar a[href], .sidebar a[href], [role=navigation] a[href], a[href]')]
+def _nav_links(page, menu_only: bool = True) -> list[tuple[str, str]]:
+    """Links op de pagina als (tekst, volledig adres). menu_only: alleen links in menu's, kop of zijbalk (daar staan
+    geen gastnamen); anders alle links buiten tabellen (tekst dan niet tonen, alleen gebruiken om te kiezen)."""
+    return page.evaluate(r"""menuOnly => [...document.querySelectorAll('a[href]')]
       .filter(a => !a.closest('td'))
+      .filter(a => !menuOnly || a.closest('nav, header, aside, [role=navigation], [role=menu], .navbar, .sidebar, .menu'))
       .map(a => [(a.innerText || a.title || a.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40),
-                 new URL(a.getAttribute('href'), location.href).href])""")
+                 new URL(a.getAttribute('href'), location.href).href])""", menu_only)
 
 
 def _settle(page) -> None:
@@ -123,7 +124,7 @@ def explore(lh: LighthouseSession, extra: list[str]) -> str:
     # 1. Wat biedt de Reservation Manager aan als link naar de Channel Manager?
     lh.goto("/Customer/Dashboard")
     _settle(page)
-    rm_links = [(t, h) for t, h in _nav_links(page) if re.search(r"channel|cubilis|kanaal", t + h, re.IGNORECASE)]
+    rm_links = [(t, h) for t, h in _nav_links(page, menu_only=False) if re.search(r"channel|cubilis|kanaal", t + h, re.IGNORECASE)]
     report += ["## Links in de Reservation Manager naar channel/cubilis", ""]
     report += [f"- {t!r}: {_pattern(h)}" for t, h in dict.fromkeys(rm_links)] or ["- geen"]
     report.append("")
@@ -159,7 +160,7 @@ def explore(lh: LighthouseSession, extra: list[str]) -> str:
             continue
         page.goto(start)
         _settle(page)
-        for text, href in _nav_links(page):
+        for text, href in _nav_links(page, menu_only=False):
             same_site = urlparse(href).netloc.endswith("mylighthouse.com") or "cubilis" in href
             if (same_site and FOLLOW.search(text + " " + urlparse(href).path) and not NEVER.search(text + href)
                     and "reservationmanager" not in href):
