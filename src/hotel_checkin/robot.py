@@ -285,6 +285,12 @@ def main() -> int:
             if reading and (mirrored or planboard_sync.due(hotel_id)):
                 progress.step(hotel_id, planboard_sync.TASK, "planbord overnemen in de eigen Reservation Manager")
                 planboard_sync.run(hotel_id)
+            # Reservaties ook uit de Channel Manager ([reservaties] bron = beide): bewaren en vergelijken
+            from hotel_checkin.processes import cm_import
+
+            if reading and cm_import.enabled(hotel_id):
+                progress.step(hotel_id, cm_import.TASK, "reservaties uit de Channel Manager lezen en vergelijken")
+                cm_import.run(hotel_id)
             # Log van de robot opruimen (standaard 30 dagen, instelling ROBOT_LOG_DAYS)
             progress.step(hotel_id, SKIP_TASK, "afronden: robotlog opruimen, sessie van Lighthouse bewaren", force=True)
             guests.prune_robot_runs(hotel_id, int(os.environ.get("ROBOT_LOG_DAYS") or 30))

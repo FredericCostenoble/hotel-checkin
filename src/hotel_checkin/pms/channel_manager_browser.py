@@ -40,10 +40,14 @@ class ChannelManagerSession:
             rm = cm.lh   # dezelfde aangemelde sessie voor de Reservation Manager (bv. Instellingen > Distributie)
     """
 
-    def __init__(self, hotel_id: str, headless: bool = True, debug_dir: Path | None = None):
+    def __init__(self, hotel_id: str, headless: bool = True, debug_dir: Path | None = None,
+                 lh: LighthouseSession | None = None):
+        """lh: een al geopende sessie van de Reservation Manager hergebruiken (zelfde aanmelding, geen tweede
+        browser); die wordt dan niet geopend of gesloten door deze sessie."""
         self.hotel_id = hotel_id
         self.base = base_url(hotel_id)
-        self.lh = LighthouseSession(hotel_id, headless=headless, debug_dir=debug_dir)
+        self._own = lh is None
+        self.lh = lh or LighthouseSession(hotel_id, headless=headless, debug_dir=debug_dir)
 
     @property
     def page(self):
@@ -54,11 +58,13 @@ class ChannelManagerSession:
         return self.lh.timings
 
     def __enter__(self) -> ChannelManagerSession:
-        self.lh.__enter__()
+        if self._own:
+            self.lh.__enter__()
         return self
 
     def __exit__(self, *exc) -> None:
-        self.lh.__exit__(*exc)
+        if self._own:
+            self.lh.__exit__(*exc)
 
     def _check_conditions(self) -> None:
         if CONDITIONS_PATH.lower() in self.page.url.lower():

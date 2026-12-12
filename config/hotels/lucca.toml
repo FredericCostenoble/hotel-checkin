@@ -25,6 +25,11 @@ ontbijtlijst = false
 kuislijst = false
 ontgrendelen = false
 
+[reservaties]
+# Waar de robot de reservaties leest (processes/cm_import.py). reservation_manager: zoals vandaag. beide: ook de
+# Channel Manager lezen en de verschillen tonen (standaard, om de Channel Manager als bron te testen). Per omgeving apart.
+bron = "beide"
+
 [naar_lighthouse]
 # Wat we wijzigen staat altijd eerst in onze eigen opslag. Hier per soort kiezen of de robot het (voorlopig) ook in
 # Lighthouse Reservation Manager zet, zodat elke soort apart getest kan worden (core/pms_copy.py). Per omgeving apart.

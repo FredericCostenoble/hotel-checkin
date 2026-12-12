@@ -316,7 +316,8 @@ _TASK_NAMES = {"overschrijving_booking": "Overschrijvingen", "ontbijt_labels": "
                "lighthouse_bijwerken": "Pincode en status in Lighthouse", "nieuwe_reservaties": "Nieuwe reservaties",
                "oude_boekingen": "Oudere boekingen", "betaalverzoeken": "Betaalverzoeken", "berichten": "Berichten", "meldingen": "Mailbox nakijken",
                "ontbijtlijst": "Ontbijtlijst", "kuislijst": "Schoonmaaklijst", "planbord": "Planbord overnemen",
-               "planbord_lighthouse": "Planbord naar Lighthouse"}
+               "planbord_lighthouse": "Planbord naar Lighthouse",
+               "kanalen": "Channel Manager lezen"}
 
 
 _PER_RESERVATION = re.compile(r"\b([A-Z]{2,5}-\d+-\d+): ([^;|]+?)(?=;|\||\.\s+(?:[A-Z]|\d+ [a-z]{4,})|\.?$| En nog)")

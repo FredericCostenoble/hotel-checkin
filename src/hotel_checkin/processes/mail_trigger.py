@@ -62,6 +62,10 @@ def run(hotel_id: str) -> int:
 
     refresh_requests.request(hotel_id, [d for n in notices if n.kind in ("modified", "cancelled")
                                         for d in (n.arrival, n.departure)])
+    from hotel_checkin.processes import cm_import
+
+    if cm_import.enabled(hotel_id):  # de Channel Manager leest het nummer zelf opnieuw
+        cm_import.request_numbers(hotel_id, [n.number for n in notices if n.kind in ("modified", "cancelled")])
     if not notices:
         if newest:
             guests.set_state(hotel_id, STATE_KEY, (newest + timedelta(seconds=1)).isoformat())

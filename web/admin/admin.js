@@ -62,7 +62,7 @@ const T = {
     hs_default: "standaard", hs_env: "In deze omgeving vastgelegd in Key Vault of de Function App: die waarde gaat voor.",
     hs_add: "Toevoegen", hs_key: "naam", hs_value: "waarde", hs_reset_confirm: "Alle instellingen terug naar het hotelbestand? Alle wijzigingen gaan verloren.",
     hs_list: "komma's ertussen",
-    sec_schakelaars: "Hoofdschakelaars", sec_naar_lighthouse: "Naar Lighthouse kopiëren", sec_naar_channel_manager: "Naar de Channel Manager", sec_hotel: "Hotel", sec_test: "Testomgeving", sec_workflow_parameters: "Toeristenbelasting en munt", sec_reviews: "Reviews", sec_verzending: "Afzender van de mails", sec_receptie: "Receptie", sec_checkout: "Check-out", sec_ontbijt: "Ontbijt", sec_betaalverzoek: "Betaalverzoeken",
+    sec_schakelaars: "Hoofdschakelaars", sec_naar_lighthouse: "Naar Lighthouse kopiëren", sec_reservaties: "Reservaties", sec_naar_channel_manager: "Naar de Channel Manager", sec_hotel: "Hotel", sec_test: "Testomgeving", sec_workflow_parameters: "Toeristenbelasting en munt", sec_reviews: "Reviews", sec_verzending: "Afzender van de mails", sec_receptie: "Receptie", sec_checkout: "Check-out", sec_ontbijt: "Ontbijt", sec_betaalverzoek: "Betaalverzoeken",
     sec_wifi: "Wifi", sec_parking: "Parking", sec_nood: "Noodnummer", sec_doorschakelen: "Oproepen doorschakelen", sec_twilio: "Twilio (sms en WhatsApp)", sec_robot: "Robot",
     sec_messaging: "Berichten", sec_whatsapp: "WhatsApp-sjablonen", sec_retention: "Bewaartermijnen", sec_salto: "Salto",
     sec_salto_rooms: "Salto: kamers en deuren", sec_lighthouse: "Lighthouse", sec_checkin: "Check-in-formulier", sec_kuislijst_label_tekst: "Schoonmaaklijst: tekst van de labels", sec_kuislijst_wensen: "Schoonmaaklijst: wensen in de teksten", unit_eerste_cijfer: "eerste cijfer van het kamernummer", unit_geen: "geen verdieping tonen", sec_bewaking: "Bewaking", sec_beheer: "Beheer",
@@ -91,7 +91,7 @@ const T = {
     hours_a: "Nieuwe reservaties van de laatste", hours_b: "uur", run: "Robot nu draaien",
     r_start: "Start", r_duration: "Duur", r_task: "Taak", r_result: "Resultaat", r_found: "Te doen", r_new: "Gedaan", r_error: "Opmerking",
     all_tasks: "Alle", sub_log: "Logboek robot", del: "Verwijderen", del_confirm: "Deze regel uit het logboek verwijderen?", del_all: "Alles verwijderen",
-    del_all_confirm: (n, task) => `${n} regels${task ? ` van "${task}"` : ""} uit het logboek verwijderen?`, t_azure: "Azure start", t_container: "container", t_ready: s => `klaar om te lezen na ${s} s`, t_login: "aanmelden", t_browser: "browser starten", t_reused: "sessie hergebruikt", t_new: "opnieuw aangemeld", t_list: "lijst", t_contact: (n, sec) => `${n} contact${n > 1 ? "en" : ""} à ${sec} s`, task_nieuwe_reservaties: "Nieuwe reservaties", task_contactgegevens_nalezen: "Reservaties bijwerken", task_overschrijving_booking: "Overschrijvingen", task_lighthouse_bijwerken: "Pincode en status in Lighthouse", task_meldingen: "Mailbox nakijken", task_onderhoud: "Gasten synchroniseren", task_berichten: "Berichten versturen", task_bewaking: "Bewaking", task_robot: "Run", task_ontbijt_labels: "Ontbijt labels", task_oude_boekingen: "Oudere boekingen", task_betaalverzoeken: "Betaalverzoeken", task_planbord: "Planbord overnemen", task_planbord_lighthouse: "Planbord naar Lighthouse", sw_not_built: "nog niet gebouwd",
+    del_all_confirm: (n, task) => `${n} regels${task ? ` van "${task}"` : ""} uit het logboek verwijderen?`, t_azure: "Azure start", t_container: "container", t_ready: s => `klaar om te lezen na ${s} s`, t_login: "aanmelden", t_browser: "browser starten", t_reused: "sessie hergebruikt", t_new: "opnieuw aangemeld", t_list: "lijst", t_contact: (n, sec) => `${n} contact${n > 1 ? "en" : ""} à ${sec} s`, task_nieuwe_reservaties: "Nieuwe reservaties", task_contactgegevens_nalezen: "Reservaties bijwerken", task_overschrijving_booking: "Overschrijvingen", task_lighthouse_bijwerken: "Pincode en status in Lighthouse", task_meldingen: "Mailbox nakijken", task_onderhoud: "Gasten synchroniseren", task_berichten: "Berichten versturen", task_bewaking: "Bewaking", task_robot: "Run", task_ontbijt_labels: "Ontbijt labels", task_oude_boekingen: "Oudere boekingen", task_betaalverzoeken: "Betaalverzoeken", task_planbord: "Planbord overnemen", task_planbord_lighthouse: "Planbord naar Lighthouse", task_kanalen: "Channel Manager lezen", cm_title: "Channel Manager tegenover Reservation Manager", cm_help: "Instelling Bron van reservaties = beide: de robot leest ook de Channel Manager en zoekt elke boeking in de Reservation Manager. Hier de boekingen die verschillen.", cm_last: d => `Laatst gelezen ${d}`, cm_never: "Nog niet gelezen: bij de volgende run van de robot.", cm_counts: (n, ok, bad) => `${n} boekingen, ${ok} gelijk, ${bad} met verschillen.`, cm_number: "Nummer", cm_guest: "Gast", cm_period: "Periode", cm_channel: "Kanaal", cm_diff: "Verschil", cm_cancelled: "geannuleerd", sw_not_built: "nog niet gebouwd",
     ok: "ok", fail: "fout", partial: "deels", busy: "De robot is bezig...", live_now: "nu bezig", not_robot: "geen robotrun", not_robot_tip: "Losse taak in Azure, buiten de robot: mailbox elke minuut, berichten elke 2 minuten, bewaking elke 15 minuten", run_open: "klik om de taken te tonen", run_close: "klik om te verbergen", run_label: "Robotrun", run_tasks: n => `${n} ${n === 1 ? "taak" : "taken"}`, run_failed: n => `fout in ${n} ${n === 1 ? "taak" : "taken"}`, live_done: "afsluiten", live_since: s => `sinds ${s} s`, live_quiet: s => `geen teken van leven sinds ${s} s`, live_run: "run gestart om", scheduled: "Start ook vanzelf: bij een meldingsmail, een gevraagde lijst en als vangnet (instelling Robot: om de hoeveel minuten).",
     not_installed: "De robot is in deze omgeving nog niet geïnstalleerd.", no_runs: "Nog geen afgeronde run",
     load_error: "Fout bij laden",
@@ -157,7 +157,7 @@ const T = {
     hs_default: "default", hs_env: "Set for this environment in Key Vault or the Function App: that value takes precedence.",
     hs_add: "Add", hs_key: "name", hs_value: "value", hs_reset_confirm: "Reset all settings to the hotel file? All changes will be lost.",
     hs_list: "comma separated",
-    sec_schakelaars: "Main switches", sec_naar_lighthouse: "Copy to Lighthouse", sec_naar_channel_manager: "To the Channel Manager", sec_hotel: "Hotel", sec_test: "Test environment", sec_workflow_parameters: "City tax and currency", sec_reviews: "Reviews", sec_verzending: "Mail sender", sec_receptie: "Reception", sec_checkout: "Check-out", sec_ontbijt: "Breakfast", sec_betaalverzoek: "Payment requests",
+    sec_schakelaars: "Main switches", sec_naar_lighthouse: "Copy to Lighthouse", sec_reservaties: "Reservations", sec_naar_channel_manager: "To the Channel Manager", sec_hotel: "Hotel", sec_test: "Test environment", sec_workflow_parameters: "City tax and currency", sec_reviews: "Reviews", sec_verzending: "Mail sender", sec_receptie: "Reception", sec_checkout: "Check-out", sec_ontbijt: "Breakfast", sec_betaalverzoek: "Payment requests",
     sec_wifi: "Wi-Fi", sec_parking: "Parking", sec_nood: "Emergency number", sec_doorschakelen: "Call forwarding", sec_twilio: "Twilio (SMS and WhatsApp)", sec_robot: "Robot",
     sec_messaging: "Messages", sec_whatsapp: "WhatsApp templates", sec_retention: "Retention", sec_salto: "Salto",
     sec_salto_rooms: "Salto: rooms and doors", sec_lighthouse: "Lighthouse", sec_checkin: "Check-in form", sec_kuislijst_label_tekst: "Cleaning list: label text", sec_kuislijst_wensen: "Cleaning list: wishes in the texts", unit_eerste_cijfer: "first digit of the room number", unit_geen: "do not show a floor", sec_bewaking: "Monitoring", sec_beheer: "Administration",
@@ -186,7 +186,7 @@ const T = {
     hours_a: "New reservations of the last", hours_b: "hours", run: "Run robot now",
     r_start: "Start", r_duration: "Duration", r_task: "Task", r_result: "Result", r_found: "To do", r_new: "Done", r_error: "Note",
     all_tasks: "All", sub_log: "Robot log", del: "Delete", del_confirm: "Delete this line from the log?", del_all: "Delete all",
-    del_all_confirm: (n, task) => `Delete ${n} lines${task ? ` of "${task}"` : ""} from the log?`, t_azure: "Azure start", t_container: "container", t_ready: s => `ready to read after ${s} s`, t_login: "login", t_browser: "start browser", t_reused: "session reused", t_new: "logged in again", t_list: "list", t_contact: (n, sec) => `${n} contact${n > 1 ? "s" : ""} × ${sec} s`, task_nieuwe_reservaties: "New reservations", task_contactgegevens_nalezen: "Update reservations", task_overschrijving_booking: "Bank transfers", task_lighthouse_bijwerken: "PIN and status in Lighthouse", task_meldingen: "Mailbox check", task_onderhoud: "Synchronize guests", task_berichten: "Send messages", task_bewaking: "Monitoring", task_robot: "Run", task_ontbijt_labels: "Breakfast labels", task_oude_boekingen: "Older bookings", task_betaalverzoeken: "Payment requests", task_planbord: "Copy planboard", task_planbord_lighthouse: "Planboard to Lighthouse", sw_not_built: "not built yet",
+    del_all_confirm: (n, task) => `Delete ${n} lines${task ? ` of "${task}"` : ""} from the log?`, t_azure: "Azure start", t_container: "container", t_ready: s => `ready to read after ${s} s`, t_login: "login", t_browser: "start browser", t_reused: "session reused", t_new: "logged in again", t_list: "list", t_contact: (n, sec) => `${n} contact${n > 1 ? "s" : ""} × ${sec} s`, task_nieuwe_reservaties: "New reservations", task_contactgegevens_nalezen: "Update reservations", task_overschrijving_booking: "Bank transfers", task_lighthouse_bijwerken: "PIN and status in Lighthouse", task_meldingen: "Mailbox check", task_onderhoud: "Synchronize guests", task_berichten: "Send messages", task_bewaking: "Monitoring", task_robot: "Run", task_ontbijt_labels: "Breakfast labels", task_oude_boekingen: "Older bookings", task_betaalverzoeken: "Payment requests", task_planbord: "Copy planboard", task_planbord_lighthouse: "Planboard to Lighthouse", task_kanalen: "Read Channel Manager", cm_title: "Channel Manager versus Reservation Manager", cm_help: "Setting Reservation source = beide (both): the robot also reads the Channel Manager and looks up every booking in the Reservation Manager. Here the bookings that differ.", cm_last: d => `Last read ${d}`, cm_never: "Not read yet: at the next robot run.", cm_counts: (n, ok, bad) => `${n} bookings, ${ok} equal, ${bad} with differences.`, cm_number: "Number", cm_guest: "Guest", cm_period: "Period", cm_channel: "Channel", cm_diff: "Difference", cm_cancelled: "cancelled", sw_not_built: "not built yet",
     ok: "ok", fail: "failed", partial: "partly", busy: "The robot is running...", live_now: "running now", not_robot: "not a robot run", not_robot_tip: "Separate task in Azure, outside the robot: mailbox every minute, messages every 2 minutes, monitoring every 15 minutes", run_open: "click to show the tasks", run_close: "click to hide", run_label: "Robot run", run_tasks: n => `${n} ${n === 1 ? "task" : "tasks"}`, run_failed: n => `error in ${n} ${n === 1 ? "task" : "tasks"}`, live_done: "closing", live_since: s => `for ${s} s`, live_quiet: s => `no sign of life for ${s} s`, live_run: "run started at", scheduled: "Also starts by itself: on a notification mail, a requested list and as a safety net (setting Robot: every how many minutes).",
     not_installed: "The robot is not installed in this environment yet.", no_runs: "No finished run yet",
     load_error: "Loading failed",
@@ -568,7 +568,7 @@ function watchMore(sentinelId, more) {
   new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { rootMargin: "600px 0px" }).observe(el);
 }
 const runOpen = {};  // robotlog: welke runs zelf open- of dichtgeklapt werden (blijft zo bij het verversen)
-const TASKS = ["nieuwe_reservaties", "contactgegevens_nalezen", "overschrijving_booking", "lighthouse_bijwerken", "betaalverzoeken", "ontbijt_labels", "meldingen", "onderhoud", "berichten", "ontbijtlijst", "kuislijst", "planbord", "planbord_lighthouse"];
+const TASKS = ["nieuwe_reservaties", "contactgegevens_nalezen", "overschrijving_booking", "lighthouse_bijwerken", "betaalverzoeken", "ontbijt_labels", "meldingen", "onderhoud", "berichten", "ontbijtlijst", "kuislijst", "planbord", "planbord_lighthouse", "kanalen"];
 // Taken zonder Te doen/Gedaan (alleen een notitie, bv. de bewaking: welke mail verstuurd werd)
 const NO_COUNTS = ["bewaking", "onderhoud", "robot"];  // onderhoud: de aantallen staan in de notitie
 const taskName = k => T[lang]["task_" + k] || k;
@@ -1839,8 +1839,22 @@ function render() {
   renderToday();
 }
 
+// Reservaties uit de Channel Manager ([reservaties] bron = beide): verschillen tegenover de Reservation Manager
+async function loadChannel() {
+  const card = $("#cm-card");
+  if (!card) return;
+  let d;
+  try { d = await get(`/api/monitor/${$("#hotel").value}/channel`); } catch (e) { card.hidden = true; return; }
+  card.hidden = d.source === "reservation_manager" && !d.bookings.length;
+  if (card.hidden) return;
+  $("#cm-last").textContent = d.last_run ? t("cm_last", stamp(d.last_run)) : t("cm_never");
+  const rows = d.bookings.filter(b => (b.diffs || []).length);
+  const ok = d.bookings.length - rows.length;
+  $("#cm-list").innerHTML = `<p class="small muted">${esc(t("cm_counts", d.bookings.length, ok, rows.length))}</p>` + (rows.length ? `<table><thead><tr><th>${esc(t("cm_number"))}</th><th>${esc(t("cm_guest"))}</th><th>${esc(t("cm_period"))}</th><th>${esc(t("cm_channel"))}</th><th>${esc(t("cm_diff"))}</th></tr></thead><tbody>${rows.map(b => `<tr><td>${esc(b.number)}${b.status === "cancelled" ? ` <span class="small err">${esc(t("cm_cancelled"))}</span>` : ""}</td><td>${esc(`${b.last_name || ""} ${b.first_name || ""}`)}</td><td>${esc(day(b.arrival))} - ${esc(day(b.departure))}</td><td>${esc(b.channel || "")}</td><td>${(b.diffs || []).map(x => esc(x)).join("<br>")}</td></tr>`).join("")}</tbody></table>` : "");
+}
 async function loadRuns() {
   if (PAGE !== "settings") return;
+  loadChannel().catch(() => {});
   const h = $("#hotel").value;
   runsData = await get(`/api/monitor/${h}/runs`);
   const since = $("#run").dataset.waiting;
@@ -2439,6 +2453,7 @@ const HS_TEXT = {
    "naar_lighthouse.pincode": ["Pincode", "De pincode bovenaan de opmerking van de reservatie zetten."],
    "naar_lighthouse.status": ["Status", "De kamers op KLAAR OM IN TE CHECKEN zetten zodra de gast zijn code heeft."],
    "naar_lighthouse.labels": ["Labels van het planbord", "Labels die op ons planbord gezet of weggehaald worden, ook in Lighthouse zetten of weghalen (bij de volgende run van de robot)."],
+   "reservaties.bron": ["Bron van reservaties", "reservation_manager: de robot leest de reservaties in de Lighthouse Reservation Manager (zoals nu). beide: de robot leest ook de Channel Manager en toont de verschillen (instellingen, Robot), om de Channel Manager als bron te testen. Later komt channel_manager: de Reservation Manager niet meer lezen."],
    "naar_channel_manager.alles": ["Alles naar de Channel Manager", "Hoofdschakelaar. Uit: we schrijven nooit iets in de Channel Manager. Standaard uit, want vandaag stuurt Lighthouse Reservation Manager zelf de beschikbaarheid door."],
    "naar_channel_manager.beschikbaarheid": ["Beschikbaarheid", "Na een eigen wijziging (andere datums, eigen reservatie) de beschikbaarheid opnieuw naar de Channel Manager sturen. Nog niet gebouwd. Zolang Lighthouse Reservation Manager draait en Datums naar Lighthouse aan staat, stuurt Lighthouse zelf de beschikbaarheid door."],
    "naar_lighthouse.kamer": ["Andere kamer", "Een reservatie die op ons planbord naar een andere kamer versleept is (altijd dezelfde periode), ook in Lighthouse verplaatsen. De robot doet dat bij zijn volgende run, zoals verslepen en Opslaan op het planbord van Lighthouse."],
@@ -2783,6 +2798,7 @@ const HS_TEXT = {
    "naar_lighthouse.pincode": ["PIN code", "Put the PIN code at the top of the reservation remark."],
    "naar_lighthouse.status": ["Status", "Set the rooms to READY FOR CHECK-IN once the guest has their code."],
    "naar_lighthouse.labels": ["Planboard labels", "Labels set or removed on our planboard are also set or removed in Lighthouse (at the robot's next run)."],
+   "reservaties.bron": ["Reservation source", "reservation_manager: the robot reads reservations in the Lighthouse Reservation Manager (as now). beide (both): the robot also reads the Channel Manager and shows the differences (settings, Robot), to test the Channel Manager as the source. Later: channel_manager, no longer reading the Reservation Manager."],
    "naar_channel_manager.alles": ["Everything to the Channel Manager", "Main switch. Off: we never write anything in the Channel Manager. Off by default, because today Lighthouse Reservation Manager sends the availability itself."],
    "naar_channel_manager.beschikbaarheid": ["Availability", "After a change of our own (other dates, own reservation) send the availability to the Channel Manager again. Not built yet."],
    "naar_lighthouse.kamer": ["Other room", "A reservation dragged to another room on our planboard (always the same period) is also moved in Lighthouse. The robot does that at its next run, like dragging and Save on the Lighthouse planboard."],
@@ -3028,7 +3044,7 @@ function hsInput(sec, f, i) {
 
 // Instellingen op twee pagina's (menu Instellingen): Hotel (wat het hotel geregeld aanpast, in deze volgorde) en
 // Technisch (de rest)
-const HS_FUNCTIONAL = ["schakelaars", "naar_lighthouse", "naar_channel_manager", "hotel", "receptie", "checkout", "doorschakelen", "nood", "ontbijtlijst", "kuislijst",
+const HS_FUNCTIONAL = ["schakelaars", "reservaties", "naar_lighthouse", "naar_channel_manager", "hotel", "receptie", "checkout", "doorschakelen", "nood", "ontbijtlijst", "kuislijst",
   "kamers", "ontbijt", "wifi", "parking", "reviews", "workflow_parameters"];
 const HS_TABS = ["hotel", "tech"];
 let hsGroup = "func";  // pagina Hotel (func) of Technisch (tech)

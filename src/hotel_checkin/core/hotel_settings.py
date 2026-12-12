@@ -23,7 +23,8 @@ EXCLUDED = ("flows",)  # tabblad Workflow
 # Instellingen met een vaste keuzelijst
 CHOICES = {("workflow_parameters", "city_tax_unit"): ("person_night", "person_stay"),
            ("schakelaars", "berichten"): ("uit", "aan", "selectie"),
-           ("kamers", "verdieping_regel"): ("eerste_cijfer", "geen")}
+           ("kamers", "verdieping_regel"): ("eerste_cijfer", "geen"),
+           ("reservaties", "bron"): ("reservation_manager", "beide")}
 # Oude waarden die in de monitor bewaard zijn, getoond als de nieuwe keuze
 LEGACY = {("schakelaars", "berichten"): {True: "aan", False: "uit", "true": "aan", "false": "uit"}}
 

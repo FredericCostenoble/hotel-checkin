@@ -118,6 +118,10 @@ class Handler(BaseHTTPRequestHandler):
 
             q = self._params()
             self._json(200, planboard.view(parts[2], q.get("start", ""), int(q.get("days") or 14)))
+        elif method == "GET" and len(parts) == 4 and parts[3] == "channel":
+            from hotel_checkin.processes import cm_import
+
+            self._json(200, cm_import.overview(parts[2]))
         elif method == "POST" and len(parts) == 4 and parts[3] == "planboard":
             from hotel_checkin.admin import planboard
 

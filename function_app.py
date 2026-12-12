@@ -352,6 +352,11 @@ def admin_api(req: func.HttpRequest) -> func.HttpResponse:
             return _json(200, planboard.view(hotel, req.params.get("start", ""), int(req.params.get("days") or 21)))
         except ValueError:
             return _json(400, {"error": "start"})
+    if req.method == "GET" and what == "channel":
+        # Reservaties uit de Channel Manager met de verschillen tegenover de Reservation Manager
+        from hotel_checkin.processes import cm_import
+
+        return _json(200, cm_import.overview(hotel))
     if req.method == "POST" and what == "planboard":
         # Planbord wijzigen: label aan/uit, buiten dienst (admin/planboard.py edit)
         from hotel_checkin.admin import planboard

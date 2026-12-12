@@ -10,6 +10,8 @@ Tabellen:
 Verblijven worden opgeruimd KEEP_DAYS na vertrek (prune_stays).
   Eigen periodes buiten dienst (gezet in de monitor) staan er ook, met source = "monitor": het overnemen uit
   Lighthouse laat ze staan.
+- ChannelBookings: reservaties zoals de Channel Manager ze kent (processes/cm_import.py), per nummer van de
+  Channel Manager, met de gevonden reservatie uit de Reservation Manager (match) en de verschillen (diffs).
 - PlanboardEdits: elke wijziging in de monitor (label aan of uit, buiten dienst), met wie, wanneer en of ze al naar
   Lighthouse gestuurd is (mirror: pending, done, local, manual, error). Zo is onze opslag de bron: een label dat nog
   niet in Lighthouse staat, blijft zichtbaar (effective_labels).
@@ -25,6 +27,7 @@ from hotel_checkin.guests.repository import _key, _q, _table
 T_ROOMS = "Rooms"
 T_STAYS = "Stays"
 T_EDITS = "PlanboardEdits"
+T_CHANNEL = "ChannelBookings"
 KEEP_DAYS = 60
 
 
@@ -234,5 +237,47 @@ def prune_edits(hotel_id: str, before: str) -> int:
     for e in list_edits(hotel_id):
         if e.get("at", "") < before and e.get("mirror") != "pending":
             t.delete_entity(_key(hotel_id), _key(e["id"]))
+            n += 1
+    return n
+
+
+# ---------------------------------------------------------------- reservaties uit de Channel Manager
+
+_CB_JSON = ("rooms", "diffs")
+
+
+def save_channel_booking(hotel_id: str, b: dict) -> None:
+    """Een reservatie uit de Channel Manager bewaren of bijwerken (sleutel: number)."""
+    entity = {"PartitionKey": _key(hotel_id), "RowKey": _key(str(b["number"])), "seen_at": _now()}
+    entity.update({k: (json.dumps(v) if k in _CB_JSON else v) for k, v in b.items() if v is not None})
+    _table(T_CHANNEL).upsert_entity(entity)
+
+
+def _cb_dict(e) -> dict:
+    d = {k: v for k, v in e.items() if k not in ("PartitionKey", "RowKey") and not k.startswith("_")
+         and not hasattr(v, "tzinfo")}
+    for k in _CB_JSON:
+        d[k] = json.loads(d.get(k) or "[]")
+    return d
+
+
+def get_channel_booking(hotel_id: str, number: str) -> dict | None:
+    try:
+        return _cb_dict(_table(T_CHANNEL).get_entity(_key(hotel_id), _key(str(number))))
+    except Exception:  # noqa: BLE001 - niet gevonden
+        return None
+
+
+def list_channel_bookings(hotel_id: str) -> list[dict]:
+    rows = _table(T_CHANNEL).query_entities(f"PartitionKey eq '{_q(_key(hotel_id))}'")
+    return sorted((_cb_dict(e) for e in rows), key=lambda b: (b.get("arrival") or "", b.get("number") or ""))
+
+
+def prune_channel_bookings(hotel_id: str, before: str) -> int:
+    """Reservaties met vertrek voor `before` (ISO) weghalen."""
+    t, n = _table(T_CHANNEL), 0
+    for b in list_channel_bookings(hotel_id):
+        if (b.get("departure") or "9999") < before:
+            t.delete_entity(_key(hotel_id), _key(str(b["number"])))
             n += 1
     return n
