@@ -191,6 +191,7 @@ def reservations(hotel_id: str, only: list | None = None, msgs_by_res: dict | No
         ids = {r.guest_id for r in only if r.guest_id}
         all_profiles = [p for p in _parallel(lambda gid: profiles.get_profile(hotel_id, gid), sorted(ids)) if p]
     periods = {g.guest_id: g.stay_periods for g in all_profiles}
+    billing_of = {g.guest_id: g.billing for g in all_profiles if g.billing}
     muted = {g.guest_id: set(g.muted_channels) for g in all_profiles}
     own_email = {g.guest_id: g.email for g in all_profiles if g.email_own and g.email}
     # Adressen en nummers uit het gastprofiel (ook van vroegere verblijven), voor de keuzelijst bij versturen
@@ -249,6 +250,7 @@ def reservations(hotel_id: str, only: list | None = None, msgs_by_res: dict | No
             "arrival": r.arrival.isoformat(),
             "departure": r.departure.isoformat(),
             "guest": f"{r.guest.first_name} {r.guest.last_name}".strip(),
+            "first_name": r.guest.first_name or "", "last_name": r.guest.last_name or "",
             "email": r.guest.email or "",
             "phone": r.guest.phone or "",
             "backup_email": r.guest.backup_email or "",
@@ -279,6 +281,10 @@ def reservations(hotel_id: str, only: list | None = None, msgs_by_res: dict | No
             if r.reservation_id in visits else None,
             "guest_id": r.guest_id or "",
             "guest_stays": earlier_stays(r) if r.guest_id else 0,
+            "contact_edited_at": r.contact_edited_at.isoformat() if r.contact_edited_at else "",
+            "contact_edited_by": r.contact_edited_by or "",
+            "billing": r.billing,
+            "profile_billing": billing_of.get(r.guest_id or "", {}),  # voorstel uit het gastprofiel
             "added_at": r.created_at.isoformat() if r.created_at else "",
             "updated_at": r.updated_at.isoformat() if r.updated_at else "",
             "plan": send_messages.plan(hotel_id, r, msgs, cfg, ready, today, begin, on, phone,
@@ -505,6 +511,73 @@ def add_contact(hotel_id: str, reservation_id: str, email: str, phone: str) -> d
         guest_profiles.link(saved)
     except Exception:  # noqa: BLE001 - het adres is bewaard; het profiel volgt bij het synchroniseren
         pass
+    return {"ok": True}
+
+
+def edit_contact(hotel_id: str, reservation_id: str, values: dict, user: str) -> dict:
+    """Contactgegevens van de gast aanpassen in de monitor (zijpaneel van het planbord). Alleen bij ons bewaard,
+    nooit naar Lighthouse; de robot overschrijft ze daarna niet meer (repository._keep_manual)."""
+    from hotel_checkin.checkin.service import EMAIL_RE, normalize_phone
+    from hotel_checkin.processes import guest_profiles
+
+    r = repo.get_reservation(hotel_id, reservation_id) if hotel_id in list_hotels() else None
+    if r is None:
+        return {"ok": False, "error": "Reservatie niet gevonden"}
+    v = {k: str(values.get(k) or "").strip() for k in ("first_name", "last_name", "email", "phone", "backup_email",
+                                                      "backup_phone")}
+    if not (v["first_name"] or v["last_name"]):
+        return {"ok": False, "error": "Geef een naam"}
+    for k in ("email", "backup_email"):
+        v[k] = v[k].lower()
+        if v[k] and not EMAIL_RE.match(v[k]):
+            return {"ok": False, "error": f"Ongeldig e-mailadres: {v[k]}"}
+    for k in ("phone", "backup_phone"):
+        if v[k]:
+            number = normalize_phone(v[k])
+            if number is None:
+                return {"ok": False, "error": f"Ongeldig gsm-nummer (met landcode, bv. +32...): {v[k]}"}
+            v[k] = number
+    g = r.guest
+    g.first_name, g.last_name = v["first_name"][:100], v["last_name"][:100]
+    g.email, g.phone = v["email"] or None, v["phone"] or None
+    g.backup_email, g.backup_phone = v["backup_email"] or None, v["backup_phone"] or None
+    r.contact_edited_at, r.contact_edited_by = datetime.now(UTC), (user or "")[:100] or None
+    saved = repo.save_reservation(r, fields=repo.CONTACT_FIELDS)
+    try:
+        guest_profiles.link(saved)
+    except Exception:  # noqa: BLE001 - bewaard; het profiel volgt bij het synchroniseren
+        pass
+    return {"ok": True}
+
+
+BILLING_KEYS = ("company", "vat", "address", "postcode", "city", "country", "email", "reference")
+
+
+def edit_billing(hotel_id: str, reservation_id: str, values: dict) -> dict:
+    """Facturatiegegevens van een reservatie (monitor). Alleen bij ons. Ook bij het gastprofiel bewaard, zodat een
+    volgende reservatie van dezelfde klant ze overneemt. Alles leeg = geen facturatiegegevens."""
+    from hotel_checkin.checkin.service import EMAIL_RE
+    from hotel_checkin.guests import profiles
+
+    r = repo.get_reservation(hotel_id, reservation_id) if hotel_id in list_hotels() else None
+    if r is None:
+        return {"ok": False, "error": "Reservatie niet gevonden"}
+    b = {k: str(values.get(k) or "").strip()[:200] for k in BILLING_KEYS}
+    b["vat"] = re.sub(r"[\s.\-]", "", b["vat"]).upper()
+    b["country"] = b["country"].upper()[:2]
+    b["email"] = b["email"].lower()
+    if b["email"] and not EMAIL_RE.match(b["email"]):
+        return {"ok": False, "error": f"Ongeldig e-mailadres: {b['email']}"}
+    if b["vat"] and not re.fullmatch(r"[A-Z]{2}[0-9A-Z]{2,13}", b["vat"]):
+        return {"ok": False, "error": "Btw-nummer met landcode, bv. BE0123456789"}
+    b = {k: x for k, x in b.items() if x}
+    r.billing = b
+    repo.save_reservation(r, fields=repo.BILLING_FIELDS)
+    if r.guest_id and b:
+        g = profiles.get_profile(hotel_id, r.guest_id)
+        if g is not None:
+            g.billing = b
+            profiles.save_profile(g)
     return {"ok": True}
 
 

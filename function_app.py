@@ -554,6 +554,15 @@ def admin_api(req: func.HttpRequest) -> func.HttpResponse:
         # Met de hand een e-mailadres of gsm-nummer toevoegen: ?id=<reservatie>&email=..&phone=..
         p = req.params
         return _json(200, admin.add_contact(hotel, p.get("id", ""), p.get("email", ""), p.get("phone", "")))
+    if req.method == "POST" and what in ("contact_edit", "billing"):
+        # Zijpaneel: contactgegevens of facturatiegegevens aanpassen (alleen bij ons): ?id=<reservatie>, JSON-body
+        try:
+            body = req.get_json() or {}
+        except ValueError:
+            return _json(400, {"error": "body"})
+        if what == "billing":
+            return _json(200, admin.edit_billing(hotel, req.params.get("id", ""), body))
+        return _json(200, admin.edit_contact(hotel, req.params.get("id", ""), body, _admin_user(req) or ""))
     if req.method == "POST" and what == "dismiss":
         # Mislukte berichten van een reservatie negeren op Vandaag: ?id=<reservatie>
         return _json(200, admin.dismiss_failed(hotel, req.params.get("id", ""), _admin_user(req) or ""))

@@ -618,3 +618,12 @@ html body #tab-planboard.content{padding:0;gap:0}
 
 /* Boeking alleen in de Channel Manager (nog niet in de Reservation Manager): te plaatsen */
 .pb-cm{background:#F3ECFB;border:1px dashed #8E5BD9;color:#4B2A7B}
+/* Vaste kop: naam, gegevens, knoppen en tabbladen blijven staan, alleen de inhoud van het tabblad scrolt */
+.v2 .rp .rp-h,.v2 .rp .tabs{flex:none}
+.v2 .rp .st .btn2.sm{letter-spacing:0;text-transform:none;min-height:30px;padding:0 10px;font-size:12.5px}
+.v2 .rp .rp-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.v2 .rp .rp-form .field{display:flex;flex-direction:column;gap:4px;margin:0;min-width:0}
+.v2 .rp .rp-form .field.wide{grid-column:1 / -1}
+.v2 .rp .rp-form label{font-size:12.5px;font-weight:600;color:#565B66}
+.v2 .rp .rp-form .input{min-height:38px;width:100%;box-sizing:border-box}
+@media (max-width:480px){.v2 .rp .rp-form{grid-template-columns:1fr}}

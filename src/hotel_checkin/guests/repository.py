@@ -177,6 +177,9 @@ def _to_entity(r: Reservation) -> dict:
         "stairs_memo_at": r.stairs_memo_at.isoformat() if r.stairs_memo_at else "",
         "stairs_label_at": r.stairs_label_at.isoformat() if r.stairs_label_at else "",
         "invoice_later": "1" if r.invoice_later else "",
+        "contact_edited_at": r.contact_edited_at.isoformat() if r.contact_edited_at else "",
+        "contact_edited_by": r.contact_edited_by or "",
+        "billing": json.dumps(r.billing) if r.billing else "",
         "updated_at": _now().isoformat(),
     }
 
@@ -254,6 +257,9 @@ def _from_entity(e: dict) -> Reservation:
         stairs_memo_at=datetime.fromisoformat(e["stairs_memo_at"]) if e.get("stairs_memo_at") else None,
         stairs_label_at=datetime.fromisoformat(e["stairs_label_at"]) if e.get("stairs_label_at") else None,
         invoice_later=e.get("invoice_later") == "1",
+        contact_edited_at=datetime.fromisoformat(e["contact_edited_at"]) if e.get("contact_edited_at") else None,
+        contact_edited_by=e.get("contact_edited_by") or None,
+        billing=json.loads(e["billing"]) if e.get("billing") else {},
         created_at=datetime.fromisoformat(e["created_at"]) if e.get("created_at") else None,
         updated_at=datetime.fromisoformat(e["updated_at"]) if e.get("updated_at") else None,
     )
@@ -284,6 +290,9 @@ STAIRS_MEMO_FIELDS = ("stairs_memo_at", "stairs_label_at", "internal_memo")
 SALTO_FIELDS = ("access_codes", "room_moves", "access_valid_from", "access_valid_until", "access_pin", "salto_user_id",
                 "salto_group_id", "salto_schedule_id", "access_rooms")
 PROFILE_FIELDS = ("guest_id", "stay_counted_at", "cancel_counted_at")
+CONTACT_FIELDS = ("first_name", "last_name", "email", "phone", "backup_email", "backup_phone", "contact_edited_at",
+                  "contact_edited_by")  # met de hand aangepast in de monitor (admin/service.py edit_contact)
+BILLING_FIELDS = ("billing",)  # facturatiegegevens (admin/service.py edit_billing)
 INVOICE_FIELDS = ("invoice_later",)  # betaalt op factuur achteraf (gastprofiel, admin/service.py set_invoice_later)
 _KEYS = {"PartitionKey", "RowKey", "hotel_id", "reservation_id", "created_at", "updated_at"}
 T_TOKENS = "TokenIndex"  # token van de formulierlink -> hotel en reservatie (geen tabelscan per aanvraag)
@@ -323,6 +332,7 @@ def save_reservation(reservation: Reservation, fields: tuple[str, ...] | list[st
         else:
             new_token = True
         _keep_form(reservation, old)
+        _keep_manual(reservation, old, fields)
         if old and old.get("invoice_later") == "1" and fields is None:
             # komt van het gastprofiel, niet uit Lighthouse: een volledige bewaring door de robot zet het niet uit
             # (uitzetten gaat alleen met fields=INVOICE_FIELDS)
@@ -417,6 +427,26 @@ def _keep_form(reservation: Reservation, old: dict | None) -> None:
     for field in _FORM_FIELDS:
         setattr(reservation.guest, field, getattr(fresh.guest, field))
     reservation.stairs_help = fresh.stairs_help
+
+
+def _keep_manual(reservation: Reservation, old: dict | None, fields) -> None:
+    """Wat het hotel in de monitor aanpaste (contactgegevens, facturatie), gaat voor op wat een ander proces
+    (de robot, uit Lighthouse) bewaart. Alleen een bewaring die die velden zelf noemt, wijzigt ze. Vult de gast
+    daarna het check-in-formulier in, dan gaat dat voor (nieuwer)."""
+    if not old:
+        return
+    own = set(fields or ())
+    if old.get("billing") and "billing" not in own:
+        reservation.billing = json.loads(old["billing"])
+    if not old.get("contact_edited_at") or "contact_edited_at" in own:
+        return
+    edited = datetime.fromisoformat(old["contact_edited_at"])
+    if reservation.checkin_completed_at and reservation.checkin_completed_at > edited:
+        return
+    fresh = _from_entity(old)
+    for f in ("first_name", "last_name", "email", "phone", "backup_email", "backup_phone"):
+        setattr(reservation.guest, f, getattr(fresh.guest, f))
+    reservation.contact_edited_at, reservation.contact_edited_by = fresh.contact_edited_at, fresh.contact_edited_by
 
 
 def delete_form_submissions(hotel_id: str, reservation_id: str) -> int:

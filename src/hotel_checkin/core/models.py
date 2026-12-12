@@ -102,6 +102,13 @@ class Reservation:
     room_moves: list[dict] = field(default_factory=list)  # kamerwissels met zelfde code: {"from", "to", "at"} (bericht aan de gast)
     stay_counted_at: datetime | None = None  # wanneer het verblijf meegeteld werd in het gastprofiel
     cancel_counted_at: datetime | None = None  # wanneer de annulering meegeteld werd in het gastprofiel
+    # Contactgegevens met de hand aangepast in de monitor (alleen bij ons, nooit naar Lighthouse): daarna overschrijft
+    # de robot naam, e-mail en gsm niet meer met wat hij in Lighthouse leest (guests/repository.py _keep_manual)
+    contact_edited_at: datetime | None = None
+    contact_edited_by: str | None = None
+    # Facturatiegegevens (monitor): company, vat, address, postcode, city, country, email, reference. Alleen bij ons;
+    # een nieuwe reservatie van dezelfde gast neemt ze over uit het gastprofiel (GuestProfile.billing)
+    billing: dict = field(default_factory=dict)
     created_at: datetime | None = None  # wanneer de robot de reservatie voor het eerst bewaarde (alleen lezen)
     updated_at: datetime | None = None  # laatste keer dat er iets aan de gegevens veranderde (alleen lezen)
 
@@ -156,6 +163,7 @@ class GuestProfile:
     known_phones: list[str] = field(default_factory=list)  # alle nummers ooit gezien (om te herkennen)
     backup_email: str | None = None  # extra adres uit het check-in-formulier
     backup_phone: str | None = None  # extra gsm-nummer uit het check-in-formulier (E.164)
+    billing: dict = field(default_factory=dict)  # laatst gebruikte facturatiegegevens (monitor), voor de volgende reservatie
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
