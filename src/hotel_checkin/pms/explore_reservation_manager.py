@@ -254,6 +254,13 @@ _SCRIPT_KEYS = re.compile(r"Planboard/\w+|Reservation\w*/\w+|drop|drag|move|acco
                           r"OutOfOrder\w*|url\s*:", re.I)
 
 
+def _mask(snippet: str, name: str) -> str:
+    """Tekst tussen aanhalingstekens maskeren, behalve adressen en veldnamen (geen gastgegevens in de uitvoer)."""
+    return re.sub(r"(['\"])([^'\"]{0,200})\1",
+                  lambda q: q.group(0) if re.fullmatch(r"[\w/.\-{}:#\[\]=&?]*", q.group(2))
+                  and (name != "inline" or "/" in q.group(2)) else q.group(1) + "~" + q.group(1), snippet)
+
+
 def _scripts(lh: LighthouseSession, report: list[str]) -> None:
     """De scripts van het planbord (eigen site) lezen: welke adressen en velden het planbord gebruikt bij verslepen
     naar een andere kamer en bij buiten dienst. Alleen code, geen gastgegevens; er wordt niets verstuurd."""
@@ -286,13 +293,12 @@ def _scripts(lh: LighthouseSession, report: list[str]) -> None:
         for m in _SCRIPT_KEYS.finditer(body):
             a = max(0, m.start() - 160)
             snippet = re.sub(r"\s+", " ", body[a:m.end() + 260])
-            # Tekst tussen aanhalingstekens maskeren, behalve adressen en veldnamen (geen gastgegevens in de uitvoer)
-            snippet = re.sub(r"(['\"])([^'\"]{0,200})\1",
-                             lambda q: q.group(0) if re.fullmatch(r"[\w/.\-{}:#\[\]=&?]*", q.group(2))
-                             and (name != "inline" or "/" in q.group(2)) else q.group(1) + "~" + q.group(1),
-                             snippet)
+            snippet = _mask(snippet, name)
             if not any(snippet[:80] in h for h in hits):
                 hits.append(snippet)
+        # Wat er gebeurt bij loslaten na verslepen: het hele stuk na droppable( en draggable( (lang venster)
+        for m in re.finditer(r"droppable\(\{|draggable\(\{|AccommodationChange|ChangeUnit|MoveReservation", body):
+            hits.append("LANG: " + _mask(re.sub(r"\s+", " ", body[max(0, m.start() - 200):m.end() + 3500]), name))
         report.append(f"### {name} ({len(body)} tekens, {len(hits)} plaatsen)")
         report += [f"- `{h}`" for h in hits[:80]]
         report.append("")
