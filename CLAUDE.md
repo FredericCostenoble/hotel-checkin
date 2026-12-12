@@ -15,7 +15,7 @@
   Bouwblokken nemen geen beslissingen; alleen processen lezen de workflow.
 - Technische namen (paden, bronnen, variabelen, berichttypes) in het Engels; teksten voor gasten
   en gebruikers in hun eigen taal.
-- Lighthouse: browserautomatisatie (Playwright) met een eigen robotgebruiker per hotel (zonder MFA).
+- Lighthouse: browserautomatisatie (Playwright) met een eigen robotgebruiker per hotel. Lighthouse verplicht MFA (sinds 11/12/2026): de robot vult de authenticator-code in uit Key Vault `<hotel>-lighthouse-totp-secret` (pms/lighthouse_browser.py).
   Alleen lezen, behalve in PRD: de pincode bovenaan de opmerking zetten en de kamers op KLAAR OM IN TE CHECKEN
   (processes/pms_sync.py), de overschrijving van Booking.com registreren (processes/booking_payout.py),
   betaalverzoeken maken, het label ONTBIJT zetten en een regel achteraan de interne memo zetten als de gast moeilijk
