@@ -91,7 +91,7 @@ const T = {
     hours_a: "Nieuwe reservaties van de laatste", hours_b: "uur", run: "Robot nu draaien",
     r_start: "Start", r_duration: "Duur", r_task: "Taak", r_result: "Resultaat", r_found: "Te doen", r_new: "Gedaan", r_error: "Opmerking",
     all_tasks: "Alle", sub_log: "Logboek robot", del: "Verwijderen", del_confirm: "Deze regel uit het logboek verwijderen?", del_all: "Alles verwijderen",
-    del_all_confirm: (n, task) => `${n} regels${task ? ` van "${task}"` : ""} uit het logboek verwijderen?`, t_azure: "Azure start", t_container: "container", t_ready: s => `klaar om te lezen na ${s} s`, t_login: "aanmelden", t_browser: "browser starten", t_reused: "sessie hergebruikt", t_new: "opnieuw aangemeld", t_list: "lijst", t_contact: (n, sec) => `${n} contact${n > 1 ? "en" : ""} à ${sec} s`, task_nieuwe_reservaties: "Nieuwe reservaties", task_contactgegevens_nalezen: "Reservaties bijwerken", task_overschrijving_booking: "Overschrijvingen", task_lighthouse_bijwerken: "Pincode en status in Lighthouse", task_meldingen: "Mailbox nakijken", task_onderhoud: "Gasten synchroniseren", task_berichten: "Berichten versturen", task_bewaking: "Bewaking", task_robot: "Run", task_ontbijt_labels: "Ontbijt labels", task_oude_boekingen: "Oudere boekingen", task_betaalverzoeken: "Betaalverzoeken", sw_not_built: "nog niet gebouwd",
+    del_all_confirm: (n, task) => `${n} regels${task ? ` van "${task}"` : ""} uit het logboek verwijderen?`, t_azure: "Azure start", t_container: "container", t_ready: s => `klaar om te lezen na ${s} s`, t_login: "aanmelden", t_browser: "browser starten", t_reused: "sessie hergebruikt", t_new: "opnieuw aangemeld", t_list: "lijst", t_contact: (n, sec) => `${n} contact${n > 1 ? "en" : ""} à ${sec} s`, task_nieuwe_reservaties: "Nieuwe reservaties", task_contactgegevens_nalezen: "Reservaties bijwerken", task_overschrijving_booking: "Overschrijvingen", task_lighthouse_bijwerken: "Pincode en status in Lighthouse", task_meldingen: "Mailbox nakijken", task_onderhoud: "Gasten synchroniseren", task_berichten: "Berichten versturen", task_bewaking: "Bewaking", task_robot: "Run", task_ontbijt_labels: "Ontbijt labels", task_oude_boekingen: "Oudere boekingen", task_betaalverzoeken: "Betaalverzoeken", task_planbord: "Planbord overnemen", sw_not_built: "nog niet gebouwd",
     ok: "ok", fail: "fout", partial: "deels", busy: "De robot is bezig...", live_now: "nu bezig", not_robot: "geen robotrun", not_robot_tip: "Losse taak in Azure, buiten de robot: mailbox elke minuut, berichten elke 2 minuten, bewaking elke 15 minuten", run_open: "klik om de taken te tonen", run_close: "klik om te verbergen", run_label: "Robotrun", run_tasks: n => `${n} ${n === 1 ? "taak" : "taken"}`, run_failed: n => `fout in ${n} ${n === 1 ? "taak" : "taken"}`, live_done: "afsluiten", live_since: s => `sinds ${s} s`, live_quiet: s => `geen teken van leven sinds ${s} s`, live_run: "run gestart om", scheduled: "Start ook vanzelf: bij een meldingsmail, een gevraagde lijst en als vangnet (instelling Robot: om de hoeveel minuten).",
     not_installed: "De robot is in deze omgeving nog niet geïnstalleerd.", no_runs: "Nog geen afgeronde run",
     load_error: "Fout bij laden",
@@ -186,7 +186,7 @@ const T = {
     hours_a: "New reservations of the last", hours_b: "hours", run: "Run robot now",
     r_start: "Start", r_duration: "Duration", r_task: "Task", r_result: "Result", r_found: "To do", r_new: "Done", r_error: "Note",
     all_tasks: "All", sub_log: "Robot log", del: "Delete", del_confirm: "Delete this line from the log?", del_all: "Delete all",
-    del_all_confirm: (n, task) => `Delete ${n} lines${task ? ` of "${task}"` : ""} from the log?`, t_azure: "Azure start", t_container: "container", t_ready: s => `ready to read after ${s} s`, t_login: "login", t_browser: "start browser", t_reused: "session reused", t_new: "logged in again", t_list: "list", t_contact: (n, sec) => `${n} contact${n > 1 ? "s" : ""} × ${sec} s`, task_nieuwe_reservaties: "New reservations", task_contactgegevens_nalezen: "Update reservations", task_overschrijving_booking: "Bank transfers", task_lighthouse_bijwerken: "PIN and status in Lighthouse", task_meldingen: "Mailbox check", task_onderhoud: "Synchronize guests", task_berichten: "Send messages", task_bewaking: "Monitoring", task_robot: "Run", task_ontbijt_labels: "Breakfast labels", task_oude_boekingen: "Older bookings", task_betaalverzoeken: "Payment requests", sw_not_built: "not built yet",
+    del_all_confirm: (n, task) => `Delete ${n} lines${task ? ` of "${task}"` : ""} from the log?`, t_azure: "Azure start", t_container: "container", t_ready: s => `ready to read after ${s} s`, t_login: "login", t_browser: "start browser", t_reused: "session reused", t_new: "logged in again", t_list: "list", t_contact: (n, sec) => `${n} contact${n > 1 ? "s" : ""} × ${sec} s`, task_nieuwe_reservaties: "New reservations", task_contactgegevens_nalezen: "Update reservations", task_overschrijving_booking: "Bank transfers", task_lighthouse_bijwerken: "PIN and status in Lighthouse", task_meldingen: "Mailbox check", task_onderhoud: "Synchronize guests", task_berichten: "Send messages", task_bewaking: "Monitoring", task_robot: "Run", task_ontbijt_labels: "Breakfast labels", task_oude_boekingen: "Older bookings", task_betaalverzoeken: "Payment requests", task_planbord: "Copy planboard", sw_not_built: "not built yet",
     ok: "ok", fail: "failed", partial: "partly", busy: "The robot is running...", live_now: "running now", not_robot: "not a robot run", not_robot_tip: "Separate task in Azure, outside the robot: mailbox every minute, messages every 2 minutes, monitoring every 15 minutes", run_open: "click to show the tasks", run_close: "click to hide", run_label: "Robot run", run_tasks: n => `${n} ${n === 1 ? "task" : "tasks"}`, run_failed: n => `error in ${n} ${n === 1 ? "task" : "tasks"}`, live_done: "closing", live_since: s => `for ${s} s`, live_quiet: s => `no sign of life for ${s} s`, live_run: "run started at", scheduled: "Also starts by itself: on a notification mail, a requested list and as a safety net (setting Robot: every how many minutes).",
     not_installed: "The robot is not installed in this environment yet.", no_runs: "No finished run yet",
     load_error: "Loading failed",
@@ -211,7 +211,7 @@ Object.assign(T.nl, {
   rx_f_kort: ["Kort", "In de sms, na het kamernummer."],
   rx_f_toegang: ["Toegang", "Uitleg onder de code in de mail, bv. hoe de gast bij de eigen ingang komt."],
   rx_lang: { nl: "Nederlands", fr: "Frans", en: "Engels", de: "Duits" }, dlg_delete: "Verwijderen", dlg_reset: "Terugzetten", dlg_leave: "Niet bewaren en verder",
-  nav_lists: "Lijsten", nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
+  nav_lists: "Lijsten", nav_planboard: "Planbord", pb_sub: "Overgenomen uit Lighthouse, alleen lezen.", pb_today: "Vandaag", pb_synced: (d, m) => `Laatst bijgewerkt ${d}, om de ${m} minuten.`, pb_never: "Nog niet overgenomen: de robot doet dit bij zijn volgende run.", pb_unplaced: "Niet geplaatst", pb_ooo: "Buiten dienst", pb_l_in: "ingecheckt", pb_l_out: "uitgecheckt", pb_l_paid: "betaald", pb_l_open: "nog te betalen", pb_l_unknown: "niet gekend in de monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, nav_messages: "Berichten", logout: "Afmelden", search_lbl: "Zoeken",
   tst_bar: "Testomgeving: berichten gaan alleen naar de testadressen", env_name_prd: "Productie", env_name_tst: "Testomgeving",
   r_invoice: "Factuur achteraf", r_invoice_tip: "Betaalt op factuur achteraf (instelling bij de gast): geen online betaling, pincode zonder betaling",
   gp_pay: "Betaling", gp_invoice: "Betaalt op factuur achteraf (kamer en toeristenbelasting)", gp_invoice_help: "Bv. een firma die achteraf op factuur betaalt. Voor al de reservaties van deze gast: geen betaalverzoek en geen betaalknop, de pincode komt zonder online betaling, en de gast leest dat er achteraf een factuur volgt.",
@@ -310,7 +310,7 @@ Object.assign(T.en, {
   rx_f_kort: ["Short", "In the SMS, after the room number."],
   rx_f_toegang: ["Access", "Explanation under the code in the mail, e.g. how the guest gets to the own entrance."],
   rx_lang: { nl: "Dutch", fr: "French", en: "English", de: "German" }, dlg_delete: "Delete", dlg_reset: "Reset", dlg_leave: "Leave without saving",
-  nav_lists: "Lists", nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
+  nav_lists: "Lists", nav_planboard: "Planboard", pb_sub: "Copied from Lighthouse, read only.", pb_today: "Today", pb_synced: (d, m) => `Last updated ${d}, every ${m} minutes.`, pb_never: "Not copied yet: the robot does this on its next run.", pb_unplaced: "Not placed", pb_ooo: "Out of order", pb_l_in: "checked in", pb_l_out: "checked out", pb_l_paid: "paid", pb_l_open: "to pay", pb_l_unknown: "not known in the monitor", pb_persons: n => `${n} pers.`, pb_open: a => `open € ${a}`, nav_messages: "Messages", logout: "Sign out", search_lbl: "Search",
   tst_bar: "Test environment: messages only go to the test addresses", env_name_prd: "Production", env_name_tst: "Test environment",
   r_invoice: "Invoice afterwards", r_invoice_tip: "Pays by invoice afterwards (guest setting): no online payment, PIN code without payment",
   gp_pay: "Payment", gp_invoice: "Pays by invoice afterwards (room and city tax)", gp_invoice_help: "E.g. a company that pays by invoice afterwards. For all reservations of this guest: no payment request and no pay button, the PIN code comes without online payment, and the guest reads that an invoice follows afterwards.",
@@ -568,7 +568,7 @@ function watchMore(sentinelId, more) {
   new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { rootMargin: "600px 0px" }).observe(el);
 }
 const runOpen = {};  // robotlog: welke runs zelf open- of dichtgeklapt werden (blijft zo bij het verversen)
-const TASKS = ["nieuwe_reservaties", "contactgegevens_nalezen", "overschrijving_booking", "lighthouse_bijwerken", "betaalverzoeken", "ontbijt_labels", "meldingen", "onderhoud", "berichten", "ontbijtlijst", "kuislijst"];
+const TASKS = ["nieuwe_reservaties", "contactgegevens_nalezen", "overschrijving_booking", "lighthouse_bijwerken", "betaalverzoeken", "ontbijt_labels", "meldingen", "onderhoud", "berichten", "ontbijtlijst", "kuislijst", "planbord"];
 // Taken zonder Te doen/Gedaan (alleen een notitie, bv. de bewaking: welke mail verstuurd werd)
 const NO_COUNTS = ["bewaking", "onderhoud", "robot"];  // onderhoud: de aantallen staan in de notitie
 const taskName = k => T[lang]["task_" + k] || k;
@@ -743,7 +743,7 @@ const PAGE = document.body.dataset.page || "main";
 // De browser zet de scrollpositie niet terug bij wisselen van tabblad (vorige/volgende): dat doet showTab zelf
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 // demo: de testpagina (demo.html, alleen TST), één tabblad; de inhoud komt van demo.js
-const TABS = PAGE === "settings" ? ["hotel", "tech", "workflow", "whatsapp", "robot"] : PAGE === "demo" ? ["demo"] : ["today", "res", "guests", "breakfast", "cleaning"];
+const TABS = PAGE === "settings" ? ["hotel", "tech", "workflow", "whatsapp", "robot"] : PAGE === "demo" ? ["demo"] : ["today", "res", "guests", "planboard", "breakfast", "cleaning"];
 let current = TABS[0];
 function showTab(name, initial = false, leave = false) {
   if (!leave && ((wfDirty && current === "workflow") || (hsDirty && HS_TABS.includes(current)) || (waDirty() && current === "whatsapp")) && name !== current) {
@@ -772,6 +772,7 @@ function showTab(name, initial = false, leave = false) {
   if ($("#tab-detail")) $("#tab-detail").hidden = true;
   if (LIST_KINDS.includes(name) && !initial) loadList(name);
   if (name === "today") loadTodayRuns();
+  if (name === "planboard") loadPlanboard();
   if (name === "whatsapp" && !initial) loadWhatsapp();
   if (name === "guests") { if ($("#tab-guests")) $("#tab-guests").classList.remove("gdet"); loadGuestSync(); }
   // Testpagina: het adres (#mock-...) wijst een testreservatie aan, geen tabblad
@@ -3681,3 +3682,74 @@ setInterval(() => {
 
 // Als laatste: alle functies en variabelen hierboven bestaan dan
 init().catch(e => { document.body.insertAdjacentHTML("beforeend", `<p class="err">${t("load_error")}: ${esc(e.message)}</p>`); });
+
+
+// ---------------------------------------------------------------- planbord (eigen Reservation Manager, fase 1)
+// Kamers onder elkaar, dagen naast elkaar; elk verblijf is een balk van de aankomstdag tot de dag voor vertrek.
+// Alleen lezen: overgenomen uit Lighthouse door de robot (processes/planboard_sync.py).
+let pbStart = "";
+const PB_DAYS = 21;
+function pbAdd(iso, n) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function pbClass(s) {
+  if (s.kind === "out_of_order") return "pb-ooo";
+  if (s.guest === undefined) return "pb-unknown";
+  const st = s.room_statuses || [];
+  if (s.status === "checked_out" || st.includes("checkout")) return "pb-out";
+  if (s.status === "checked_in" || st.includes("checkin")) return "pb-in";
+  return s.paid ? "pb-paid" : "pb-open";
+}
+async function loadPlanboard(start) {
+  if (start !== undefined) pbStart = start;
+  const wrap = $("#pb-wrap");
+  if (!wrap) return;
+  let d;
+  try { d = await get(`/api/monitor/${$("#hotel").value}/planboard?` + new URLSearchParams({ start: pbStart, days: PB_DAYS })); }
+  catch (e) { wrap.innerHTML = `<div class="cb muted">${esc(e.message)}</div>`; return; }
+  pbStart = d.start;
+  $("#pb-start").value = d.start;
+  $("#pb-sync").textContent = d.synced_at ? t("pb_synced", new Date(d.synced_at).toLocaleString(lang === "en" ? "en-GB" : "nl-BE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }), d.interval) : t("pb_never");
+  const days = Array.from({ length: d.days }, (_, i) => pbAdd(d.start, i));
+  const end = pbAdd(d.start, d.days), today = new Date().toISOString().slice(0, 10);
+  const rows = d.rooms.map(r => ({ key: r.unit, room: r.room, name: r.name, stays: [] }));
+  const byUnit = Object.fromEntries(rows.map(r => [r.key, r]));
+  const unplaced = { key: "", room: "", name: t("pb_unplaced"), stays: [] };
+  d.stays.forEach(s => (byUnit[s.unit] || unplaced).stays.push(s));
+  if (unplaced.stays.length) rows.push(unplaced);
+  const loc = lang === "en" ? "en-GB" : "nl-BE";
+  const head = days.map(x => { const dt = new Date(x + "T12:00:00Z"); const we = [0, 6].includes(dt.getUTCDay());
+    return `<th class="pb-day${we ? " pb-we" : ""}${x === today ? " pb-now" : ""}"><span>${dt.toLocaleDateString(loc, { weekday: "short", timeZone: "UTC" })}</span>${dt.getUTCDate()}${dt.getUTCDate() === 1 || x === d.start ? `<small>${dt.toLocaleDateString(loc, { month: "short", timeZone: "UTC" })}</small>` : ""}</th>`; }).join("");
+  const body = rows.map(r => {
+    // Per kamer de dagen vullen: een verblijf neemt zijn nachten in (colspan), knipt af aan de randen van het venster
+    const cells = []; let i = 0;
+    const sorted = r.stays.slice().sort((a, b) => a.arrival.localeCompare(b.arrival));
+    const lanes = r.key ? [sorted] : sorted.map(s => [s]);  // niet geplaatst: elk op een eigen rij
+    return lanes.map((lane, li) => {
+      cells.length = 0; i = 0;
+      for (const s of lane) {
+        const from = s.arrival < d.start ? d.start : s.arrival, to = s.departure > end ? end : s.departure;
+        const a = days.indexOf(from), n = Math.max(1, days.indexOf(to) === -1 ? days.length - a : days.indexOf(to) - a);
+        if (a < i || a === -1) continue;  // overlapt met het vorige (zou niet mogen): overslaan
+        while (i < a) { cells.push(`<td class="${days[i] === today ? "pb-now" : ""}"></td>`); i++; }
+        const tip = s.kind === "out_of_order" ? t("pb_ooo") : [s.guest || s.reservation, s.booking_number, s.source, `${s.arrival} → ${s.departure}`, s.persons ? t("pb_persons", s.persons) : "", s.rate_plan, (s.labels || []).join(", "), s.open_amount ? t("pb_open", s.open_amount) : ""].filter(Boolean).join(" · ");
+        const label = s.kind === "out_of_order" ? t("pb_ooo") : (s.guest || "?");
+        const chips = (s.labels || []).map(l => `<i class="pb-lbl">${esc(l)}</i>`).join("");
+        const cut = (s.arrival < d.start ? " pb-cutl" : "") + (s.departure > end ? " pb-cutr" : "");
+        cells.push(`<td colspan="${n}" class="pb-cell"><div class="pb-bar ${pbClass(s)}${cut}" title="${esc(tip)}"${s.guest !== undefined ? ` data-res="${esc(s.reservation)}"` : ""}><b>${esc(label)}</b>${s.persons ? `<span>${s.persons}</span>` : ""}${chips}</div></td>`);
+        i = a + n;
+      }
+      while (i < days.length) { cells.push(`<td class="${days[i] === today ? "pb-now" : ""}"></td>`); i++; }
+      const name = li ? "" : `<b>${esc(r.room)}</b> <span>${esc(r.name)}</span>`;
+      return `<tr><th class="pb-room">${name}</th>${cells.join("")}</tr>`;
+    }).join("");
+  }).join("");
+  wrap.innerHTML = `<table class="pb"><thead><tr><th class="pb-room"></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  wrap.querySelectorAll("[data-res]").forEach(b => b.onclick = () => openDetail(b.dataset.res));
+  $("#pb-legend").innerHTML = [["pb-open", "pb_l_open"], ["pb-paid", "pb_l_paid"], ["pb-in", "pb_l_in"], ["pb-out", "pb_l_out"], ["pb-ooo", "pb_ooo"], ["pb-unknown", "pb_l_unknown"]]
+    .map(([c, k]) => `<span class="pb-key"><i class="pb-bar ${c}"></i>${esc(t(k))}</span>`).join("");
+}
+if ($("#pb-start")) {
+  $("#pb-start").onchange = () => loadPlanboard($("#pb-start").value);
+  $("#pb-prev").onclick = () => loadPlanboard(pbAdd(pbStart, -7));
+  $("#pb-next").onclick = () => loadPlanboard(pbAdd(pbStart, 7));
+  $("#pb-today").onclick = () => loadPlanboard("");
+}

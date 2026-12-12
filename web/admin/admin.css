@@ -460,3 +460,31 @@ input[type="checkbox"]:not(.switch):focus-visible{outline:2px solid #5C6478;outl
 @media (min-width:761px) and (max-width:1500px){
   #tab-guests .col-main table th:nth-child(2),#tab-guests .col-main table td:nth-child(2){display:none}
 }
+
+/* Planbord (eigen Reservation Manager, alleen lezen) */
+.pb-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.pb{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%;table-layout:fixed}
+table.pb th,table.pb td{border-bottom:1px solid #ECEDEF;border-right:1px solid #F3F4F6;height:34px;padding:0}
+table.pb .pb-room{position:sticky;left:0;z-index:2;background:#fff;text-align:left;padding:0 10px;width:190px;min-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+table.pb .pb-room b{font-weight:700;margin-right:4px}
+table.pb .pb-room span{color:#565B66;font-size:11.5px}
+table.pb th.pb-day{width:44px;min-width:44px;font-weight:600;text-align:center;line-height:1.1;color:#2B2F38}
+table.pb th.pb-day span,table.pb th.pb-day small{display:block;font-weight:400;font-size:10.5px;color:#565B66}
+table.pb .pb-we{background:#FAFAFB}
+table.pb .pb-now{background:#EEF4FB}
+table.pb td.pb-cell{padding:3px 2px}
+.pb-bar{display:flex;align-items:center;gap:4px;height:26px;border-radius:6px;padding:0 6px;overflow:hidden;white-space:nowrap;cursor:default;border:1px solid transparent}
+.pb-bar[data-res]{cursor:pointer}
+.pb-bar b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.pb-bar span{font-size:11px;opacity:.75}
+.pb-cutl{border-top-left-radius:0;border-bottom-left-radius:0}
+.pb-cutr{border-top-right-radius:0;border-bottom-right-radius:0}
+.pb-open{background:#FBE9D4;color:#7F420A;border-color:#F1CFA6}
+.pb-paid{background:#DCE9F7;color:#1F4A7A;border-color:#B9D2EE}
+.pb-in{background:#E2EFE6;color:#245A3A;border-color:#BFDCC8}
+.pb-out{background:#EDEEF0;color:#565B66;border-color:#DADCE0}
+.pb-ooo{background:repeating-linear-gradient(135deg,#EDEEF0 0 6px,#F7F7F8 6px 12px);color:#565B66;border-color:#DADCE0}
+.pb-unknown{background:#fff;color:#2B2F38;border:1px dashed #B5B9C1}
+.pb-lbl{font-style:normal;font-size:10px;font-weight:700;background:rgba(255,255,255,.7);border-radius:4px;padding:0 4px}
+.pb-key{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
+.pb-key .pb-bar{width:22px;height:12px;padding:0;display:inline-block}

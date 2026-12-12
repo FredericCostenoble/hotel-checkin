@@ -473,3 +473,9 @@ pay = "open_amount"
 # Wie op TST een geteste herstelling voor Lighthouse naar PRD mag zetten (knop bovenaan de monitor op TST,
 # processes/repair.py). Het e-mailadres waarmee je je aanmeldt bij de monitor.
 prd_vrijgeven = ["frederic@hotellucca.be", "management@hotellucca.be"]
+
+[planbord]
+# Eigen Reservation Manager, fase 1 (processes/planboard_sync.py): de robot neemt het planbord van Lighthouse over
+# in eigen tabellen (Rooms, Stays), alleen lezen. Te zien in de monitor (pagina Planbord).
+dagen = 180     # zoveel dagen vooruit overnemen (en 7 dagen terug)
+minuten = 60    # om de zoveel minuten, in een run die toch al draait; 0 = niet overnemen

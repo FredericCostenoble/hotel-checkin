@@ -274,6 +274,12 @@ def main() -> int:
                 breakfast_labels.log_idle(hotel_id)
                 guests.log_robot_run(hotel_id, refresh_contacts.TASK, datetime.now(UTC), True, 0, 0,
                                      _refresh_idle_note(hotel_id))
+            # Eigen Reservation Manager (fase 1): het planbord overnemen, om de [planbord] minuten
+            from hotel_checkin.processes import planboard_sync
+
+            if reading and planboard_sync.due(hotel_id):
+                progress.step(hotel_id, planboard_sync.TASK, "planbord overnemen in de eigen Reservation Manager")
+                planboard_sync.run(hotel_id)
             # Log van de robot opruimen (standaard 30 dagen, instelling ROBOT_LOG_DAYS)
             progress.step(hotel_id, SKIP_TASK, "afronden: robotlog opruimen, sessie van Lighthouse bewaren", force=True)
             guests.prune_robot_runs(hotel_id, int(os.environ.get("ROBOT_LOG_DAYS") or 30))

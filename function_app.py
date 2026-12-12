@@ -344,6 +344,14 @@ def admin_api(req: func.HttpRequest) -> func.HttpResponse:
         return _demo_api(req, hotel)
     if req.method == "GET" and what == "reservations":
         return _json(200, admin.list_request(hotel, what, req.params))
+    if req.method == "GET" and what == "planboard":
+        # Planbord van de eigen Reservation Manager (alleen lezen), ?start=JJJJ-MM-DD&days=21
+        from hotel_checkin.admin import planboard
+
+        try:
+            return _json(200, planboard.view(hotel, req.params.get("start", ""), int(req.params.get("days") or 21)))
+        except ValueError:
+            return _json(400, {"error": "start"})
     if what == "preview" and req.method == "POST":
         # Voorbeeldmail voor een stap (tabblad Workflow)
         try:
