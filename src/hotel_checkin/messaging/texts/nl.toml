@@ -9,7 +9,7 @@ wifi_per_kamer = "Wifi: elke kamer heeft een eigen, privé wifinetwerk. Scan de 
 wifi_gedeeld = "Wifi: {wifi_naam}, wachtwoord {wifi_wachtwoord}"
 # Meer kamers: één code per kamer (code-mail)
 codes_titel = "Uw persoonlijke pincodes"
-codes_uitleg = "Elke code opent de voordeur en die kamer, van {code_geldig_van} tot {code_geldig_tot}. Druk na de code altijd op de pijltoets ↵."
+codes_uitleg = "Elke code opent de voordeur en die kamer, van {code_geldig_van} tot {code_geldig_tot}. Druk na de code altijd op de pijltoets ↵. Aan uw kamerdeur drukt u eerst op het witte bolletje bovenaan het slot: dan licht het klavier op."
 kamer_code = "Kamer {kamer}, {wat}"   # {wat} = verdieping of naam van de kamer
 verdieping = "{n}e verdieping"
 verdieping_kort = "verdiep {n}"
@@ -84,9 +84,9 @@ onderwerp = "Uw pincode en praktische info voor {hotel_naam}"
 voorvertoning = "Uw persoonlijke pincode en alles wat u nodig hebt voor uw verblijf."
 aanhef = "Beste {voornaam},"
 afsluiting = "Tot binnenkort,"
-sms = "{hotel_naam}: beste {voornaam}, tot binnenkort! Uw pincode voor de voordeur en kamer {kamernummer}: {pincode}, daarna de pijltoets. Geldig van {code_geldig_van} tot {code_geldig_tot}. Alle info staat in uw mail."
+sms = "{hotel_naam}: beste {voornaam}, tot binnenkort! Uw pincode voor de voordeur en kamer {kamernummer}: {pincode}, daarna de pijltoets. Kamerdeur: eerst op het witte bolletje bovenaan drukken. Geldig van {code_geldig_van} tot {code_geldig_tot}. Alle info staat in uw mail."
 # Sms en WhatsApp met de code: één bericht per kamer
-sms_kamer = "Uw verblijf @ {hotel_naam}, kamer {kamer_kort}, code: {pincode} ↵"
+sms_kamer = "Uw verblijf @ {hotel_naam}, kamer {kamer_kort}, code: {pincode} ↵ Kamerdeur: eerst op het witte bolletje bovenaan drukken."
 
 [[access_code.blokken]]
 type = "text"
@@ -97,7 +97,7 @@ module = "code"
 type = "highlight"
 titel = "Uw persoonlijke pincode"
 waarde = "{pincode} ↵"
-alineas = ["Met deze code opent u de voordeur en uw kamerdeur, van {code_geldig_van} tot {code_geldig_tot}.", "Druk na de code altijd op de pijltoets ↵.", "Uw kamer: {kamernummer}"]
+alineas = ["Met deze code opent u de voordeur en uw kamerdeur, van {code_geldig_van} tot {code_geldig_tot}.", "Druk na de code altijd op de pijltoets ↵.", "Aan uw kamerdeur drukt u eerst op het witte bolletje bovenaan het slot: dan licht het klavier op.", "Uw kamer: {kamernummer}"]
 
 [[access_code.blokken]]
 module = "practical_info"
@@ -106,7 +106,7 @@ titel = "Aankomen"
 items = [
   "Adres: {hotel_adres}",
   "Inchecken kan vanaf {receptie_van}. De receptie is open tot {receptie_tot}. Komt u later aan, dan gaat u met uw pincode rechtstreeks naar uw kamer.",
-  "Toets uw pincode in op het klavier van de voordeur en druk daarna op de pijltoets ↵. Doe hetzelfde aan uw kamerdeur.",
+  "Toets uw pincode in op het klavier van de voordeur en druk daarna op de pijltoets ↵. Aan uw kamerdeur drukt u eerst op het witte bolletje bovenaan het slot, zodat het klavier oplicht; daarna toetst u ook daar uw pincode en de pijltoets ↵.",
   "Ons hotel heeft geen lift. Wie hulp nodig heeft met de bagage, kan terecht aan de receptie.",
   "Parkeren: het hotel heeft geen eigen parking. Parking {parking_naam} ligt op {parking_minuten} minuten wandelen.",
 ]
@@ -136,7 +136,7 @@ type = "text"
 alineas = ["Hebt u een vraag? Bel ons op {hotel_telefoon} of antwoord gewoon op deze mail."]
 
 [at_the_door]
-sms = "{hotel_naam}: welkom, {voornaam}! Toets {pincode} en daarna de pijltoets op het klavier van de ingang en van kamer {kamernummer}. Problemen? Bel {nood_nummer}."
+sms = "{hotel_naam}: welkom, {voornaam}! Toets {pincode} en daarna de pijltoets op het klavier van de ingang en van kamer {kamernummer}. Kamerdeur: eerst op het witte bolletje bovenaan drukken. Problemen? Bel {nood_nummer}."
 
 
 [room_change]
@@ -274,7 +274,7 @@ type = "highlight"
 titel = "Uw persoonlijke pincode"
 waarde = "{pincode} ↵"
 alineas = [
-  "Met deze code opent u de voordeur en uw kamerdeur, van {code_geldig_van} tot {code_geldig_tot}.", "Druk na de code altijd op de pijltoets ↵.",
+  "Met deze code opent u de voordeur en uw kamerdeur, van {code_geldig_van} tot {code_geldig_tot}.", "Druk na de code altijd op de pijltoets ↵.", "Aan uw kamerdeur drukt u eerst op het witte bolletje bovenaan het slot: dan licht het klavier op.",
   "Uw kamer: {kamernummer}",
 ]
 
@@ -284,7 +284,7 @@ titel = "Aankomen"
 items = [
   "Adres: {hotel_adres}",
   "Inchecken kan vanaf {receptie_van}. De receptie is open tot {receptie_tot}. Komt u later aan, dan gaat u met uw pincode rechtstreeks naar uw kamer.",
-  "Toets uw pincode in op het klavier van de voordeur en druk daarna op de pijltoets ↵. Doe hetzelfde aan uw kamerdeur.",
+  "Toets uw pincode in op het klavier van de voordeur en druk daarna op de pijltoets ↵. Aan uw kamerdeur drukt u eerst op het witte bolletje bovenaan het slot, zodat het klavier oplicht; daarna toetst u ook daar uw pincode en de pijltoets ↵.",
   "Ons hotel heeft geen lift. Wie hulp nodig heeft met de bagage, kan terecht aan de receptie.",
   "Parkeren: het hotel heeft geen eigen parking. Parking {parking_naam} ligt op {parking_minuten} minuten wandelen.",
 ]

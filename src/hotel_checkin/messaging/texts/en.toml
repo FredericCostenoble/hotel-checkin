@@ -7,7 +7,7 @@ wifi_per_kamer = "Wi-Fi: every room has its own private Wi-Fi network. Scan the 
 wifi_gedeeld = "Wi-Fi: {wifi_naam}, password {wifi_wachtwoord}"
 # Meer kamers: één code per kamer (code-mail)
 codes_titel = "Your personal PIN codes"
-codes_uitleg = "Each code opens the front door and that room, from {code_geldig_van} to {code_geldig_tot}. Always press the arrow key ↵ after the code."
+codes_uitleg = "Each code opens the front door and that room, from {code_geldig_van} to {code_geldig_tot}. Always press the arrow key ↵ after the code. At your room door, first press the round white button at the top of the lock: the keypad lights up."
 kamer_code = "Room {kamer}, {wat}"   # {wat} = verdieping of naam van de kamer
 verdieping = "floor {n}"
 verdieping_kort = "floor {n}"
@@ -82,9 +82,9 @@ onderwerp = "Your PIN code and practical information for {hotel_naam}"
 voorvertoning = "Your personal PIN code and everything you need for your stay."
 aanhef = "Dear {voornaam},"
 afsluiting = "See you soon,"
-sms = "{hotel_naam}: dear {voornaam}, see you soon! Your PIN code for the front door and room {kamernummer}: {pincode}, then the arrow key. Valid from {code_geldig_van} to {code_geldig_tot}. All details are in your email."
+sms = "{hotel_naam}: dear {voornaam}, see you soon! Your PIN code for the front door and room {kamernummer}: {pincode}, then the arrow key. Room door: first press the white button at the top. Valid from {code_geldig_van} to {code_geldig_tot}. All details are in your email."
 # Sms en WhatsApp met de code: één bericht per kamer
-sms_kamer = "Your stay @ {hotel_naam}, room {kamer_kort}, code: {pincode} ↵"
+sms_kamer = "Your stay @ {hotel_naam}, room {kamer_kort}, code: {pincode} ↵ Room door: first press the white button at the top."
 
 [[access_code.blokken]]
 type = "text"
@@ -95,7 +95,7 @@ module = "code"
 type = "highlight"
 titel = "Your personal PIN code"
 waarde = "{pincode} ↵"
-alineas = ["This code opens the front door and your room door from {code_geldig_van} to {code_geldig_tot}.", "Always press the arrow key ↵ after the code.", "Your room: {kamernummer}"]
+alineas = ["This code opens the front door and your room door from {code_geldig_van} to {code_geldig_tot}.", "Always press the arrow key ↵ after the code.", "At your room door, first press the round white button at the top of the lock: the keypad lights up.", "Your room: {kamernummer}"]
 
 [[access_code.blokken]]
 module = "practical_info"
@@ -104,7 +104,7 @@ titel = "Arriving"
 items = [
   "Address: {hotel_adres}",
   "Check-in is possible from {receptie_van}. Reception is open until {receptie_tot}. If you arrive later, use your PIN code to go straight to your room.",
-  "Enter your PIN code on the keypad of the front door, then press the arrow key ↵. Do the same at your room door.",
+  "Enter your PIN code on the keypad of the front door, then press the arrow key ↵. At your room door, first press the round white button at the top of the lock so the keypad lights up, then enter your PIN code and the arrow key ↵ there too.",
   "Our hotel has no lift. If you need help with your luggage, please ask at reception.",
   "Parking: the hotel has no car park of its own. {parking_naam} car park is a {parking_minuten}-minute walk away.",
 ]
@@ -134,7 +134,7 @@ type = "text"
 alineas = ["Any questions? Call us on {hotel_telefoon} or simply reply to this email."]
 
 [at_the_door]
-sms = "{hotel_naam}: welcome, {voornaam}! Enter {pincode} followed by the arrow key on the keypad of the entrance and of room {kamernummer}. Any problems? Call {nood_nummer}."
+sms = "{hotel_naam}: welcome, {voornaam}! Enter {pincode} followed by the arrow key on the keypad of the entrance and of room {kamernummer}. Room door: first press the white button at the top. Any problems? Call {nood_nummer}."
 
 
 [room_change]
@@ -272,7 +272,7 @@ type = "highlight"
 titel = "Your personal PIN code"
 waarde = "{pincode} ↵"
 alineas = [
-  "This code opens the front door and your room door from {code_geldig_van} to {code_geldig_tot}.", "Always press the arrow key ↵ after the code.",
+  "This code opens the front door and your room door from {code_geldig_van} to {code_geldig_tot}.", "Always press the arrow key ↵ after the code.", "At your room door, first press the round white button at the top of the lock: the keypad lights up.",
   "Your room: {kamernummer}",
 ]
 
@@ -282,7 +282,7 @@ titel = "Arriving"
 items = [
   "Address: {hotel_adres}",
   "Check-in is possible from {receptie_van}. Reception is open until {receptie_tot}. If you arrive later, use your PIN code to go straight to your room.",
-  "Enter your PIN code on the keypad of the front door, then press the arrow key ↵. Do the same at your room door.",
+  "Enter your PIN code on the keypad of the front door, then press the arrow key ↵. At your room door, first press the round white button at the top of the lock so the keypad lights up, then enter your PIN code and the arrow key ↵ there too.",
   "Our hotel has no lift. If you need help with your luggage, please ask at reception.",
   "Parking: the hotel has no car park of its own. {parking_naam} car park is a {parking_minuten}-minute walk away.",
 ]

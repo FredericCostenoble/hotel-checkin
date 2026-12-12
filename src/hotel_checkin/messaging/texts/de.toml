@@ -7,7 +7,7 @@ wifi_per_kamer = "WLAN: Jedes Zimmer hat sein eigenes, privates WLAN. Scannen Si
 wifi_gedeeld = "WLAN: {wifi_naam}, Passwort {wifi_wachtwoord}"
 # Meer kamers: één code per kamer (code-mail)
 codes_titel = "Ihre persönlichen PIN-Codes"
-codes_uitleg = "Jeder Code öffnet die Haustür und dieses Zimmer, von {code_geldig_van} bis {code_geldig_tot}. Drücken Sie nach dem Code immer die Pfeiltaste ↵."
+codes_uitleg = "Jeder Code öffnet die Haustür und dieses Zimmer, von {code_geldig_van} bis {code_geldig_tot}. Drücken Sie nach dem Code immer die Pfeiltaste ↵. An Ihrer Zimmertür drücken Sie zuerst auf den weißen runden Knopf oben am Schloss: Dann leuchtet das Tastenfeld auf."
 kamer_code = "Zimmer {kamer}, {wat}"   # {wat} = verdieping of naam van de kamer
 verdieping = "{n}. Etage"
 verdieping_kort = "Etage {n}"
@@ -82,9 +82,9 @@ onderwerp = "Ihr PIN-Code und praktische Informationen für das {hotel_naam}"
 voorvertoning = "Ihr persönlicher PIN-Code und alles, was Sie für Ihren Aufenthalt brauchen."
 aanhef = "Guten Tag {voornaam} {achternaam},"
 afsluiting = "Bis bald,"
-sms = "{hotel_naam}: bis bald, {voornaam}! Ihr PIN-Code für die Haustür und Zimmer {kamernummer}: {pincode}, danach die Pfeiltaste. Gültig von {code_geldig_van} bis {code_geldig_tot}. Alle Informationen finden Sie in Ihrer E-Mail."
+sms = "{hotel_naam}: bis bald, {voornaam}! Ihr PIN-Code für die Haustür und Zimmer {kamernummer}: {pincode}, danach die Pfeiltaste. Zimmertür: zuerst den weißen Knopf oben drücken. Gültig von {code_geldig_van} bis {code_geldig_tot}. Alle Informationen finden Sie in Ihrer E-Mail."
 # Sms en WhatsApp met de code: één bericht per kamer
-sms_kamer = "Ihr Aufenthalt @ {hotel_naam}, Zimmer {kamer_kort}, Code: {pincode} ↵"
+sms_kamer = "Ihr Aufenthalt @ {hotel_naam}, Zimmer {kamer_kort}, Code: {pincode} ↵ Zimmertür: zuerst den weißen Knopf oben drücken."
 
 [[access_code.blokken]]
 type = "text"
@@ -95,7 +95,7 @@ module = "code"
 type = "highlight"
 titel = "Ihr persönlicher PIN-Code"
 waarde = "{pincode} ↵"
-alineas = ["Mit diesem Code öffnen Sie die Haustür und Ihre Zimmertür, von {code_geldig_van} bis {code_geldig_tot}.", "Drücken Sie nach dem Code immer die Pfeiltaste ↵.", "Ihr Zimmer: {kamernummer}"]
+alineas = ["Mit diesem Code öffnen Sie die Haustür und Ihre Zimmertür, von {code_geldig_van} bis {code_geldig_tot}.", "Drücken Sie nach dem Code immer die Pfeiltaste ↵.", "An Ihrer Zimmertür drücken Sie zuerst auf den weißen runden Knopf oben am Schloss: Dann leuchtet das Tastenfeld auf.", "Ihr Zimmer: {kamernummer}"]
 
 [[access_code.blokken]]
 module = "practical_info"
@@ -104,7 +104,7 @@ titel = "Anreise"
 items = [
   "Adresse: {hotel_adres}",
   "Der Check-in ist ab {receptie_van} Uhr möglich. Die Rezeption ist bis {receptie_tot} Uhr geöffnet. Wenn Sie später ankommen, gehen Sie mit Ihrem PIN-Code direkt zu Ihrem Zimmer.",
-  "Geben Sie Ihren PIN-Code am Tastenfeld der Haustür ein und drücken Sie danach die Pfeiltaste ↵. Machen Sie es an Ihrer Zimmertür genauso.",
+  "Geben Sie Ihren PIN-Code am Tastenfeld der Haustür ein und drücken Sie danach die Pfeiltaste ↵. An Ihrer Zimmertür drücken Sie zuerst auf den weißen runden Knopf oben am Schloss, damit das Tastenfeld aufleuchtet; geben Sie dann auch dort Ihren PIN-Code und die Pfeiltaste ↵ ein.",
   "Unser Hotel hat keinen Aufzug. Wenn Sie Hilfe mit Ihrem Gepäck brauchen, wenden Sie sich bitte an die Rezeption.",
   "Parken: Das Hotel hat keinen eigenen Parkplatz. Das Parkhaus {parking_naam} liegt {parking_minuten} Gehminuten entfernt.",
 ]
@@ -134,7 +134,7 @@ type = "text"
 alineas = ["Haben Sie Fragen? Rufen Sie uns unter {hotel_telefoon} an oder antworten Sie einfach auf diese E-Mail."]
 
 [at_the_door]
-sms = "{hotel_naam}: Willkommen, {voornaam}! Geben Sie {pincode} und danach die Pfeiltaste am Tastenfeld des Eingangs und von Zimmer {kamernummer} ein. Probleme? Rufen Sie {nood_nummer} an."
+sms = "{hotel_naam}: Willkommen, {voornaam}! Geben Sie {pincode} und danach die Pfeiltaste am Tastenfeld des Eingangs und von Zimmer {kamernummer} ein. Zimmertür: zuerst den weißen Knopf oben drücken. Probleme? Rufen Sie {nood_nummer} an."
 
 
 [room_change]
@@ -272,7 +272,7 @@ type = "highlight"
 titel = "Ihr persönlicher PIN-Code"
 waarde = "{pincode} ↵"
 alineas = [
-  "Mit diesem Code öffnen Sie die Haustür und Ihre Zimmertür, von {code_geldig_van} bis {code_geldig_tot}.", "Drücken Sie nach dem Code immer die Pfeiltaste ↵.",
+  "Mit diesem Code öffnen Sie die Haustür und Ihre Zimmertür, von {code_geldig_van} bis {code_geldig_tot}.", "Drücken Sie nach dem Code immer die Pfeiltaste ↵.", "An Ihrer Zimmertür drücken Sie zuerst auf den weißen runden Knopf oben am Schloss: Dann leuchtet das Tastenfeld auf.",
   "Ihr Zimmer: {kamernummer}",
 ]
 
@@ -282,7 +282,7 @@ titel = "Anreise"
 items = [
   "Adresse: {hotel_adres}",
   "Der Check-in ist ab {receptie_van} Uhr möglich. Die Rezeption ist bis {receptie_tot} Uhr geöffnet. Wenn Sie später ankommen, gehen Sie mit Ihrem PIN-Code direkt zu Ihrem Zimmer.",
-  "Geben Sie Ihren PIN-Code am Tastenfeld der Haustür ein und drücken Sie danach die Pfeiltaste ↵. Machen Sie es an Ihrer Zimmertür genauso.",
+  "Geben Sie Ihren PIN-Code am Tastenfeld der Haustür ein und drücken Sie danach die Pfeiltaste ↵. An Ihrer Zimmertür drücken Sie zuerst auf den weißen runden Knopf oben am Schloss, damit das Tastenfeld aufleuchtet; geben Sie dann auch dort Ihren PIN-Code und die Pfeiltaste ↵ ein.",
   "Unser Hotel hat keinen Aufzug. Wenn Sie Hilfe mit Ihrem Gepäck brauchen, wenden Sie sich bitte an die Rezeption.",
   "Parken: Das Hotel hat keinen eigenen Parkplatz. Das Parkhaus {parking_naam} liegt {parking_minuten} Gehminuten entfernt.",
 ]

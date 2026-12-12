@@ -198,6 +198,7 @@ const API = window.CHECKIN_API || "";
     } else if (r) {
       const c = roomCode(r.room);
       pin = c ? c.pin : null;
+      if (!r.own_entrance) label = t("code_label_room");  // kamerslot: eerst het witte bolletje, dan licht het klavier op
     }
     let state = "";
     let body = "";
@@ -229,7 +230,7 @@ const API = window.CHECKIN_API || "";
     const rs = rooms();
     return (data.access.front_door ? tileHtml("front") : "") + (rs.length ? rs.map((r) => tileHtml("room", r)).join("") : tileHtml("room", null));
   }
-  const howtoHtml = () => `<div class="howto"><div class="keypad" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0].map((k) => `<span>${k}</span>`).join("")}<span class="go">↵</span></div><div style="font-size:15px"><b>${esc(t("howto_title"))}</b><br>${esc(t("howto_text"))}</div></div>`;
+  const howtoHtml = () => `<div class="howto"><div class="keypad" aria-hidden="true"><span class="wake"><i></i></span>${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0].map((k) => `<span>${k}</span>`).join("")}<span class="go">↵</span></div><div style="font-size:15px"><b>${esc(t("howto_title"))}</b><br>${esc(t("howto_text"))}</div></div>`;
   const shareWarn = () => `<div class="warn">${I.warn()}<span>${esc(t("share_warn"))}</span></div>`;
 
   function sliderHtml(door, label) {

@@ -232,8 +232,8 @@ def test_code_mail_and_sms_per_room():
     assert "Kamer 16, 1e verdieping: " in msg.html and "2242&nbsp;↵" in msg.html and "9911&nbsp;↵" in msg.html
     assert "Kamer 21, 2e verdieping: 9911 ↵" in msg.text and "eigen ingang" not in msg.html.lower()
     texts = [t for _, t, _ in send_messages.phone_messages("lucca", step, r, "x", {"hotel_naam": "Hotel Lucca"})]
-    assert texts == ["Uw verblijf @ Hotel Lucca, kamer 16 verdiep 1, code: 2242 ↵",
-                     "Uw verblijf @ Hotel Lucca, kamer 21 verdiep 2, code: 9911 ↵"]
+    assert texts == ["Uw verblijf @ Hotel Lucca, kamer 16 verdiep 1, code: 2242 ↵ Kamerdeur: eerst op het witte bolletje bovenaan drukken.",
+                     "Uw verblijf @ Hotel Lucca, kamer 21 verdiep 2, code: 9911 ↵ Kamerdeur: eerst op het witte bolletje bovenaan drukken."]
     r.rooms, r.access_codes = ["16"], [{"room": "16", "pin": "2242"}]
     one, _ = send_messages._rendered("lucca", step, r, workflow.config("lucca"))
     assert "2242 ↵" in one.html and "Uw persoonlijke pincode<" in one.html
@@ -255,7 +255,7 @@ def test_rooms_with_own_entrance():
     msg, _ = send_messages._rendered("lucca", step, r, workflow.config("lucca"))
     assert "Please note: own entrance".upper() in msg.text and "turn left into Kuipersstraat" in msg.html
     assert send_messages.phone_messages("lucca", step, r, "x", {"hotel_naam": "Hotel Lucca"})[0][1] == \
-        "Your stay @ Hotel Lucca, room 2 (own entrance Kuipersstraat), code: 1111 ↵"
+        "Your stay @ Hotel Lucca, room 2 (own entrance Kuipersstraat), code: 1111 ↵ Room door: first press the white button at the top."
     r.guest.language, r.rooms = "nl", ["20", "14"]
     r.access_codes = [{"room": "20", "pin": "2020"}, {"room": "14", "pin": "1414"}]
     msg, _ = send_messages._rendered("lucca", step, r, workflow.config("lucca"))

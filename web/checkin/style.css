@@ -159,6 +159,9 @@ p { margin: 0; }
 .keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 132px; flex: none; padding: 10px; border-radius: 12px; background: #2B2F38; }
 .keypad span { height: 28px; border-radius: 6px; background: #474C57; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
 .keypad span.go { background: #fff; color: #2B2F38; font-size: 17px; outline: 3px solid #7FB08F; }
+/* Kamerslot: eerst het witte bolletje bovenaan indrukken, dan licht het klavier op */
+.keypad span.wake { grid-column: 1 / -1; height: 30px; background: none; }
+.keypad span.wake i { width: 20px; height: 20px; border-radius: 50%; background: #2B2F38; border: 3px solid #fff; outline: 3px solid #7FB08F; outline-offset: 2px; }
 
 /* Formulier */
 .field { display: flex; flex-direction: column; gap: 6px; }
