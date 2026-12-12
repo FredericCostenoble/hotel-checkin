@@ -158,15 +158,22 @@ def _skeleton(page) -> str:
         return f"Opbouw niet gelezen ({type(exc).__name__})\n\n"
 
 
-def _masked(value, depth: int = 0):
+KEEP = {"status", "state", "channelName", "confirmed", "creationDate", "arrivalDate", "departureDate", "nights",
+        "occupancy", "name", "id", "rateId", "date"}  # geen gastgegevens: status, kanaal, datums, namen van kamertypes
+
+
+def _masked(value, depth: int = 0, keep: frozenset | set = frozenset()):
     """Voorbeeld van een JSON-waarde met alle tekst gemaskeerd (letters x, cijfers 9): toont formaten (datums,
     bedragen, codes), geen inhoud. Getallen worden 9, booleans en null blijven. Lijsten: alleen het eerste element."""
     if depth > 5:
         return "..."
     if isinstance(value, dict):
-        return {k: _masked(v, depth + 1) for k, v in list(value.items())[:60]}
+        return {k: (v if k in keep and not isinstance(v, (dict, list)) else _masked(v, depth + 1, keep))
+                for k, v in list(value.items())[:60]}
     if isinstance(value, list):
-        return [_masked(value[0], depth + 1), f"... {len(value)} stuks"] if value else []
+        if keep and value and isinstance(value[0], dict) and "guestName" in value[0]:  # reservaties: alle rijen tonen
+            return [_masked(v, depth + 1, keep) for v in value[:25]]
+        return [_masked(value[0], depth + 1, keep), f"... {len(value)} stuks"] if value else []
     if isinstance(value, bool) or value is None:
         return value
     if isinstance(value, (int, float)):
@@ -185,7 +192,8 @@ def _api(page, path: str, report: list[str]):
         return None
     report.append(f"- GET {_pattern(CM_BASE + path)} -> {resp.status} {resp.headers.get('content-type', '').split(';')[0]}")
     if body is not None:
-        report.append("  voorbeeld (gemaskeerd): " + json.dumps(_masked(body), ensure_ascii=False)[:6000])
+        report.append("  voorbeeld (gemaskeerd): " + json.dumps(_masked(body, keep=KEEP if "Reservations/search" in path else set()),
+                                                                   ensure_ascii=False)[:8000])
     if "Reservations/search" in path and body is not None:
         items = body if isinstance(body, list) else next((v for v in body.values() if isinstance(v, list)), []) \
             if isinstance(body, dict) else []
@@ -345,9 +353,10 @@ def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
     start = date.today()
     end = start + timedelta(days=13)
     paths = [
-        "/api/Reservations/search?query=&viewState=0&reservationStateFilter=0&take=5&pageIndex=0",
+        "/api/Reservations/search?query=&viewState=0&reservationStateFilter=0&take=25&pageIndex=0",
+        "/api/Reservations/search?query=&viewState=0&reservationStateFilter=2&take=5&pageIndex=0",
+        "/api/Reservations/search?query=&viewState=0&reservationStateFilter=0&take=5&pageIndex=1",
         f"/api/Availability/master/{start}/{end}",
-        "/api/Availability/state",
         "/api/Accommodations/checkboxes?languageId=1",
         "/api/Channels/checkboxes",
         "/api/PmsOverview/pmsConnections?includeInactive=false",
@@ -372,11 +381,15 @@ def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
         try:
             page.goto(f"{CM_BASE}/Customer/Reservations/Print/{rid[1]}")
             _settle(page)
-            info = page.evaluate(_JS)
-            info["url"] = _pattern(page.url)
-            info["headings"] = []
-            report.append(_md(info))
-            report.append(_skeleton(page))
+            labels = page.evaluate(r"""() => [...document.querySelectorAll('#content b, #content strong, #content .onderdeeltitle')]
+                .map(e => e.innerText.trim()).filter(t => t && !/\d/.test(t) && t.length < 40)""")
+            report.append("Labels op de printpagina (vetgedrukt en titels, zonder cijfers): " + " | ".join(dict.fromkeys(labels)))
+            spans = page.evaluate(r"""() => [...document.querySelectorAll('#content td.extra span')].map(e => e.innerText.trim())""")
+            # Woorden zonder cijfers en zonder hoofdletter-namen blijven leesbaar, rest gemaskeerd
+            report.append("Regels kamerdetails (vaste woorden leesbaar): " + " | ".join(
+                re.sub(r"\d", "9", " ".join(w if w.lower() in {"prijs", "voor", "price", "for", "rate", "naam", "name",
+                                                                  "eur", "kamer", "room", "gast", "guest"} else
+                                              re.sub(r"[^\W\d_]", "x", w) for w in t.split())) for t in spans[:12]))
         except Exception as exc:  # noqa: BLE001
             report.append(f"Print-pagina niet gelezen ({type(exc).__name__})")
 
