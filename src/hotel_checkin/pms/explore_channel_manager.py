@@ -94,6 +94,8 @@ def _describe(page) -> str:
     except Exception as exc:  # noqa: BLE001
         return f"## {_pattern(page.url)}\n(niet gelezen: {type(exc).__name__})\n\n"
     info["url"] = _pattern(page.url)
+    if "{n}" in info["url"] or "{uuid}" in info["url"]:
+        info["headings"] = []  # pagina van één reservatie: koppen kunnen de gastnaam bevatten
     return _md(info)
 
 
@@ -115,11 +117,12 @@ def _settle(page) -> None:
         pass
 
 
-def explore(lh: LighthouseSession, extra: list[str]) -> str:
+def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
+    """Vult report aan terwijl het loopt: bij een fout blijft wat al gevonden werd bewaard."""
     page = lh.page
     rec = _Recorder()
     page.on("response", rec)
-    report = ["# Lighthouse Channel Manager: verkenning (alleen gelezen, geen gastgegevens)", ""]
+    report += ["# Lighthouse Channel Manager: verkenning (alleen gelezen, geen gastgegevens)", ""]
 
     # 1. Wat biedt de Reservation Manager aan als link naar de Channel Manager?
     lh.goto("/Customer/Dashboard")
@@ -158,9 +161,14 @@ def explore(lh: LighthouseSession, extra: list[str]) -> str:
     for start in reached:
         if "reservationmanager" in start:
             continue
-        page.goto(start)
-        _settle(page)
-        for text, href in _nav_links(page, menu_only=False):
+        try:
+            page.goto(start)
+            _settle(page)
+            links = _nav_links(page, menu_only=False)
+        except Exception as exc:  # noqa: BLE001 - verkenning: volgende ingang
+            report.append(f"- {_pattern(start)}: links niet gelezen ({type(exc).__name__})")
+            continue
+        for text, href in links:
             same_site = urlparse(href).netloc.endswith("mylighthouse.com") or "cubilis" in href
             if (same_site and FOLLOW.search(text + " " + urlparse(href).path) and not NEVER.search(text + href)
                     and "reservationmanager" not in href):
@@ -184,8 +192,13 @@ def main() -> None:
     p.add_argument("--show", action="store_true", help="zichtbare browser")
     args = p.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    with LighthouseSession(args.hotel_id, headless=not args.show) as lh:
-        text = explore(lh, args.urls)
+    report: list[str] = []
+    try:
+        with LighthouseSession(args.hotel_id, headless=not args.show) as lh:
+            explore(lh, args.urls, report)
+    except Exception as exc:  # noqa: BLE001 - toch tonen wat al gevonden werd
+        report.append(f"\nGESTOPT: {type(exc).__name__}: {str(exc)[:300]}")
+    text = "\n".join(report)
     (OUT / "structuur.md").write_text(text, encoding="utf-8")
     # Genummerde regels: in de containerlog (Log Analytics) kan de volgorde anders binnenkomen
     for i, line in enumerate(text.splitlines(), 1):
