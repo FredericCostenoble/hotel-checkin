@@ -105,7 +105,7 @@ def test_submit_creates_content_with_button_and_footer():
     card = c["types"]["whatsapp/card"]
     assert card["header_text"] == "Uw reservatie in Hotel Lucca"
     assert card["footer"] == "Hotel Lucca, Naaldenstraat 30, Brugge"
-    assert card["actions"] == [{"type": "URL", "title": "Check-in invullen", "url": "https://checkin.hotellucca.be/?r={{2}}"}]
+    assert card["actions"] == [{"type": "URL", "title": "Fast-track check-in", "url": "https://checkin.hotellucca.be/?r={{2}}"}]
     assert c["variables"] == {"1": "Jan", "2": "a1b2c3d4&lang=nl"}
     assert fake.submitted[0]["name"] == "lucca_prd_confirmation_nl_v1" and fake.submitted[0]["category"] == "UTILITY"
     assert _lang(wa.view("lucca", refresh=False), "confirmation", "nl")["state"] == "waiting"

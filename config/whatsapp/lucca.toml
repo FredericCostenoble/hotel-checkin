@@ -11,47 +11,47 @@
 
 [confirmation.nl]
 header = "Uw reservatie in Hotel Lucca"
-body = "Beste {{1}}, bedankt voor uw reservatie in Hotel Lucca. Vul voor uw aankomst uw check-in-gegevens in via de knop hieronder. Zo ontvangt u alle praktische info en uw persoonlijke pincode voor de ingang en uw kamer."
-button = "Check-in invullen"
+body = "Beste {{1}}, bedankt voor uw reservatie in Hotel Lucca. Doe nu uw fast-track check-in via de knop hieronder: één minuut, en bij aankomst gaat u meteen naar uw kamer. U ontvangt op voorhand alle praktische info en uw persoonlijke pincode voor de ingang en uw kamer."
+button = "Fast-track check-in"
 footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [confirmation.fr]
 header = "Votre réservation à l'Hotel Lucca"
-body = "Bonjour {{1}}, merci pour votre réservation à l'Hotel Lucca. Avant votre arrivée, complétez vos données d'enregistrement via le bouton ci-dessous. Vous recevrez ainsi à temps toutes les informations pratiques pour votre séjour."
-button = "Faire mon check-in"
+body = "Bonjour {{1}}, merci pour votre réservation à l'Hotel Lucca. Faites dès maintenant votre check-in fast-track via le bouton ci-dessous : une minute, et à votre arrivée vous allez directement à votre chambre. Vous recevrez à temps toutes les informations pratiques pour votre séjour."
+button = "Check-in fast-track"
 footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [confirmation.en]
 header = "Your reservation at Hotel Lucca"
-body = "Dear {{1}}, thank you for your reservation at Hotel Lucca. Before you arrive, please complete your check-in details using the button below. You will then receive all practical information for your stay in good time."
-button = "Complete check-in"
+body = "Dear {{1}}, thank you for your reservation at Hotel Lucca. Do your fast-track check-in now using the button below: one minute, and straight to your room when you arrive. You will receive all practical information for your stay in good time."
+button = "Fast-track check-in"
 footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [confirmation.de]
 header = "Ihre Reservierung im Hotel Lucca"
-body = "Guten Tag {{1}}, vielen Dank für Ihre Reservierung im Hotel Lucca. Bitte ergänzen Sie vor Ihrer Anreise Ihre Check-in-Daten über die Schaltfläche unten. So erhalten Sie rechtzeitig alle praktischen Informationen für Ihren Aufenthalt."
-button = "Check-in ergänzen"
+body = "Guten Tag {{1}}, vielen Dank für Ihre Reservierung im Hotel Lucca. Erledigen Sie jetzt Ihren Fast-Track-Check-in über die Schaltfläche unten: eine Minute, und bei der Ankunft gehen Sie direkt auf Ihr Zimmer. Sie erhalten rechtzeitig alle praktischen Informationen für Ihren Aufenthalt."
+button = "Fast-Track-Check-in"
 footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [reminder.nl]
 header = "Uw verblijf in Hotel Lucca"
-body = "Beste {{1}}, over een week bent u onze gast in Hotel Lucca. Kijk uw check-in-gegevens na of vul ze aan via de knop hieronder. Zo ontvangt u voor uw aankomst alle praktische info en uw persoonlijke pincode."
-button = "Gegevens nakijken"
+body = "Beste {{1}}, over een week bent u onze gast in Hotel Lucca. Doe nu uw fast-track check-in via de knop hieronder: één minuut, en u ontvangt voor uw aankomst alle praktische info en uw persoonlijke pincode. Zo gaat u bij aankomst meteen naar uw kamer."
+button = "Fast-track check-in"
 
 [reminder.fr]
 header = "Votre séjour à l'Hotel Lucca"
-body = "Bonjour {{1}}, dans une semaine vous serez notre hôte à l'Hotel Lucca. Vérifiez ou complétez vos données d'enregistrement via le bouton ci-dessous. Vous recevrez ainsi avant votre arrivée toutes les informations pratiques et votre code PIN personnel."
-button = "Vérifier mes données"
+body = "Bonjour {{1}}, dans une semaine vous serez notre hôte à l'Hotel Lucca. Faites maintenant votre check-in fast-track via le bouton ci-dessous : une minute, et vous recevrez avant votre arrivée toutes les informations pratiques. Ainsi, vous irez directement à votre chambre."
+button = "Check-in fast-track"
 
 [reminder.en]
 header = "Your stay at Hotel Lucca"
-body = "Dear {{1}}, in one week you will be our guest at Hotel Lucca. Please check or complete your check-in details using the button below. You will then receive all practical information before you arrive."
-button = "Check my details"
+body = "Dear {{1}}, in one week you will be our guest at Hotel Lucca. Do your fast-track check-in now using the button below: one minute, and you will receive all practical information before you arrive. That way you go straight to your room."
+button = "Fast-track check-in"
 
 [reminder.de]
 header = "Ihr Aufenthalt im Hotel Lucca"
-body = "Guten Tag {{1}}, in einer Woche sind Sie unser Gast im Hotel Lucca. Bitte prüfen oder ergänzen Sie Ihre Check-in-Daten über die Schaltfläche unten. So erhalten Sie vor Ihrer Anreise alle praktischen Informationen."
-button = "Daten prüfen"
+body = "Guten Tag {{1}}, in einer Woche sind Sie unser Gast im Hotel Lucca. Erledigen Sie jetzt Ihren Fast-Track-Check-in über die Schaltfläche unten: eine Minute, und Sie erhalten vor Ihrer Anreise alle praktischen Informationen. So gehen Sie direkt auf Ihr Zimmer."
+button = "Fast-Track-Check-in"
 
 [access_code.nl]
 header = "Uw verblijf in Hotel Lucca"
@@ -100,14 +100,14 @@ button = "Ihre Reservierung"
 # Lijsten voor het personeel: in het Engels, zoals de lijsten zelf
 [confirmation.es]
 header = "Su reserva en el Hotel Lucca"
-body = "Estimado/a {{1}}, gracias por su reserva en el Hotel Lucca. Antes de su llegada, complete sus datos de check-in con el botón de abajo. Así recibirá a tiempo toda la información práctica para su estancia."
-button = "Completar check-in"
+body = "Estimado/a {{1}}, gracias por su reserva en el Hotel Lucca. Haga ahora su check-in fast-track con el botón de abajo: un minuto, y al llegar irá directamente a su habitación. Recibirá a tiempo toda la información práctica para su estancia."
+button = "Check-in fast-track"
 footer = "Hotel Lucca, Naaldenstraat 30, Brugge"
 
 [reminder.es]
 header = "Su estancia en el Hotel Lucca"
-body = "Estimado/a {{1}}, dentro de una semana será nuestro huésped en el Hotel Lucca. Revise o complete sus datos de check-in con el botón de abajo. Así recibirá toda la información práctica antes de su llegada."
-button = "Revisar mis datos"
+body = "Estimado/a {{1}}, dentro de una semana será nuestro huésped en el Hotel Lucca. Haga ahora su check-in fast-track con el botón de abajo: un minuto, y recibirá toda la información práctica antes de su llegada. Así irá directamente a su habitación."
+button = "Check-in fast-track"
 
 [access_code.es]
 header = "Su estancia en el Hotel Lucca"
