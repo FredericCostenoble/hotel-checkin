@@ -33,10 +33,12 @@ jobs:
           job=$(az resource list -g "$rg" --resource-type Microsoft.App/jobs --query "[0].name" -o tsv)
           image=$(az containerapp job show -g "$rg" -n "$job" --query "properties.template.containers[0].image" -o tsv)
           cname=$(az containerapp job show -g "$rg" -n "$job" --query "properties.template.containers[0].name" -o tsv)
+          # Bij een start met een ander commando moeten de omgevingsvariabelen (Key Vault, identiteit) mee
+          envs=$(az containerapp job show -g "$rg" -n "$job" --query "properties.template.containers[0].env[?value!=null].[name,value]" -o tsv | awk -F'\t' '{printf "%s=%s ", $1, $2}')
           echo "Job: $job, image: $image"
           ex=$(az containerapp job start -g "$rg" -n "$job" --image "$image" --container-name "$cname" \
                  --command python --args -m hotel_checkin.pms.explore_channel_manager "${{ inputs.hotel }}" ${{ inputs.args }} \
-                 --cpu 1 --memory 2Gi --query name -o tsv)
+                 --env-vars $envs --cpu 1 --memory 2Gi --query name -o tsv)
           echo "Gestart: $ex"
           for i in $(seq 1 60); do
             st=$(az containerapp job execution show -g "$rg" -n "$job" --job-execution-name "$ex" --query properties.status -o tsv)
