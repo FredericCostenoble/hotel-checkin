@@ -537,6 +537,8 @@ const API = window.CHECKIN_API || "";
     const isNow = !data.completed;
     const open = !data.completed || editing;
     card.classList.toggle("now", isNow);
+    // Nog in te vullen: titel "Fast-track check-in" (spoort gasten aan); ingevuld: "Uw gegevens"
+    $("details-title").textContent = t(isNow ? "card_fasttrack" : "card_details");
     $("form").hidden = !open;
     $("details-summary").hidden = open;
     $("details-head").innerHTML = isNow ? `<span class="badge b-now">${esc(t("step_n", 1))}</span>` : closeBtn("details");

@@ -18,10 +18,10 @@ voettekst = "You are receiving this email because you have a reservation at {hot
 
 [confirmation]
 onderwerp = "Your stay at {hotel_naam}, {aankomst} to {vertrek}"
-voorvertoning = "Thank you for your reservation. Do your online check-in on your stay page."
+voorvertoning = "Thank you for your reservation. Do your fast-track check-in now: one minute, and straight to your room on arrival."
 aanhef = "Dear {voornaam},"
 afsluiting = "See you soon,"
-sms = "{hotel_naam}: dear {voornaam}, thank you for your reservation. Do your online check-in on your stay page, where you will later also find your PIN code: {checkin_link}"
+sms = "{hotel_naam}: dear {voornaam}, thank you for your reservation. Do your fast-track check-in on your stay page, where you will later also find your PIN code: {checkin_link}"
 
 [[confirmation.blokken]]
 type = "text"
@@ -37,12 +37,12 @@ rijen = [["Arrival", "{aankomst}"], ["Departure", "{vertrek}"], ["Room", "{kamer
 module = "checkin_form"
 type = "text"
 titel = "Your stay page"
-alineas = ["Everything for your stay is on one personal page. Start there with your online check-in, it only takes a few minutes. After that you will find what is still to be paid, your PIN code for the front door and your room, and during your stay you open the doors there."]
+alineas = ["Everything for your stay is on one personal page. Start there with your fast-track check-in, it takes just a minute, and on arrival you go straight to your room. After that you will find what is still to be paid, your PIN code for the front door and your room, and during your stay you open the doors there."]
 
 [[confirmation.blokken]]
 module = "checkin_form"
 type = "button"
-tekst = "Go to your stay page"
+tekst = "Start fast-track check-in"
 link = "{checkin_link}"
 
 [[confirmation.blokken]]
@@ -51,14 +51,14 @@ alineas = ["Our reception is open every day from {receptie_van} to {receptie_tot
 
 [reminder]
 onderwerp = "One week until your stay at {hotel_naam}"
-voorvertoning = "Do your online check-in and receive your personal PIN code."
+voorvertoning = "Do your fast-track check-in and receive your personal PIN code."
 aanhef = "Dear {voornaam},"
 afsluiting = "See you next week,"
-sms = "{hotel_naam}: dear {voornaam}, in one week you will be our guest. Do your online check-in now on your stay page: {checkin_link}"
+sms = "{hotel_naam}: dear {voornaam}, in one week you will be our guest. Do your fast-track check-in now on your stay page: {checkin_link}"
 
 [[reminder.blokken]]
 type = "text"
-alineas = ["In one week you will be welcome at {hotel_naam}. Your online check-in has not been done yet."]
+alineas = ["In one week you will be welcome at {hotel_naam}. Your fast-track check-in has not been done yet."]
 
 [[reminder.blokken]]
 module = "reservation"
@@ -69,12 +69,12 @@ rijen = [["Arrival", "{aankomst}"], ["Departure", "{vertrek}"], ["Reservation nu
 [[reminder.blokken]]
 module = "checkin_form"
 type = "text"
-alineas = ["Do it now on your stay page, it only takes a few minutes. After that you will receive your personal PIN code before your arrival."]
+alineas = ["Do it now on your stay page, it takes just a minute. You will then receive your personal PIN code before your arrival and go straight to your room when you arrive."]
 
 [[reminder.blokken]]
 module = "checkin_form"
 type = "button"
-tekst = "Do online check-in"
+tekst = "Start fast-track check-in"
 link = "{checkin_link}"
 
 [access_code]
@@ -250,11 +250,11 @@ rijen = [[
 [[modules.checkin_form]]
 type = "text"
 titel = "Your stay page"
-alineas = ["Everything for your stay is on one personal page. Start there with your online check-in, it only takes a few minutes. After that you will find what is still to be paid, your PIN code for the front door and your room, and during your stay you open the doors there."]
+alineas = ["Everything for your stay is on one personal page. Start there with your fast-track check-in, it takes just a minute, and on arrival you go straight to your room. After that you will find what is still to be paid, your PIN code for the front door and your room, and during your stay you open the doors there."]
 
 [[modules.checkin_form]]
 type = "button"
-tekst = "Go to your stay page"
+tekst = "Start fast-track check-in"
 link = "{checkin_link}"
 
 [[modules.checkin_form_done]]   # formulier al ingevuld: knop naar de verblijfspagina

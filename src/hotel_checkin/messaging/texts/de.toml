@@ -18,10 +18,10 @@ voettekst = "Sie erhalten diese E-Mail, weil Sie eine Reservierung im {hotel_naa
 
 [confirmation]
 onderwerp = "Ihr Aufenthalt im {hotel_naam}, {aankomst} bis {vertrek}"
-voorvertoning = "Vielen Dank für Ihre Reservierung. Erledigen Sie Ihren Online-Check-in auf Ihrer Aufenthaltsseite."
+voorvertoning = "Vielen Dank für Ihre Reservierung. Erledigen Sie jetzt Ihren Fast-Track-Check-in: eine Minute, und bei der Ankunft direkt aufs Zimmer."
 aanhef = "Guten Tag {voornaam} {achternaam},"
 afsluiting = "Bis bald,"
-sms = "{hotel_naam}: Vielen Dank für Ihre Reservierung, {voornaam}. Erledigen Sie Ihren Online-Check-in auf Ihrer Aufenthaltsseite, dort finden Sie später auch Ihren PIN-Code: {checkin_link}"
+sms = "{hotel_naam}: Vielen Dank für Ihre Reservierung, {voornaam}. Erledigen Sie Ihren Fast-Track-Check-in auf Ihrer Aufenthaltsseite, dort finden Sie später auch Ihren PIN-Code: {checkin_link}"
 
 [[confirmation.blokken]]
 type = "text"
@@ -37,12 +37,12 @@ rijen = [["Anreise", "{aankomst}"], ["Abreise", "{vertrek}"], ["Zimmer", "{kamer
 module = "checkin_form"
 type = "text"
 titel = "Ihre Aufenthaltsseite"
-alineas = ["Alles für Ihren Aufenthalt steht auf einer persönlichen Seite. Beginnen Sie dort mit Ihrem Online-Check-in, das dauert nur wenige Minuten. Danach finden Sie dort, was noch zu bezahlen ist, Ihren PIN-Code für die Haustür und Ihr Zimmer, und während Ihres Aufenthalts öffnen Sie dort die Türen."]
+alineas = ["Alles für Ihren Aufenthalt steht auf einer persönlichen Seite. Beginnen Sie dort mit Ihrem Fast-Track-Check-in, das dauert nur eine Minute, und bei der Ankunft gehen Sie direkt auf Ihr Zimmer. Danach finden Sie dort, was noch zu bezahlen ist, Ihren PIN-Code für die Haustür und Ihr Zimmer, und während Ihres Aufenthalts öffnen Sie dort die Türen."]
 
 [[confirmation.blokken]]
 module = "checkin_form"
 type = "button"
-tekst = "Zu Ihrer Aufenthaltsseite"
+tekst = "Fast-Track-Check-in starten"
 link = "{checkin_link}"
 
 [[confirmation.blokken]]
@@ -51,14 +51,14 @@ alineas = ["Unsere Rezeption ist täglich von {receptie_van} bis {receptie_tot} 
 
 [reminder]
 onderwerp = "Noch eine Woche bis zu Ihrem Aufenthalt im {hotel_naam}"
-voorvertoning = "Erledigen Sie Ihren Online-Check-in und erhalten Sie Ihren persönlichen PIN-Code."
+voorvertoning = "Erledigen Sie Ihren Fast-Track-Check-in und erhalten Sie Ihren persönlichen PIN-Code."
 aanhef = "Guten Tag {voornaam} {achternaam},"
 afsluiting = "Bis nächste Woche,"
-sms = "{hotel_naam}: {voornaam}, in einer Woche sind Sie unser Gast. Erledigen Sie jetzt Ihren Online-Check-in auf Ihrer Aufenthaltsseite: {checkin_link}"
+sms = "{hotel_naam}: {voornaam}, in einer Woche sind Sie unser Gast. Erledigen Sie jetzt Ihren Fast-Track-Check-in auf Ihrer Aufenthaltsseite: {checkin_link}"
 
 [[reminder.blokken]]
 type = "text"
-alineas = ["In einer Woche sind Sie im {hotel_naam} willkommen. Ihr Online-Check-in ist noch nicht erledigt."]
+alineas = ["In einer Woche sind Sie im {hotel_naam} willkommen. Ihr Fast-Track-Check-in ist noch nicht erledigt."]
 
 [[reminder.blokken]]
 module = "reservation"
@@ -69,12 +69,12 @@ rijen = [["Anreise", "{aankomst}"], ["Abreise", "{vertrek}"], ["Reservierungsnum
 [[reminder.blokken]]
 module = "checkin_form"
 type = "text"
-alineas = ["Erledigen Sie ihn jetzt auf Ihrer Aufenthaltsseite, das dauert nur wenige Minuten. Danach erhalten Sie vor Ihrer Anreise Ihren persönlichen PIN-Code."]
+alineas = ["Erledigen Sie ihn jetzt auf Ihrer Aufenthaltsseite, das dauert nur eine Minute. Sie erhalten dann vor Ihrer Anreise Ihren persönlichen PIN-Code und gehen bei der Ankunft direkt auf Ihr Zimmer."]
 
 [[reminder.blokken]]
 module = "checkin_form"
 type = "button"
-tekst = "Online-Check-in erledigen"
+tekst = "Fast-Track-Check-in starten"
 link = "{checkin_link}"
 
 [access_code]
@@ -250,11 +250,11 @@ rijen = [[
 [[modules.checkin_form]]
 type = "text"
 titel = "Ihre Aufenthaltsseite"
-alineas = ["Alles für Ihren Aufenthalt steht auf einer persönlichen Seite. Beginnen Sie dort mit Ihrem Online-Check-in, das dauert nur wenige Minuten. Danach finden Sie dort, was noch zu bezahlen ist, Ihren PIN-Code für die Haustür und Ihr Zimmer, und während Ihres Aufenthalts öffnen Sie dort die Türen."]
+alineas = ["Alles für Ihren Aufenthalt steht auf einer persönlichen Seite. Beginnen Sie dort mit Ihrem Fast-Track-Check-in, das dauert nur eine Minute, und bei der Ankunft gehen Sie direkt auf Ihr Zimmer. Danach finden Sie dort, was noch zu bezahlen ist, Ihren PIN-Code für die Haustür und Ihr Zimmer, und während Ihres Aufenthalts öffnen Sie dort die Türen."]
 
 [[modules.checkin_form]]
 type = "button"
-tekst = "Zu Ihrer Aufenthaltsseite"
+tekst = "Fast-Track-Check-in starten"
 link = "{checkin_link}"
 
 [[modules.checkin_form_done]]   # formulier al ingevuld: knop naar de verblijfspagina
