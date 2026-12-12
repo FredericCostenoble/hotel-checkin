@@ -230,16 +230,18 @@ guest_days = 0
 [salto]
 # Salto KS (KS Connect API), zie src/hotel_checkin/access/salto.py en projectnotitie claude/salto-ks-connect.md.
 # Aanmeldgegevens in Key Vault: lucca-salto-client-id, -client-secret, -username, -password.
-# Test (developer kit): de standaardadressen hieronder. Productie: identity_url = "https://identity.eu.my-clay.com",
-# api_url = productieadres van Salto (nog te bevestigen). Per omgeving te overschrijven in Key Vault
-# (lucca-salto-identity-url, lucca-salto-api-url, lucca-salto-site-id).
-identity_url = "https://identity-acc.eu.my-clay.com"
-api_url = "https://clp-accept-user.my-clay.com"
+# Omgeving: "accept" (developer kit, testsite) of "productie" (het hotel). De adressen volgen uit de omgeving
+# (access/salto.py, ENVIRONMENTS); identity_url en api_url alleen invullen om ze te overschrijven. Productie: api_url
+# is nog te bevestigen door Salto en moet dan hier of in Key Vault staan. Per Azure-omgeving te overschrijven in Key Vault
+# (lucca-salto-omgeving, lucca-salto-identity-url, lucca-salto-api-url, lucca-salto-site-id).
+# Nakijken: python -m hotel_checkin.processes.salto_acceptance lucca (zie docs/salto-onboarding.md).
+omgeving = "accept"
 site_id = ""                       # TODO: id van de site (na levering van de kit); leeg = Salto uit
 guest_role_id = ""                 # leeg = de rol met "guest" of "gast" in de naam
 common_lock_ids = []               # TODO: voordeur en andere gemeenschappelijke deuren (python -m hotel_checkin.access.salto lucca)
 pin_lengte = 4                     # eigen gekozen pincodes van 4 cijfers (vraagt Custom Pin, Salto KS Pro); leeg = Salto kiest
 max_gebruikers = 150               # maximum gebruikers van het abonnement (personeel inbegrepen); leeg = niet nakijken
+otp_veld = "otp"                   # veld voor de eenmalige IQ-code bij op afstand openen (accept); na te kijken met Salto
 
 [salto.rooms]
 # kamernummer = id van de deur bij Salto (of een lijst van ids), bv. "12" = "a1b2c3..."

@@ -8,12 +8,16 @@ Opruimen na vertrek of bij annulering: delete_user, delete_access_group.
 
 Instellingen per hotel (core/config.py, hotel_setting):
   Key Vault: <hotel>-salto-client-id, -client-secret, -username, -password (systeemgebruiker)
-  Hotelbestand [salto]: identity_url, api_url, site_id, guest_role_id (leeg = eerste rol met
-  "guest"/"gast" in de naam), lock_ids van gemeenschappelijke deuren en per kamer in [salto.rooms].
-Documentatie en links: projectnotitie claude/salto-ks-connect.md.
+  Hotelbestand [salto]: omgeving ("accept" of "productie": kiest de standaardadressen), identity_url en
+  api_url (alleen nodig om de standaard van de omgeving te overschrijven), site_id, guest_role_id (leeg =
+  eerste rol met "guest"/"gast" in de naam), lock_ids van gemeenschappelijke deuren en per kamer in
+  [salto.rooms], otp_veld (naam van het OTP-veld bij op afstand openen).
+  Van accept naar productie: andere omgeving, site_id en aanmeldgegevens; de code blijft dezelfde.
+Documentatie en links: projectnotitie claude/salto-ks-connect.md en docs/salto-onboarding.md.
 
 Setup in de codespace (toont deuren en rollen om de kamers te koppelen):
     python -m hotel_checkin.access.salto lucca
+Volledige acceptatietest (verbinding, site, deuren, proefcode): processes/salto_acceptance.py.
 """
 
 from __future__ import annotations
@@ -28,10 +32,19 @@ from hotel_checkin.core import clients
 from hotel_checkin.core.config import hotel_setting
 from hotel_checkin.core.hotels import load_hotel
 
-DEFAULT_IDENTITY_URL = "https://identity-acc.eu.my-clay.com"  # test (accept); productie: https://identity.eu.my-clay.com
-DEFAULT_API_URL = "https://clp-accept-user.my-clay.com"  # test (accept)
+# Standaardadressen per omgeving van Salto KS. Accept = testomgeving (developer kit, app-accept.saltoks.com).
+# Productie: het API-adres is nog niet bevestigd door Salto; tot dan moet [salto] api_url ingevuld zijn.
+ENVIRONMENTS = {
+    "accept": {"identity_url": "https://identity-acc.eu.my-clay.com",
+               "api_url": "https://clp-accept-user.my-clay.com"},
+    "productie": {"identity_url": "https://identity.eu.my-clay.com", "api_url": ""},
+}
+DEFAULT_ENVIRONMENT = "accept"
+DEFAULT_IDENTITY_URL = ENVIRONMENTS["accept"]["identity_url"]
+DEFAULT_API_URL = ENVIRONMENTS["accept"]["api_url"]
+DEFAULT_OTP_FIELD = "otp"  # veldnaam staat niet in de gids; na te kijken met Salto (accept vraagt een OTP)
 
-_tokens: dict[str, tuple[str, float]] = {}  # hotel -> (token, vervalt op)
+_tokens: dict[tuple, tuple[str, float]] = {}  # (hotel, identity, gebruiker) -> (token, vervalt op)
 
 
 class SaltoError(RuntimeError):
@@ -48,11 +61,36 @@ def _setting(hotel_id: str, name: str, default: str | None = None) -> str:
     return hotel_setting(hotel_id, name, default=default, shared=False)
 
 
+def environment(hotel_id: str) -> str:
+    """Omgeving bij Salto: [salto] omgeving, "accept" (standaard) of "productie"."""
+    env = (_setting(hotel_id, "SALTO_OMGEVING", DEFAULT_ENVIRONMENT) or DEFAULT_ENVIRONMENT).strip().lower()
+    env = {"acc": "accept", "acceptance": "accept", "test": "accept", "prd": "productie",
+           "production": "productie", "prod": "productie"}.get(env, env)
+    if env not in ENVIRONMENTS:
+        raise SaltoError(f"Onbekende Salto-omgeving '{env}': kies accept of productie ([salto] omgeving)")
+    return env
+
+
+def urls(hotel_id: str) -> tuple[str, str]:
+    """(identity_url, api_url): een eigen adres in de instellingen wint, anders dat van de omgeving."""
+    env = ENVIRONMENTS[environment(hotel_id)]
+    identity = _setting(hotel_id, "SALTO_IDENTITY_URL", "") or env["identity_url"]
+    api = _setting(hotel_id, "SALTO_API_URL", "") or env["api_url"]
+    if not api:
+        raise SaltoError(f"Geen API-adres voor Salto-omgeving {environment(hotel_id)}: vul [salto] api_url in")
+    return identity.rstrip("/"), api.rstrip("/")
+
+
+def _token_key(hotel_id: str) -> tuple:
+    return (hotel_id, urls(hotel_id)[0], _setting(hotel_id, "SALTO_USERNAME", ""))
+
+
 def _token(hotel_id: str, client: httpx.Client) -> str:
-    cached = _tokens.get(hotel_id)
+    key = _token_key(hotel_id)
+    cached = _tokens.get(key)
     if cached and cached[1] > time.time() + 60:
         return cached[0]
-    url = _setting(hotel_id, "SALTO_IDENTITY_URL", DEFAULT_IDENTITY_URL).rstrip("/") + "/connect/token"
+    url = urls(hotel_id)[0] + "/connect/token"
     r = client.post(url, data={
         "grant_type": "password", "scope": "user_api.full_access",
         "username": _setting(hotel_id, "SALTO_USERNAME"), "password": _setting(hotel_id, "SALTO_PASSWORD"),
@@ -60,17 +98,24 @@ def _token(hotel_id: str, client: httpx.Client) -> str:
     if r.status_code != 200:
         raise SaltoError(f"Aanmelden bij Salto mislukt: {r.status_code} {r.text[:300]}")
     data = r.json()
-    _tokens[hotel_id] = (data["access_token"], time.time() + int(data.get("expires_in", 3600)))
+    _tokens[key] = (data["access_token"], time.time() + int(data.get("expires_in", 3600)))
     return data["access_token"]
 
 
 def _call(hotel_id: str, method: str, path: str, json: dict | None = None,
           client: httpx.Client | None = None):
-    """Oproep naar de API van de site. path zonder site, bv. "/v1.2/sites/{site}/users"."""
+    """Oproep naar de API van de site. path zonder site, bv. "/v1.2/sites/{site}/users".
+    Een 401 (token ingetrokken of verlopen) haalt één keer een nieuw token en probeert opnieuw."""
     http = client or clients.http()
-    base = _setting(hotel_id, "SALTO_API_URL", DEFAULT_API_URL).rstrip("/")
-    url = base + path.replace("{site}", _setting(hotel_id, "SALTO_SITE_ID"))
+    if "{site}" in path:
+        path_url = path.replace("{site}", _setting(hotel_id, "SALTO_SITE_ID"))
+    else:
+        path_url = path
+    url = urls(hotel_id)[1] + path_url
     r = http.request(method, url, json=json, headers={"Authorization": f"Bearer {_token(hotel_id, http)}"})
+    if r.status_code == 401:
+        _tokens.pop(_token_key(hotel_id), None)
+        r = http.request(method, url, json=json, headers={"Authorization": f"Bearer {_token(hotel_id, http)}"})
     if r.status_code >= 400:
         raise SaltoError(f"Salto {method} {path}: {r.status_code} {r.text[:300]}")
     if not r.content:
@@ -197,14 +242,17 @@ def delete_access_group(hotel_id: str, group_id: str, client: httpx.Client | Non
 
 
 def list_locks(hotel_id: str, client: httpx.Client | None = None) -> list[dict]:
-    data = _call(hotel_id, "GET", "/v1.2/sites/{site}/locks", client=client)
-    return (data or {}).get("items", data if isinstance(data, list) else [])
+    return _items(_call(hotel_id, "GET", "/v1.2/sites/{site}/locks", client=client))
 
 
-def open_lock(hotel_id: str, lock_id: str, client: httpx.Client | None = None) -> None:
+def open_lock(hotel_id: str, lock_id: str, otp: str | None = None, client: httpx.Client | None = None) -> None:
     """Deur op afstand openen (slot online via een IQ). Het slot gaat binnen enkele seconden open en sluit
-    vanzelf weer. De opener is de systeemgebruiker: wie welke deur mag openen, beslist het proces."""
-    _call(hotel_id, "PATCH", f"/v1.2/sites/{{site}}/locks/{lock_id}/locking", {"locked_state": "unlocked"}, client)
+    vanzelf weer. De opener is de systeemgebruiker: wie welke deur mag openen, beslist het proces.
+    otp: eenmalige code van de IQ, nodig in accept en bij IQ's die nog een OTP vragen (veldnaam [salto] otp_veld)."""
+    body = {"locked_state": "unlocked"}
+    if otp:
+        body[_setting(hotel_id, "SALTO_OTP_VELD", DEFAULT_OTP_FIELD) or DEFAULT_OTP_FIELD] = otp
+    _call(hotel_id, "PATCH", f"/v1.2/sites/{{site}}/locks/{lock_id}/locking", body, client)
 
 
 def lock_status(hotel_id: str, lock_id: str, client: httpx.Client | None = None) -> dict:
@@ -216,6 +264,28 @@ def lock_status(hotel_id: str, lock_id: str, client: httpx.Client | None = None)
     return {"online": bool(online) if online is not None else None,
             "locked": True if state == "locked" else False if state == "unlocked" else None,
             "battery": str(data.get("battery_level") or data.get("battery_status") or "") or None}
+
+
+def _items(data) -> list[dict]:
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        return data.get("items") or data.get("value") or []
+    return []
+
+
+def list_sites(hotel_id: str, client: httpx.Client | None = None) -> list[dict]:
+    """Sites waar de systeemgebruiker toegang toe heeft (om site_id te vinden en na te kijken)."""
+    return _items(_call(hotel_id, "GET", "/v1.2/sites", client=client))
+
+
+def list_iqs(hotel_id: str, client: httpx.Client | None = None) -> list[dict]:
+    """IQ's (gateways) van de site, met hun toestand zoals Salto ze geeft."""
+    return _items(_call(hotel_id, "GET", "/v1.2/sites/{site}/iqs", client=client))
+
+
+def list_roles(hotel_id: str, client: httpx.Client | None = None) -> list[dict]:
+    return _items(_call(hotel_id, "GET", "/v1.2/sites/{site}/roles", client=client))
 
 
 def common_lock_ids(hotel_id: str) -> list[str]:
@@ -242,6 +312,5 @@ if __name__ == "__main__":
     hotel = sys.argv[1] if len(sys.argv) > 1 else "lucca"
     for lock in list_locks(hotel):
         print(f"{lock.get('id')}  {lock.get('customer_reference') or lock.get('name')}")
-    roles = _call(hotel, "GET", "/v1.2/sites/{site}/roles")
-    for role in (roles or {}).get("items", []):
+    for role in list_roles(hotel):
         print(f"rol {role.get('id')}  {role.get('name')}")
