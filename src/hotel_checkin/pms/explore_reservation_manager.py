@@ -250,15 +250,61 @@ def _help(lh: LighthouseSession, report: list[str]) -> None:
     report += ["", f"{articles} artikels gelezen, {len(seen)} pagina's bezocht.", ""]
 
 
+_SCRIPT_KEYS = re.compile(r"Planboard/\w+|Reservation\w*/\w+|drop|drag|move|accom+odation|unitid|changeunit|"
+                          r"OutOfOrder\w*|url\s*:", re.I)
+
+
+def _scripts(lh: LighthouseSession, report: list[str]) -> None:
+    """De scripts van het planbord (eigen site) lezen: welke adressen en velden het planbord gebruikt bij verslepen
+    naar een andere kamer en bij buiten dienst. Alleen code, geen gastgegevens; er wordt niets verstuurd."""
+    from datetime import date, timedelta
+
+    page = lh.page
+    start = date.today()
+    lh.goto(f"/Customer/Planboard/{start.isoformat()}/{(start + timedelta(days=14)).isoformat()}")
+    _settle(page)
+    host = urlparse(lh.base).netloc
+    srcs = page.evaluate("() => [...document.querySelectorAll('script[src]')].map(s => s.src)")
+    inline = page.evaluate("() => [...document.querySelectorAll('script:not([src])')].map(s => s.textContent)")
+    report += ["## Scripts van het planbord (adressen en velden)", ""]
+    bodies = [("inline", "\n".join(inline))]
+    for src in srcs:
+        if urlparse(src).netloc != host or re.search(r"jquery|bootstrap|moment|vendor|polyfill", src, re.I):
+            continue
+        try:
+            bodies.append((urlparse(src).path, page.request.get(src).text()))
+        except Exception as exc:  # noqa: BLE001
+            report.append(f"- {src}: fout {type(exc).__name__}")
+    for name, body in bodies:
+        hits = []
+        for m in _SCRIPT_KEYS.finditer(body):
+            a = max(0, m.start() - 160)
+            snippet = re.sub(r"\s+", " ", body[a:m.end() + 260])
+            # Tekst tussen aanhalingstekens maskeren, behalve adressen en veldnamen (geen gastgegevens in de uitvoer)
+            snippet = re.sub(r"(['\"])([^'\"]{0,200})\1",
+                             lambda q: q.group(0) if re.fullmatch(r"[\w/.\-{}:#\[\]=&?]*", q.group(2))
+                             and (name != "inline" or "/" in q.group(2)) else q.group(1) + "~" + q.group(1),
+                             snippet)
+            if not any(snippet[:80] in h for h in hits):
+                hits.append(snippet)
+        report.append(f"### {name} ({len(body)} tekens, {len(hits)} plaatsen)")
+        report += [f"- `{h}`" for h in hits[:80]]
+        report.append("")
+
+
 def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
     """Vult report aan terwijl het loopt: bij een fout blijft wat al gevonden werd bewaard."""
     page = lh.page
     rec = _Recorder()
     page.on("response", rec)
     report += ["# Lighthouse Reservation Manager: verkenning (alleen gelezen, geen gastgegevens)", ""]
-    for step in (lambda: _planboard(lh, report),
+    if extra == ["scripts"]:  # alleen de scripts van het planbord (workflow: args = scripts)
+        steps = (lambda: _scripts(lh, report),)
+    else:
+        steps = (lambda: _planboard(lh, report),
                  lambda: _settings(lh, _menu(lh, report) + extra, report),
-                 lambda: _help(lh, report)):
+                 lambda: _help(lh, report))
+    for step in steps:
         try:
             step()
         except Exception as exc:  # noqa: BLE001 - volgende stap toch proberen
