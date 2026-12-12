@@ -30,9 +30,19 @@ OUT = Path("lighthouse-explore/channel-manager")
 # Mogelijke ingangen: eerst wat de Reservation Manager zelf aanbiedt (links met channel/cubilis), dan deze.
 CANDIDATES = [
     "https://channelmanager.mylighthouse.com/",
-    "https://app.mylighthouse.com/",
-    "https://cubilis.mylighthouse.com/",
-    "https://www.cubilis.eu/login",
+]
+# Gekende pagina's van de Channel Manager (verkenning 12/12/2026), rechtstreeks openen (alleen lezen).
+# Niet: /OldSkin/ManualReservation (nieuwe reservering), /Customer/Conditions (voorwaarden aanvaarden).
+CM_BASE = "https://channelmanager.mylighthouse.com"
+CM_PAGES = [
+    "/Customer/Dashboard",
+    "/Customer/Reservations",
+    "/Customer/Calendar",
+    "/Customer/Accommodations",
+    "/Customer/RatePlans",
+    "/Customer/Seasons",
+    "/Customer/Integrations",
+    "/Customer/Settings/ChannelManager",
 ]
 # Links in de Channel Manager die we volgen (tekst of pad): alles rond reservaties
 FOLLOW = re.compile(r"reserv|booking|boeking|arriv|aankomst", re.IGNORECASE)
@@ -207,10 +217,13 @@ def explore(lh: LighthouseSession, extra: list[str], report: list[str]) -> str:
             if (same_site and FOLLOW.search(text + " " + urlparse(href).path) and not NEVER.search(text + href)
                     and "reservationmanager" not in href):
                 queue.append(href)
-    for href in list(dict.fromkeys(queue))[:MAX_FOLLOW]:
+    for href in [CM_BASE + p for p in CM_PAGES] + list(dict.fromkeys(queue))[:MAX_FOLLOW]:
         try:
             page.goto(href)
             _settle(page)
+            if "/Conditions" in page.url:  # de robotgebruiker moet eerst de voorwaarden aanvaarden: niet doen
+                report.append(f"## {_pattern(href)}\nDOORGESTUURD naar {_pattern(page.url)} (voorwaarden niet aanvaard)\n")
+                continue
             report.append(_describe(page))
             report.append(_skeleton(page))
         except Exception as exc:  # noqa: BLE001
