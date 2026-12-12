@@ -158,6 +158,22 @@ def _skeleton(page) -> str:
         return f"Opbouw niet gelezen ({type(exc).__name__})\n\n"
 
 
+def _masked(value, depth: int = 0):
+    """Voorbeeld van een JSON-waarde met alle tekst gemaskeerd (letters x, cijfers 9): toont formaten (datums,
+    bedragen, codes), geen inhoud. Getallen worden 9, booleans en null blijven. Lijsten: alleen het eerste element."""
+    if depth > 5:
+        return "..."
+    if isinstance(value, dict):
+        return {k: _masked(v, depth + 1) for k, v in list(value.items())[:60]}
+    if isinstance(value, list):
+        return [_masked(value[0], depth + 1), f"... {len(value)} stuks"] if value else []
+    if isinstance(value, bool) or value is None:
+        return value
+    if isinstance(value, (int, float)):
+        return 9
+    return re.sub(r"\d", "9", re.sub(r"[^\W\d_]", "x", str(value)))[:40]
+
+
 def _api(page, path: str, report: list[str]):
     """GET op de API van de Channel Manager; schrijft adres, status en vorm (sleutels en types) in het verslag.
     Geeft (sleutel, waarde) terug van een reservatie-id als het antwoord een lijst reservaties bevat."""
@@ -169,7 +185,7 @@ def _api(page, path: str, report: list[str]):
         return None
     report.append(f"- GET {_pattern(CM_BASE + path)} -> {resp.status} {resp.headers.get('content-type', '').split(';')[0]}")
     if body is not None:
-        report.append("  vorm: " + json.dumps(_json_shape(body), ensure_ascii=False)[:4000])
+        report.append("  voorbeeld (gemaskeerd): " + json.dumps(_masked(body), ensure_ascii=False)[:6000])
     if "Reservations/search" in path and body is not None:
         items = body if isinstance(body, list) else next((v for v in body.values() if isinstance(v, list)), []) \
             if isinstance(body, dict) else []
