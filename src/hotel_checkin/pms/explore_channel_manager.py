@@ -1,7 +1,7 @@
 """Verkenning van de Lighthouse Channel Manager (vroeger Cubilis), alleen lezen, om er een bouwblok voor te bouwen.
 
     python -m hotel_checkin.pms.explore_channel_manager lucca
-    python -m hotel_checkin.pms.explore_channel_manager lucca --url https://.../pad   # extra pagina
+    python -m hotel_checkin.pms.explore_channel_manager lucca https://.../pad   # extra pagina
 
 Meldt aan met dezelfde robotgebruiker als de Reservation Manager (LighthouseSession, met MFA-code),
 zoekt de weg naar de Channel Manager en beschrijft de pagina's over reservaties.
@@ -179,12 +179,12 @@ def explore(lh: LighthouseSession, extra: list[str]) -> str:
 def main() -> None:
     p = argparse.ArgumentParser(description="Channel Manager verkennen (alleen lezen, geen gastgegevens)")
     p.add_argument("hotel_id")
-    p.add_argument("--url", action="append", default=[], help="extra pagina om te beschrijven")
+    p.add_argument("urls", nargs="*", help="extra pagina's om te beschrijven (volledig adres)")
     p.add_argument("--show", action="store_true", help="zichtbare browser")
     args = p.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     with LighthouseSession(args.hotel_id, headless=not args.show) as lh:
-        text = explore(lh, args.url)
+        text = explore(lh, args.urls)
     (OUT / "structuur.md").write_text(text, encoding="utf-8")
     # Genummerde regels: in de containerlog (Log Analytics) kan de volgorde anders binnenkomen
     for i, line in enumerate(text.splitlines(), 1):

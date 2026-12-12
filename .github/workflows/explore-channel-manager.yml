@@ -1,7 +1,7 @@
 # Verkenning (alleen lezen) van de Lighthouse Channel Manager, om er een bouwblok voor te bouwen
 # (pms/explore_channel_manager.py). Draait in de robotcontainer van TST (Container Apps Job), want alleen die mag de
 # geheimen van de robotgebruiker (wachtwoord, TOTP) uit Key Vault lezen. De geplande robotruns veranderen niet:
-# deze uitvoering start de job eenmalig met een ander commando.
+# deze uitvoering start de job eenmalig met een ander commando (zonder streepjes: az leest die als eigen opties).
 # Uitvoer zonder gastgegevens (koppen, kolomtitels, velden, linkpatronen, vorm van JSON-antwoorden), uit de containerlog.
 name: Verken Channel Manager
 on:
@@ -10,7 +10,7 @@ on:
       hotel:
         default: lucca
       args:
-        description: Extra argumenten, bv. --url https://.../pad
+        description: Extra pagina's (volledige adressen, spatie ertussen)
         default: ""
 permissions:
   id-token: write
@@ -37,7 +37,7 @@ jobs:
           envs=$(az containerapp job show -g "$rg" -n "$job" --query "properties.template.containers[0].env[?value!=null].[name,value]" -o tsv | awk -F'\t' '{printf "%s=%s ", $1, $2}')
           echo "Job: $job, image: $image"
           ex=$(az containerapp job start -g "$rg" -n "$job" --image "$image" --container-name "$cname" \
-                 --command python --args -m hotel_checkin.pms.explore_channel_manager "${{ inputs.hotel }}" ${{ inputs.args }} \
+                 --command python --args /app/src/hotel_checkin/pms/explore_channel_manager.py "${{ inputs.hotel }}" ${{ inputs.args }} \
                  --env-vars $envs --cpu 1 --memory 2Gi --query name -o tsv)
           echo "Gestart: $ex"
           for i in $(seq 1 60); do
