@@ -186,7 +186,9 @@ def main() -> None:
     with LighthouseSession(args.hotel_id, headless=not args.show) as lh:
         text = explore(lh, args.url)
     (OUT / "structuur.md").write_text(text, encoding="utf-8")
-    print(text)
+    # Genummerde regels: in de containerlog (Log Analytics) kan de volgorde anders binnenkomen
+    for i, line in enumerate(text.splitlines(), 1):
+        print(f"CM|{i:05d}|{line}", flush=True)
     print(f"Klaar: {OUT}/structuur.md (niets gewijzigd).")
 
 
