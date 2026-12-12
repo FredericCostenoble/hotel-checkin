@@ -951,6 +951,9 @@ class MemoryTable:
                 if all(self._OPS[op](str(e.get(f, "")), v) for f, op, v in conds)]
         return iter(hits)
 
+    def list_entities(self, **_):
+        return iter([dict(e) for _k, e in sorted(self.rows.items())])
+
 
 _CHUNK = 30_000  # tekens per eigenschap (Table Storage: max. 32 K tekens per tekst)
 

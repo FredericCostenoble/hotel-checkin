@@ -29,6 +29,9 @@
 - Salto: rechtstreeks via KS Connect API. De code wordt daarna door het Lighthouse-blok
   in Lighthouse weggeschreven.
 - Hosting op Azure, zo goedkoop mogelijk (klein hotel). Secrets alleen in Key Vault.
+- Kern van de eigen Reservation Manager in Azure SQL Basic (db/, beslist 12/12/2026): planbord (rm/store.py) nu,
+  later reservaties, gasten, folio's, facturen. Aanmelden met managed identity, geen wachtwoorden. Schema alleen via
+  nieuwe versies in db/migrate.py (draait bij de uitrol). Logboeken/robotstatus/bewijs blijven in Table Storage.
 - Code wordt nooit naar het bellende nummer gestuurd, alleen naar het nummer uit de reservatie.
 - Claude commit en pusht zelf, zonder eerst te vragen (alleen in dit project).
 - Documentatie en commentaar in het Nederlands, code-identifiers in het Engels.

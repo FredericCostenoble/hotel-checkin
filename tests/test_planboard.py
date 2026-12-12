@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from hotel_checkin.core.models import Guest, Reservation
+from hotel_checkin import db
 from hotel_checkin.guests import repository as repo
 from hotel_checkin.processes import planboard_sync as ps
 from hotel_checkin.rm import store
@@ -14,9 +15,12 @@ TODAY = date(2026, 12, 12)
 U1, U2 = "unit-1", "unit-2"
 
 
-@pytest.fixture(autouse=True)
-def setup(monkeypatch):
+@pytest.fixture(autouse=True, params=["storage", "sql"])
+def setup(request, monkeypatch):
     repo.use_memory_store()
+    if request.param == "sql":  # zelfde tests op Azure SQL (sqlite in het geheugen)
+        db.use_sqlite()
+        request.addfinalizer(db.use_none)
     monkeypatch.setattr(ps.clock, "today", lambda hotel_id: TODAY)
 
 

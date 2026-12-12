@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 from hotel_checkin.core.models import Guest, Reservation, ReservationStatus
+from hotel_checkin import db
 from hotel_checkin.guests import repository as repo
 from hotel_checkin.pms.channel_manager import ChannelReservation, ChannelRoom
 from hotel_checkin.processes import cm_import
@@ -13,9 +14,12 @@ from hotel_checkin.rm import store
 NOW = datetime(2026, 12, 12, 17, 0, tzinfo=UTC)
 
 
-@pytest.fixture(autouse=True)
-def setup(monkeypatch):
+@pytest.fixture(autouse=True, params=["storage", "sql"])
+def setup(request, monkeypatch):
     repo.use_memory_store()
+    if request.param == "sql":  # zelfde tests op Azure SQL (sqlite in het geheugen)
+        db.use_sqlite()
+        request.addfinalizer(db.use_none)
 
     class FakeSession:
         def __init__(self, hotel_id, lh=None):

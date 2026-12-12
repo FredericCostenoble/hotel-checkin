@@ -1,4 +1,5 @@
-"""Bouwblok: opslag van de eigen Reservation Manager (Azure Table Storage), per hotel.
+"""Bouwblok: opslag van de eigen Reservation Manager, per hotel: Azure SQL als die ingesteld is (db/), anders Azure
+Table Storage. Zelfde tabellen en velden in beide.
 
 Tabellen:
 - Rooms: een rij per kamer (RowKey = id van de kamer in de bron, bv. Lighthouse-unit). Velden: room (nummer),
@@ -25,13 +26,24 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 
-from hotel_checkin.guests.repository import _key, _q, _table
+from hotel_checkin.guests.repository import _key, _q
+from hotel_checkin.guests.repository import _table as _storage_table
 
 T_ROOMS = "Rooms"
 T_STAYS = "Stays"
 T_EDITS = "PlanboardEdits"
 T_CHANNEL = "ChannelBookings"
 KEEP_DAYS = 60
+
+
+def _table(name: str):
+    """Azure SQL als die ingesteld is (db/__init__.py), anders Table Storage. De eerste keer worden de rijen uit
+    Table Storage overgenomen (db/tables.py)."""
+    from hotel_checkin import db
+
+    if db.enabled():
+        return db.table(name)
+    return _storage_table(name)
 
 
 def _now() -> str:

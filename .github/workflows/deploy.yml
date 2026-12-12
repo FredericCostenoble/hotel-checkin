@@ -86,6 +86,9 @@ jobs:
           STARTER=$(az role definition list --name "Container Apps Jobs Operator" --query "[0].name" -o tsv || true)
           # Waarschuwingen van Azure (platform valt stil): ook naar het adres van elk hotel ([bewaking] email)
           HOTEL_ALERTS=$(python3 infra/alert_emails.py config/hotels)
+          # Beheerder van de SQL-server = de identiteit van deze uitrol (object id uit het eigen token, geen Graph nodig)
+          SQL_ADMIN=$(az account get-access-token --query accessToken -o tsv | python3 -c \
+            'import sys,json,base64; p=sys.stdin.read().split(".")[1]; print(json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4)))["oid"])')
           out=$(az deployment group create \
             --resource-group "rg-checkin-$ENV_NAME" \
             --name "checkin-${{ github.run_number }}" \
@@ -104,12 +107,31 @@ jobs:
                          alertEmail="${{ vars.ALERT_EMAIL }}" \
                          alertExtraEmails="$HOTEL_ALERTS" \
                          kvAdminObjectId="${{ vars.KV_ADMIN_OBJECT_ID }}" \
+                         sqlAdminObjectId="$SQL_ADMIN" \
             --query properties.outputs -o json)
           echo "func=$(jq -r .functionAppName.value <<<"$out")" >> "$GITHUB_OUTPUT"
           echo "swa=$(jq -r .staticWebAppName.value <<<"$out")" >> "$GITHUB_OUTPUT"
           echo "funchost=$(jq -r .functionAppHost.value <<<"$out")" >> "$GITHUB_OUTPUT"
+          echo "sql=$(jq -r '.sqlServerName.value // ""' <<<"$out")" >> "$GITHUB_OUTPUT"
+          echo "sqlgrants=--grant $(jq -r .sqlFuncIdentityName.value <<<"$out")=$(jq -r .sqlFuncClientId.value <<<"$out") --grant $(jq -r .sqlRobotIdentityName.value <<<"$out")=$(jq -r .sqlRobotClientId.value <<<"$out")" >> "$GITHUB_OUTPUT"
           echo "Opvolgpagina: $(jq -r .adminUrl.value <<<"$out")" >> "$GITHUB_STEP_SUMMARY"
           echo "Formulier: $(jq -r .formUrl.value <<<"$out") (standaard: https://$(jq -r .staticWebAppHost.value <<<"$out"))" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-python@v5
+        if: steps.infra.outputs.sql != ''
+        with:
+          python-version: "3.12"
+
+      - name: Database (tabellen en gebruikers, db/migrate.py)
+        if: steps.infra.outputs.sql != ''
+        run: |
+          pip install -q -e '.[storage]'
+          RG="rg-checkin-$ENV_NAME"; SRV="${{ steps.infra.outputs.sql }}"
+          IP=$(curl -s https://api.ipify.org)
+          # Tijdelijk toegang voor deze runner, daarna meteen weer weg
+          az sql server firewall-rule create -g "$RG" -s "$SRV" -n deploy-runner --start-ip-address "$IP" --end-ip-address "$IP" -o none
+          trap 'az sql server firewall-rule delete -g "$RG" -s "$SRV" -n deploy-runner -o none' EXIT
+          SQL_SERVER="$SRV.database.windows.net" SQL_DATABASE=checkin python -m hotel_checkin.db.migrate ${{ steps.infra.outputs.sqlgrants }}
 
       - name: Pakket Function App klaarzetten
         run: |

@@ -2,6 +2,7 @@
 # alleen updates binnen dezelfde hoofdversie toe, zodat een nieuwe hoofdversie niet ongemerkt binnenkomt.
 azure-functions~=1.25
 azure-data-tables~=12.7
+mssql-python~=1.19
 azure-identity~=1.27
 azure-keyvault-secrets~=4.12
 httpx~=0.28

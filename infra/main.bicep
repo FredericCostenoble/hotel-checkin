@@ -90,6 +90,15 @@ param funcMaxInstances int = 10
 @minValue(1)
 param funcHttpConcurrency int = 8
 
+@description('Object id van de Entra-beheerder van de SQL-server (de identiteit van de uitrol). Leeg = geen database.')
+param sqlAdminObjectId string = ''
+
+@description('Naam van die beheerder zoals SQL hem toont')
+param sqlAdminName string = 'github-deploy'
+
+@description('Regio van de SQL-server (standaard dezelfde als de rest)')
+param sqlLocation string = location
+
 var suffix = take(uniqueString(resourceGroup().id), 6)
 var tags = { app: 'hotel-checkin', env: env }
 var tables = ['Reservations', 'Messages', 'MarketingOptOut', 'RobotRuns']
@@ -226,6 +235,57 @@ resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
   properties: { reserved: true }
 }
 
+// ---------------------------------------------------------------- Azure SQL: kern van de eigen Reservation Manager
+// Basic (5 DTU, 2 GB, ~5 USD/maand). Alleen Entra-aanmelding, geen wachtwoorden. De Function App en de robot melden
+// aan met hun managed identity; de uitrol (deploy.yml, db/migrate.py) maakt de tabellen en hun gebruikers.
+
+var withSql = !empty(sqlAdminObjectId)
+var sqlName = 'sql-checkin-${env}-${suffix}'
+var sqlFqdn = withSql ? '${sqlName}${environment().suffixes.sqlServerHostname}' : ''
+var sqlDbName = 'checkin'
+
+resource funcSqlId 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = if (withSql) {
+  name: 'id-checkin-func-${env}'
+  location: location
+  tags: tags
+}
+
+resource sql 'Microsoft.Sql/servers@2023-08-01-preview' = if (withSql) {
+  name: sqlName
+  location: sqlLocation
+  tags: tags
+  properties: {
+    minimalTlsVersion: '1.2'
+    publicNetworkAccess: 'Enabled'
+    administrators: {
+      administratorType: 'ActiveDirectory'
+      azureADOnlyAuthentication: true
+      login: sqlAdminName
+      sid: sqlAdminObjectId
+      tenantId: tenant().tenantId
+      principalType: 'Application'
+    }
+  }
+}
+
+// Alleen diensten in Azure (Function App, robot); de uitrol zet tijdelijk een eigen regel voor zijn IP-adres
+resource sqlFwAzure 'Microsoft.Sql/servers/firewallRules@2023-08-01-preview' = if (withSql) {
+  parent: sql
+  name: 'AllowAllWindowsAzureIps'
+  properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
+}
+
+resource sqlDb 'Microsoft.Sql/servers/databases@2023-08-01-preview' = if (withSql) {
+  parent: sql
+  name: sqlDbName
+  location: sqlLocation
+  tags: tags
+  sku: { name: 'Basic', tier: 'Basic', capacity: 5 }
+  properties: {
+    maxSizeBytes: 2147483648
+  }
+}
+
 var funcSettings = filter(
   items({
     AzureWebJobsStorage__accountName: st.name
@@ -243,6 +303,10 @@ var funcSettings = filter(
     ROBOT_IMAGE: robotImage
     // In TST wijzen de links in de mails naar het testformulier
     CHECKIN_FORM_URL: env == 'prd' ? '' : 'https://${formHost}/?r={token}'
+    // Azure SQL (db/__init__.py); leeg = alles in Table Storage
+    SQL_SERVER: sqlFqdn
+    SQL_DATABASE: withSql ? sqlDbName : ''
+    SQL_CLIENT_ID: withSql ? funcSqlId!.properties.clientId : ''
   }),
   s => !empty(s.value)
 )
@@ -252,7 +316,10 @@ resource func 'Microsoft.Web/sites@2024-04-01' = {
   location: location
   tags: tags
   kind: 'functionapp,linux'
-  identity: { type: 'SystemAssigned' }
+  identity: withSql ? {
+    type: 'SystemAssigned, UserAssigned'
+    userAssignedIdentities: { '${funcSqlId.id}': {} }
+  } : { type: 'SystemAssigned' }
   properties: {
     serverFarmId: plan.id
     httpsOnly: true
@@ -485,14 +552,18 @@ resource robotJob 'Microsoft.App/jobs@2024-03-01' = if (withRobot) {
           name: 'robot'
           image: robotImage
           resources: { cpu: json('1.0'), memory: '2Gi' }
-          env: [
+          env: concat([
             { name: 'APP_ENV', value: env }
             { name: 'ROBOT_MANUAL', value: '1' }  // altijd gestart door de Function App: elke start leest alle hotels
             { name: 'KEY_VAULT_URL', value: kv.properties.vaultUri }
             { name: 'SESSION_VAULT_URL', value: kvSession.properties.vaultUri }
             { name: 'STORAGE_TABLE_ENDPOINT', value: st.properties.primaryEndpoints.table }
             { name: 'AZURE_CLIENT_ID', value: robotId!.properties.clientId }
-          ]
+          ], withSql ? [
+            { name: 'SQL_SERVER', value: sqlFqdn }
+            { name: 'SQL_DATABASE', value: sqlDbName }
+            { name: 'SQL_CLIENT_ID', value: robotId!.properties.clientId }
+          ] : [])
         }
       ]
     }
@@ -597,3 +668,8 @@ resource alertFailing 'Microsoft.Insights/scheduledQueryRules@2023-03-15-preview
     actions: { actionGroups: [alertGroup.id] }
   }
 }
+output sqlServerName string = withSql ? sqlName : ''
+output sqlFuncIdentityName string = withSql ? funcSqlId.name : ''
+output sqlFuncClientId string = withSql ? funcSqlId!.properties.clientId : ''
+output sqlRobotIdentityName string = withSql && withRobot ? robotId.name : ''
+output sqlRobotClientId string = withSql && withRobot ? robotId!.properties.clientId : ''
